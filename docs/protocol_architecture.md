@@ -139,6 +139,9 @@ stateDiagram-v2
 | `/remoteapp/tv/ui_service/{client_id}/actions/changechannel` | `Publish` | Tune directly to a Live TV channel by `channel_param` |
 | `/remoteapp/tv/platform_service/{client_id}/actions/txtinputdata` | `Publish` | Inject text into active input field (`{"text": "...", "action": "insert"}`) |
 | `/remoteapp/tv/platform_service/{client_id}/actions/bwsinputdata` | `Publish` | Inject text into web browser address / search bar |
+| `/remoteapp/tv/remote_service/{client_id}/actions/input` | `Publish` | Literal text fallback (`Lit_<text>`) used by modern VIDAA apps |
+| `/remoteapp/tv/ui_service/{client_id}/actions/vidaaapplist` | `Publish` | Alternate app list query fallback when `applist` returns empty |
+| `/remoteapp/tv/platform_service/{client_id}/actions/getplatformcapbility` | `Publish` | Query platform hardware capabilities (diagnostic telemetry) |
 | `/remoteapp/mobile/{client_id}/platform_service/data/picturesetting` | `Subscribe` | Response containing picture menu tree & active picture parameters |
 | `/remoteapp/mobile/{client_id}/platform_service/data/soundsetting` | `Subscribe` | Response containing sound menu tree & active equalizer parameters |
 | `/remoteapp/mobile/broadcast/platform_service/data/picturesetting` | `Subscribe` | Broadcast state push when picture mode or brightness changes on TV |

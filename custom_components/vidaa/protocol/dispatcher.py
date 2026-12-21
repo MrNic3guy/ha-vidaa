@@ -226,23 +226,18 @@ def dispatch_incoming_mqtt_message(client: _ClientAttrBase, topic: str, payload:
             _LOGGER.debug("[%s] Error parsing sourcelist payload: %s", ip, e)
         return
 
-    if topic == f"{client.topics.mobile}ui_service/data/applist":
-        try:
-            data = json.loads(payload)
-            client._dispatch_applist_update(data)
-        except Exception as e:
-            _LOGGER.debug("[%s] Error parsing applist payload: %s", ip, e)
+    if topic in (
+        f"{client.topics.mobile}ui_service/data/applist",
+        f"{client.topics.mobile}ui_service/data/vidaaapplist",
+    ):
+        _dispatch_json_payload(client, payload, ip, "applist", "_dispatch_applist_update")
         return
 
     if topic in (
         f"{client.topics.mobile}platform_service/data/picturesetting",
         f"{client.topics.broadcast}platform_service/data/picturesetting",
     ):
-        try:
-            data = json.loads(payload)
-            client._dispatch_picture_update(data)
-        except Exception as e:
-            _LOGGER.debug("[%s] Error parsing picturesetting payload: %s", ip, e)
+        _dispatch_json_payload(client, payload, ip, "picturesetting", "_dispatch_picture_update")
         return
 
     if topic in (
@@ -257,6 +252,10 @@ def dispatch_incoming_mqtt_message(client: _ClientAttrBase, topic: str, payload:
         f"{client.topics.mobile}platform_service/data/gettvinfo",
     ):
         _dispatch_json_payload(client, payload, ip, "device info", "_dispatch_device_info_update")
+        return
+
+    if topic == f"{client.topics.mobile}platform_service/data/getplatformcapbility":
+        _dispatch_json_payload(client, payload, ip, "platform capability", "_dispatch_platform_capability_update")
         return
 
     if topic == f"{client.topics.mobile}platform_service/data/getchannellistinfo":

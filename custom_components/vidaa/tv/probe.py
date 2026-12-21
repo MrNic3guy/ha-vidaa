@@ -191,12 +191,16 @@ def probe_tv_features(
         _run_client_coro(client.async_get_picture_settings())
     if hasattr(client, "async_get_sound_settings"):
         _run_client_coro(client.async_get_sound_settings())
+    if hasattr(client, "async_get_platform_capability"):
+        _run_client_coro(client.async_get_platform_capability())
     time.sleep(wait_time)
 
     result.picture_settings = getattr(client, "picture_settings", [])
     result.sound_settings = getattr(client, "sound_settings", [])
     result.apps = getattr(client, "apps", [])
     result.sources = getattr(client, "sources", [])
+    if plat_cap := getattr(client, "platform_capability", None):
+        result.raw_payloads["platform_capability"] = plat_cap
 
     from ..protocol.discovery import probe_udp_port
 

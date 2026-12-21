@@ -227,7 +227,15 @@ class CallbackRegistryMixin(_ClientAttrBase):
             self.apps = data["applist"]
         self.apps = list(self.apps) if isinstance(self.apps, list) else []
         _, self.app_dict = parse_applist_data(self.apps)
+        if not self.apps and not getattr(self, "_vidaaapplist_fallback_tried", False):
+            self._vidaaapplist_fallback_tried = True
+            self._schedule_list_refresh("vidaaapplist")
         self._dispatch("applist", self.apps)
+
+    def _dispatch_platform_capability_update(self, data: Any) -> None:
+        if isinstance(data, dict):
+            self.platform_capability = dict(data)
+            self._dispatch("platform_capability", self.platform_capability)
 
     def _dispatch_picture_update(self, data: Any) -> None:
         apply_picture_update(self, data)
@@ -265,6 +273,8 @@ class CallbackRegistryMixin(_ClientAttrBase):
             loop.create_task(self.async_publish(f"{self.topics.ui}actions/sourcelist", ""))
         elif kind == "applist":
             loop.create_task(self.async_publish(f"{self.topics.ui}actions/applist", ""))
+        elif kind == "vidaaapplist":
+            loop.create_task(self.async_publish(f"{self.topics.ui}actions/vidaaapplist", ""))
         elif kind == "channellist" and hasattr(self, "async_get_channel_list_info"):
             loop.create_task(self.async_get_channel_list_info())
 

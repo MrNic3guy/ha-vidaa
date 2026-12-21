@@ -203,6 +203,7 @@ class TvStateMixin:
         self.channel_number: str | None = None
         self.channel_param: str | None = None
         self.keyboard_active: bool = False
+        self.platform_capability: dict[str, Any] = {}
         self.picture_mode: str | None = None
         self.sound_mode: str | None = None
         self.backlight: int | None = None

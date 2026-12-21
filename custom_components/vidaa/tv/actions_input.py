@@ -196,7 +196,24 @@ async def async_send_text_input(client: _ClientAttrBase, text: str, action: str 
         payload = json.dumps({"text": text, "action": action})
         res1 = await client.async_publish(f"{client.topics.platform}actions/txtinputdata", payload)
         res2 = await client.async_publish(f"{client.topics.platform}actions/bwsinputdata", payload)
-        return bool(res1 or res2)
+        res3 = False
+        if action != "clear" and text:
+            res3 = await client.async_publish(f"{client.topics.remote}actions/input", f"Lit_{text}")
+        return bool(res1 or res2 or res3)
+    return False
+
+
+async def async_get_vidaa_applist(client: _ClientAttrBase) -> bool:
+    """Requests the VIDAA app list via ``actions/vidaaapplist`` asynchronously."""
+    if client.connected and client.mqtt_client:
+        return await client.async_publish(f"{client.topics.ui}actions/vidaaapplist", "")
+    return False
+
+
+async def async_get_platform_capability(client: _ClientAttrBase) -> bool:
+    """Requests platform capability metadata via ``actions/getplatformcapbility`` asynchronously."""
+    if client.connected and client.mqtt_client:
+        return await client.async_publish(f"{client.topics.platform}actions/getplatformcapbility", "")
     return False
 
 
@@ -269,3 +286,11 @@ class TvInputActionsMixin(_ClientAttrBase):
     async def async_change_channel_param(self, channel_param: str) -> bool:
         """Tunes directly to a Live TV channel by ``channel_param`` asynchronously."""
         return await async_change_channel_param(self, channel_param=channel_param)
+
+    async def async_get_vidaa_applist(self) -> bool:
+        """Requests the VIDAA app list via ``actions/vidaaapplist`` asynchronously."""
+        return await async_get_vidaa_applist(self)
+
+    async def async_get_platform_capability(self) -> bool:
+        """Requests platform capability metadata via ``actions/getplatformcapbility`` asynchronously."""
+        return await async_get_platform_capability(self)

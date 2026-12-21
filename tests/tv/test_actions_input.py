@@ -179,7 +179,7 @@ async def test_async_launch_app_and_send_text_input():
 
     client.async_publish.reset_mock()
     assert await async_send_text_input(client, "test") is True
-    assert client.async_publish.await_count == 2
+    assert client.async_publish.await_count == 3
 
 
 @pytest.mark.anyio
