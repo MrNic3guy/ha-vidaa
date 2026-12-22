@@ -2,7 +2,7 @@
 name = "hisense-vidaa"
 description = "Home Assistant smart TV integration for Hisense VIDAA OS"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 dynamic = ["version"]
 dependencies = [
     "aiomqtt>=2.3.0",
@@ -22,7 +22,7 @@ dev = [
 ]
 
 [tool.ruff]
-target-version = "py312"
+target-version = "py313"
 line-length = 120
 
 [tool.ruff.lint]
@@ -112,7 +112,7 @@ skip = "./.git/*,./.pytest_cache/*,./.ruff_cache/*,*.png,*.p12,*.pem,*.key,crede
 ignore-words-list = "hass,vidaa,remotenow"
 
 [tool.mypy]
-python_version = "3.12"
+python_version = "3.14"
 strict = true
 implicit_reexport = true
 show_error_codes = true

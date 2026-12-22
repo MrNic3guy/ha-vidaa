@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import voluptuous as vol
 from homeassistant.components.device_automation import (
     DEVICE_TRIGGER_BASE_SCHEMA,
@@ -45,10 +47,10 @@ TRIGGER_SCHEMA = DEVICE_TRIGGER_BASE_SCHEMA.extend(
 
 async def async_validate_trigger_config(hass: HomeAssistant, config: ConfigType) -> ConfigType:
     """Validate config."""
-    config = TRIGGER_SCHEMA(config)
+    validated = cast(ConfigType, TRIGGER_SCHEMA(config))
 
-    if config[CONF_TYPE] in TRIGGER_TYPES:
-        device_id = config[CONF_DEVICE_ID]
+    if validated[CONF_TYPE] in TRIGGER_TYPES:
+        device_id = validated[CONF_DEVICE_ID]
         try:
             device = async_get_device_entry_by_device_id(hass, device_id)
         except ValueError as err:
@@ -84,7 +86,7 @@ async def async_validate_trigger_config(hass: HomeAssistant, config: ConfigType)
                 translation_placeholders={"device_id": device.id},
             )
 
-    return config
+    return validated
 
 
 async def async_get_triggers(_hass: HomeAssistant, device_id: str) -> list[dict[str, str]]:

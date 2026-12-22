@@ -50,7 +50,8 @@ class TvTokenLifecycleMixin(TokenCompatMixin):
 
         in_flight = getattr(self, "_clock_sync_task", None)
         if in_flight is not None and not in_flight.done():
-            return await asyncio.shield(in_flight)
+            res = await asyncio.shield(in_flight)
+            return int(res) if res is not None else None
 
         async def _do_sync() -> int | None:
             self._last_clock_sync_attempt = time.monotonic()
