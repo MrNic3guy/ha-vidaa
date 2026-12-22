@@ -111,6 +111,10 @@ python3 scripts/test_client.py auth --ip <TV_IP> --brand toshiba
 python3 scripts/test_client.py auth --ip <TV_IP> --brand toptro
 ```
 
+> [!NOTE]
+> **Running Alongside Home Assistant (`client_id` Isolation):**
+> When `--mac` is omitted, `auth` autogenerates a synthetic `client_id` so the CLI can stay connected alongside an active Home Assistant session without kicking each other off the TV broker. Pass `--mac <TV_MAC>` only if you specifically want to derive the `client_id` from a fixed MAC address (in which case you should temporarily **Disable** the VIDAA integration in Home Assistant while testing).
+
 ### 6. Test Token Renewal (`refresh`)
 
 Tests renewal of the 2-day access token using the 30-day refresh token:
