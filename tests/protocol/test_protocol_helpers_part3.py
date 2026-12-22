@@ -115,7 +115,7 @@ async def test_async_turn_on_tv_cooldown_prevents_duplicate_key_power_toggle() -
     client = VidaaClient(ip="192.168.1.100", client_id="cid")
     client.connected = True
     client.is_on = False
-    client._last_power_toggle_time = time.time()  # Sent 0 seconds ago
+    client._last_power_toggle_time = time.monotonic()  # Sent 0 seconds ago
     client.send_wake_on_lan = MagicMock(return_value=True)
     client.async_send_key = AsyncMock(return_value=True)
 

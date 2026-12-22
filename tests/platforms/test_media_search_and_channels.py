@@ -107,3 +107,38 @@ async def test_play_media_resolves_media_source_uri(mock_client, mock_entry) -> 
             "audio/mpeg",
             "http://192.168.1.5:8123/api/tts_proxy/hello.mp3",
         )
+
+
+@pytest.mark.anyio
+async def test_play_media_raises_on_media_source_error(mock_client, mock_entry) -> None:
+    """media-source:// resolution errors raise HomeAssistantError instead of silently forwarding."""
+    from homeassistant.exceptions import HomeAssistantError
+
+    player = _make_player(mock_client, mock_entry)
+    mock_ms = MagicMock()
+    mock_ms.async_resolve_media = AsyncMock(side_effect=RuntimeError("bad tts source"))
+
+    with (
+        patch.dict("sys.modules", {"homeassistant.components.media_source": mock_ms}),
+        pytest.raises(HomeAssistantError) as exc_info,
+    ):
+        await player.async_play_media("music", "media-source://tts/broken")
+    assert exc_info.value.translation_key == "launch_app_failed"
+
+
+@pytest.mark.anyio
+async def test_media_play_and_stop_keep_tv_on(mock_client, mock_entry) -> None:
+    """async_media_play and async_media_stop must not mark the TV as OFF."""
+    from homeassistant.components.media_player import MediaPlayerState
+
+    player = _make_player(mock_client, mock_entry)
+    mock_client.connected = True
+    mock_client.is_on = True
+    mock_client.async_send_key = AsyncMock(return_value=True)
+    player._state = MediaPlayerState.ON
+
+    await player.async_media_play()
+    assert player.is_on is True
+
+    await player.async_media_stop()
+    assert player.is_on is True

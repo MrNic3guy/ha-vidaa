@@ -181,7 +181,7 @@
           "enable_mqtt": "Објављује доступност ТВ-а, нормализовани JSON статус и могућности уређаја на ваш Home Assistant MQTT брокер.",
           "mqtt_topic_prefix": "Основна путања теме за овај ТВ (нпр. vidaa/living_room_tv). Не сме садржати MQTT џокере (+ или #).",
           "mqtt_allow_commands": "Претплаћује се на теме prefix/set и prefix/set/action како би спољни алати (као што су Node-RED или скрипте) могли да управљају ТВ-ом.",
-          "mqtt_individual_topics": "Поред JSON теме стања, објављује појединачне сачуване теме за power, volume, muted, source, app, channel, picture_mode и sound_mode.",
+          "mqtt_individual_topics": "Поред JSON теме стања, објављује појединачне сачуване теме за power, volume, muted, source, app, channel и sound_mode.",
           "mqtt_discovery": "Објављује задржане MQTT Discovery конфигурације под homeassistant/component/node_id/config како би друге Home Assistant инстанце или компатибилни хабови аутоматски открили ТВ."
         }
       }

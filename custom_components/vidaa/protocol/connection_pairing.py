@@ -85,7 +85,7 @@ class ConnectionLifecycleMixin(_ClientAttrBase):
             self.nudge_reconnect()
             return True
 
-        now = time.time()
+        now = time.monotonic()
         if now - self._last_reconnect_time < min_interval:
             _LOGGER.debug(
                 "[%s] Skipping reconnection attempt: last attempt was %.1fs ago (min interval: %.1fs)",

@@ -181,7 +181,7 @@
           "enable_mqtt": "将电视在线状态、规范化的 JSON 状态以及设备功能发布到您的 Home Assistant MQTT 代理。",
           "mqtt_topic_prefix": "此电视的基础主题路径（例如 vidaa/living_room_tv）。不能包含 MQTT 通配符（+ 或 #）。",
           "mqtt_allow_commands": "订阅 prefix/set 和 prefix/set/action 主题，以便外部工具（如 Node-RED 或脚本）控制电视。",
-          "mqtt_individual_topics": "除 JSON 状态主题外，还为 power、volume、muted、source、app、channel、picture_mode 和 sound_mode 发布独立的保留主题。",
+          "mqtt_individual_topics": "除 JSON 状态主题外，还为 power、volume、muted、source、app、channel 和 sound_mode 发布独立的保留主题。",
           "mqtt_discovery": "在 homeassistant/component/node_id/config 下发布保留的 MQTT 自动发现配置，以便其他 Home Assistant 实例或兼容网关自动发现此电视。"
         }
       }

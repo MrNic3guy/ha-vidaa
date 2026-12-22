@@ -52,6 +52,11 @@ class MediaPlayerPropertiesMixin(_MediaPlayerAttrBase):
             return MediaPlayerState.OFF
         enable_controls = self._options.get(CONF_ENABLE_MEDIA_CONTROLS, DEFAULT_ENABLE_MEDIA_CONTROLS)
         if enable_controls:
+            # VIDAA TVs do not push transport play/pause telemetry over MQTT, and
+            # Home Assistant's media player cards only render transport controls
+            # (Play/Pause/Next/Previous) when state is PLAYING or PAUSED rather
+            # than ON. Tracking playback optimistically via _paused is an
+            # intentional trade-off so dashboard cards display media controls.
             return MediaPlayerState.PAUSED if getattr(self, "_paused", False) else MediaPlayerState.PLAYING
         return MediaPlayerState.ON
 

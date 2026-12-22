@@ -76,15 +76,15 @@ def apply_device_info_update(client: _ClientAttrBase, data: Any) -> None:
     if fake_sleep_val in (0, "0", False):
         if getattr(client, "state", "off") in ("off", ""):
             client.state = "on"
-            client._last_wake_time = time.time()
+            client._last_wake_time = time.monotonic()
     elif "fake_sleep_state" in data:
         sleep_state = data["fake_sleep_state"]
         if sleep_state in (0, "0", False):
             client.state = "off"
-            client._last_standby_time = time.time()
+            client._last_standby_time = time.monotonic()
         elif sleep_state in (1, "1", True) and getattr(client, "state", "off") in ("off", ""):
             client.state = "on"
-            client._last_wake_time = time.time()
+            client._last_wake_time = time.monotonic()
     if hasattr(client, "_update_wake_event"):
         client._update_wake_event()
 

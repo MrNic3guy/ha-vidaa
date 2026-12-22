@@ -181,7 +181,7 @@
           "enable_mqtt": "Veröffentlicht TV-Verfügbarkeit, normalisierten Status als JSON und Gerätefunktionen an Ihren Home Assistant MQTT-Broker.",
           "mqtt_topic_prefix": "Basis-Topic-Pfad für diesen Fernseher (z. B. vidaa/living_room_tv). Darf keine MQTT-Platzhalter (+ oder #) enthalten.",
           "mqtt_allow_commands": "Abonniert die Topics prefix/set und prefix/set/action, damit externe Tools (wie Node-RED oder Skripte) den Fernseher steuern können.",
-          "mqtt_individual_topics": "Veröffentlicht zusätzlich zum JSON-Status-Topic einzelne beibehaltene Topics für power, volume, muted, source, app, channel, picture_mode und sound_mode.",
+          "mqtt_individual_topics": "Veröffentlicht zusätzlich zum JSON-Status-Topic einzelne beibehaltene Topics für power, volume, muted, source, app, channel und sound_mode.",
           "mqtt_discovery": "Veröffentlicht beibehaltene Home Assistant MQTT-Discovery-Konfigurationen unter homeassistant/component/node_id/config, damit sekundäre Home-Assistant-Instanzen oder kompatible Hubs den Fernseher automatisch erkennen."
         }
       }

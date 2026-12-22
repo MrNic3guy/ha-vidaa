@@ -181,7 +181,7 @@
           "enable_mqtt": "Публикует доступность ТВ, нормализованное состояние в JSON и возможности устройства в MQTT-брокер Home Assistant.",
           "mqtt_topic_prefix": "Базовый путь топика для этого ТВ (например, vidaa/living_room_tv). Не должен содержать подстановочных знаков MQTT (+ или #).",
           "mqtt_allow_commands": "Подписывается на топики prefix/set и prefix/set/action, чтобы внешние инструменты (например, Node-RED или скрипты) могли управлять ТВ.",
-          "mqtt_individual_topics": "Дополнительно к JSON-топику состояния публикует отдельные сохранённые (retained) топики для power, volume, muted, source, app, channel, picture_mode и sound_mode.",
+          "mqtt_individual_topics": "Дополнительно к JSON-топику состояния публикует отдельные сохранённые (retained) топики для power, volume, muted, source, app, channel и sound_mode.",
           "mqtt_discovery": "Публикует сохраняемые конфигурации MQTT Discovery в homeassistant/component/node_id/config для автоматического обнаружения телевизора другими экземплярами Home Assistant или совместимыми хабами."
         }
       }

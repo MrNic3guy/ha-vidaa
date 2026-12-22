@@ -134,8 +134,8 @@ def probe_udp_port(ip: str, timeout: float = 1.5, port: int = UDP_DISCOVERY_PORT
             except OSError as err:
                 _LOGGER.debug("Failed sending UDP probe to %s:%s: %s", ip, port, err)
 
-        start_time = time.time()
-        while time.time() - start_time < timeout:
+        start_time = time.monotonic()
+        while time.monotonic() - start_time < timeout:
             try:
                 data, addr = sock.recvfrom(4096)
                 if addr[0] != ip or not data:

@@ -126,7 +126,7 @@ class TokenLifecycleManager(AuthRetryMixin):
             return
 
         backoff = min(600 * (2**self.awake_refresh_failures), 6 * 3600)
-        now = time.time()
+        now = time.monotonic()
         async with self.refresh_lock:
             if (
                 self.refreshing_token
@@ -189,7 +189,7 @@ class TokenLifecycleManager(AuthRetryMixin):
                         client.ip,
                     )
                     return
-                current_time = time.time()
+                current_time = time.monotonic()
                 async with self.refresh_lock:
                     should_refresh = not self.refreshing_token and (current_time - self.last_refresh_attempt > 60)
                     if should_refresh:
@@ -230,7 +230,7 @@ class TokenLifecycleManager(AuthRetryMixin):
                 client.refresh_token_duration,
                 clock_offset=client.clock_offset,
             ):
-                current_time = time.time()
+                current_time = time.monotonic()
                 if self.broker_rejection_failures > 0:
                     delay_idx = min(self.broker_rejection_failures - 1, len(self.BROKER_REJECTION_DELAYS) - 1)
                     retry_after = self.BROKER_REJECTION_DELAYS[delay_idx]

@@ -22,7 +22,7 @@ async def async_query_initial_state(client: _ClientAttrBase, min_interval: float
     if not (client.connected and client.mqtt_client):
         return
 
-    now = time.time()
+    now = time.monotonic()
     last_time = getattr(client, "_last_initial_query_time", 0.0)
     if now - last_time < min_interval:
         _LOGGER.debug(
@@ -93,7 +93,7 @@ async def async_turn_on_tv(
     targets = _resolve_mac_targets(client, mac_targets)
 
     if client.connected:
-        now = time.time()
+        now = time.monotonic()
         last_wake = getattr(client, "_last_wake_time", 0.0)
         if isinstance(last_wake, (int, float)) and now - last_wake < 3.0:
             client.is_on = True
@@ -117,7 +117,7 @@ async def async_turn_on_tv(
         if settle_delay > 0:
             await asyncio.sleep(settle_delay)
 
-        now_after = time.time()
+        now_after = time.monotonic()
         lw_check = getattr(client, "_last_wake_time", 0.0)
         recent_wake = isinstance(lw_check, (int, float)) and (now_after - lw_check < 3.0)
         if client.is_on or recent_wake:
@@ -142,7 +142,7 @@ async def async_turn_on_tv(
             "[%s] TV connected in standby/fake_sleep. Sending KEY_POWER to wake screen",
             getattr(client, "ip", "unknown"),
         )
-        client._last_power_toggle_time = time.time()
+        client._last_power_toggle_time = time.monotonic()
         res = await client.async_send_key("KEY_POWER")
         if res is not False:
             client.is_on = True
@@ -177,7 +177,7 @@ async def async_turn_on_tv(
             # before deciding whether KEY_POWER is needed, preventing a race where
             # a TV waking from deep sleep via WoL is toggled right back off.
             await asyncio.sleep(1.0)
-            now = time.time()
+            now = time.monotonic()
             lw_check = getattr(client, "_last_wake_time", 0.0)
             recent_wake = isinstance(lw_check, (int, float)) and (now - lw_check < 3.0)
             if client.is_on or recent_wake:
@@ -203,7 +203,7 @@ async def async_turn_on_tv(
                     "[%s] TV reconnected in standby/fake_sleep. Sending KEY_POWER to wake screen",
                     getattr(client, "ip", "unknown"),
                 )
-                client._last_power_toggle_time = time.time()
+                client._last_power_toggle_time = time.monotonic()
                 res = await client.async_send_key("KEY_POWER")
                 if res is not False:
                     client.is_on = True
@@ -227,12 +227,12 @@ async def async_turn_off_tv(client: _ClientAttrBase) -> bool:
         res = await client.async_send_key("KEY_POWER")
         if res is not False:
             client.is_on = False
-            client._last_standby_time = time.time()
+            client._last_standby_time = time.monotonic()
             client._last_power_toggle_time = 0.0
             return True
         return False
     client.is_on = False
-    client._last_standby_time = time.time()
+    client._last_standby_time = time.monotonic()
     client._last_power_toggle_time = 0.0
     return True
 

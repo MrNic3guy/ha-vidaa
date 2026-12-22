@@ -35,7 +35,7 @@ class ConnectionOperationsMixin(_ClientAttrBase):
     # ------------------------------------------------------------------
     # Connection lifecycle callbacks
     # ------------------------------------------------------------------
-    def _handle_connected(self, adapter: Any = None, standard: bool = True) -> None:
+    def _handle_connected(self, adapter: Any = None, standard: bool = True, *, subscribed: bool = False) -> None:
         debounce_handle = getattr(self, "_disconnect_debounce_handle", None)
         if debounce_handle is not None:
             debounce_handle.cancel()
@@ -43,7 +43,7 @@ class ConnectionOperationsMixin(_ClientAttrBase):
             _LOGGER.debug("[%s] Reconnected within debounce window; cancelled pending disconnect dispatch", self.ip)
 
         self.connected = True
-        self._connected_time = time.time()
+        self._connected_time = time.monotonic()
         self.auth_failed = False
         self._logged_connect_failure = False
         if getattr(self, "_logged_unavailable", False):
@@ -56,7 +56,7 @@ class ConnectionOperationsMixin(_ClientAttrBase):
         self._dispatch_connected()
         if not standard:
             return
-        if adapter is not None and hasattr(adapter, "subscribe"):
+        if not subscribed and adapter is not None and hasattr(adapter, "subscribe"):
             with contextlib.suppress(Exception):
                 adapter.subscribe(standard_tv_topics(self.topics.broadcast, self.topics.mobile))
         self._spawn(self.async_sync_clock(2.0))

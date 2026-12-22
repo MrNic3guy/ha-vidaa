@@ -37,7 +37,7 @@ def apply_state_update(client: _ClientAttrBase, data: Any) -> None:
     # followed by remote_launcher) and must be reported ON, not off.
     if "off" in statetype or statetype == "fake_sleep_0":
         client.state = "off"
-        client._last_standby_time = time.time()
+        client._last_standby_time = time.monotonic()
         client._last_power_toggle_time = 0.0
         client.current_app = None
         client.current_app_id = None
@@ -55,10 +55,10 @@ def apply_state_update(client: _ClientAttrBase, data: Any) -> None:
                     s["active"] = False
     elif statetype in ("screen_saver", "screensaver"):
         client.state = "screensaver"
-        client._last_wake_time = time.time()
+        client._last_wake_time = time.monotonic()
     elif statetype or data.get("is_power_on") in (1, "1", True):
         client.state = "on"
-        client._last_wake_time = time.time()
+        client._last_wake_time = time.monotonic()
 
     if statetype == "sourceswitch":
         client.current_app = None

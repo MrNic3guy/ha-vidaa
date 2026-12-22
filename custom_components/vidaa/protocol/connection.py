@@ -117,8 +117,10 @@ class ConnectionManagerMixin(ConnectionOperationsMixin, ConnectionLifecycleMixin
                     ) as session:
                         adapter = MqttSessionAdapter(session, loop)
                         self.mqtt_client = adapter
+                        if standard:
+                            await session.subscribe(standard_tv_topics(self.topics.broadcast, self.topics.mobile))
                         delay = RECONNECT_MIN_DELAY
-                        self._handle_connected(adapter, standard)
+                        self._handle_connected(adapter, standard, subscribed=standard)
                         if ready is not None and not ready.done():
                             ready.set_result(True)
                         async for message in session.messages:

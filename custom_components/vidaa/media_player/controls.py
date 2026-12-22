@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import contextlib
 import logging
 from typing import Any
 
@@ -129,7 +128,6 @@ class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
                 translation_placeholders={"key": "KEY_PLAY", "error": "command delivery failed"},
             )
         self._paused = False
-        self._state = MediaPlayerState.OFF
         self.async_write_ha_state()
 
     async def async_media_pause(self) -> None:
@@ -156,7 +154,6 @@ class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
                 translation_placeholders={"key": "KEY_STOP", "error": "command delivery failed"},
             )
         self._paused = False
-        self._state = MediaPlayerState.OFF
         self.async_write_ha_state()
 
     async def async_media_next_track(self) -> None:
@@ -192,7 +189,7 @@ class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
         )
 
         if str(media_id).startswith("media-source://") and getattr(self, "hass", None) is not None:
-            with contextlib.suppress(Exception):
+            try:
                 from homeassistant.components import media_source
                 from homeassistant.components.media_player import async_process_play_media_url
 
@@ -202,6 +199,14 @@ class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
                 media_id = async_process_play_media_url(self.hass, sourced_media.url)
                 if getattr(sourced_media, "mime_type", None):
                     media_type = str(sourced_media.mime_type)
+            except Exception as err:
+                _LOGGER.warning("[%s] Failed to resolve media-source URI '%s': %s", self._client.ip, media_id, err)
+                raise HomeAssistantError(
+                    f"Failed to resolve media source '{media_id}': {err}",
+                    translation_domain=DOMAIN,
+                    translation_key="launch_app_failed",
+                    translation_placeholders={"app_name": str(media_id), "error": str(err)},
+                ) from err
 
         res = await async_execute_play_media(self._client, self._app_dict, media_type, media_id)
         if res is False:

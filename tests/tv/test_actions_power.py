@@ -97,7 +97,7 @@ async def test_async_turn_on_tv():
 
     # 2. Connected, standby, recent wake (< 3s)
     client.is_on = False
-    client._last_wake_time = time.time()
+    client._last_wake_time = time.monotonic()
     assert await async_turn_on_tv(client, settle_delay=0) is True
     client.async_send_key.assert_not_awaited()
     assert client.is_on is True
@@ -105,7 +105,7 @@ async def test_async_turn_on_tv():
     # 3. Connected, standby, recent toggle cooldown
     client.is_on = False
     client._last_wake_time = 0.0
-    client._last_power_toggle_time = time.time()
+    client._last_power_toggle_time = time.monotonic()
     assert await async_turn_on_tv(client, settle_delay=0) is True
     client.async_send_key.assert_not_awaited()
 
@@ -114,7 +114,7 @@ async def test_async_turn_on_tv():
     client._last_power_toggle_time = 0.0
 
     async def _mock_sleep(delay):
-        client._last_wake_time = time.time()
+        client._last_wake_time = time.monotonic()
 
     with patch("asyncio.sleep", side_effect=_mock_sleep):
         assert await async_turn_on_tv(client, settle_delay=0.1) is True
@@ -136,7 +136,7 @@ async def test_async_turn_on_tv():
     client.nudge_reconnect = MagicMock()
     client.async_ensure_connected = AsyncMock()
 
-    now = time.time()
+    now = time.monotonic()
     client._connected_time = now
     client._last_standby_time = now + 10
 
@@ -277,11 +277,11 @@ async def test_async_turn_on_tv_reconnect_suppresses_key_power_within_cooldown()
     client.is_on = False
     client.nudge_reconnect = MagicMock()
     client.async_ensure_connected = AsyncMock()
-    client._last_power_toggle_time = time.time()
+    client._last_power_toggle_time = time.monotonic()
 
     async def _reconnect_standby(_delay: float) -> None:
         client.connected = True
-        now = time.time()
+        now = time.monotonic()
         client._connected_time = now
         client._last_standby_time = now + 1
 

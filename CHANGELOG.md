@@ -42,6 +42,50 @@ You MUST adhere strictly to the following semantic structure for any new release
 Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues)!
 -->
 
+## [3.7.1] - 2026-12-22
+
+### ☕ Support the Project
+
+[![Support on Ko-fi](https://img.shields.io/badge/Support%20on-Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/stevene_)
+
+---
+
+Hi everyone! **v3.7.1** is a maintenance and compatibility release that removes unsupported MQTT picture setting controls ([#82](https://github.com/stevene1919/vidaa/issues/82)), improves app list and text-input compatibility across newer VIDAA TVs, and cleans up device metadata and CLI pairing.
+
+---
+
+### 🌟 What's New & Highlights
+
+- **Removed Unsupported MQTT Picture Settings**:
+  - Removed the `Picture mode`, `Backlight`, `Brightness`, `Contrast`, `Color`, and `Sharpness` entities, the `vidaa.set_picture_setting` action, and picture keys from the MQTT bridge after confirming modern VIDAA TVs and companion apps no longer expose MQTT picture controls ([#82](https://github.com/stevene1919/vidaa/issues/82)).
+  - Existing retired picture entities are automatically pruned from your Home Assistant entity registry on startup so you won't be left with orphaned `unavailable` entities.
+  - **Probe capabilities** and **Sound Mode / Bass / Treble** controls remain available.
+- **Broader App List & On-Screen Text Input Compatibility**:
+  - Added automatic fallback support for TVs that report installed apps via the newer `vidaaapplist` endpoint when the standard app list returns empty.
+  - Added fallback support for TVs that use the `Lit_` virtual keyboard text-input payload format, plus platform capability telemetry (`getplatformcapbility`) for diagnostics.
+- **Cleaned Up Device Info Link**:
+  - Removed the unused "Visit" / configuration URL from the Home Assistant device page since VIDAA TVs do not host a web configuration UI.
+- **Safer Standalone CLI Pairing**:
+  - `scripts/test_client.py auth` now autogenerates a synthetic `client_id` when `--mac` is omitted so you can pair and test from the CLI alongside a live Home Assistant connection without kicking each other off the TV broker.
+
+---
+
+<details>
+<summary>🛠️ <b>Full Technical Details & Refactoring</b> (Click to expand)</summary>
+
+- **Picture Settings Removal**: Removed `VidaaPictureModeSelect`, `VidaaBacklightNumber`, `VidaaBrightnessNumber`, `VidaaContrastNumber`, `VidaaColorNumber`, `VidaaSharpnessNumber`, `CONF_ENABLE_PICTURE_CONTROLS`, `SERVICE_SET_PICTURE_SETTING`, `picturesetting` MQTT subscriptions/dispatcher/actions, and corresponding translations, icons, docs, and CLI `set-picture` subcommand; updated `prune_retired_entities`, `select.py`, and `number.py` to prune retired picture entities from `entity_registry`.
+- **Protocol & Telemetry (`protocol/`, `tv/`)**: Added `Lit_` text-input fallback, `getvidaaapplist` / `vidaaapplist` fallback, and `getplatformcapbility` telemetry + diagnostic report integration.
+- **Entity & CLI (`entity.py`, `scripts/test_client.py`, `docs/cli_tools.md`)**: Omitted `configuration_url` from `DeviceInfo`; updated `do_auth` to let `VidaaClient` autogenerate a random synthetic MAC when `--mac` is not provided while still recording `get_arp_mac(ip)` for WoL `mac_address`.
+
+</details>
+
+---
+
+### 💬 Feedback & Bug Reports
+Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues)!
+
+---
+
 ## [3.7.0] - 2026-12-22
 
 ### ☕ Support the Project
