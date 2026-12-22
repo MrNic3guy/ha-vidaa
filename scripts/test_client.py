@@ -56,10 +56,10 @@ from custom_components.vidaa.tv.fingerprint import (
     probe_upnp_services,
 )
 from custom_components.vidaa.tv.probe import (
+    async_probe_tv_features,
     create_client_from_creds,
     generate_markdown_report,
     load_credentials_file,
-    probe_tv_features,
     save_credentials_file,
 )
 
@@ -253,7 +253,7 @@ def do_probe(
         )
     )
 
-    probe_res = probe_tv_features(client, wait_time=2.5)
+    probe_res = asyncio.run(async_probe_tv_features(client, wait_time=2.5))
     if not probe_res.connected:
         print("❌ Could not connect to TV MQTT broker. Ensure TV is powered on and paired.")
         return
@@ -347,7 +347,7 @@ def do_report(
                 if creds
                 else client
             )
-            probe_res = probe_tv_features(probe_client, wait_time=2.0)
+            probe_res = asyncio.run(async_probe_tv_features(probe_client, wait_time=2.0))
 
         report_md = generate_markdown_report(
             ip=ip,

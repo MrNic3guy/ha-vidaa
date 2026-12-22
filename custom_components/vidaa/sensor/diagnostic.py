@@ -7,8 +7,8 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
-from homeassistant.const import EntityCategory, UnitOfTime
+from homeassistant.components.sensor import SensorDeviceClass
+from homeassistant.const import EntityCategory
 
 from ..const import (
     AUTH_PROFILES,
@@ -20,22 +20,18 @@ from ..const import (
     DEFAULT_BRAND,
     DEFAULT_BRAND_OPTION,
 )
-from ..entity import VidaaEntity
-from ..protocol.network_utils import format_drift_human
+from .clock_drift import (
+    HisenseVidaaBaseSensor,
+    HisenseVidaaClockDriftSensor,
+    VidaaBaseSensor,
+    VidaaClockDriftSensor,
+)
 
 if TYPE_CHECKING:
     from .. import VidaaConfigEntry
     from ..client import VidaaClient
 
 _LOGGER = logging.getLogger(__name__)
-
-
-class VidaaBaseSensor(VidaaEntity, SensorEntity):
-    """Base class for VIDAA sensors with safe state scheduling."""
-
-    def _schedule_state_update(self) -> None:
-        """Safely schedule state update if entity is added to hass."""
-        self._schedule_ha_update()
 
 
 class VidaaSessionStatusSensor(VidaaBaseSensor):
@@ -212,89 +208,17 @@ class VidaaReportedNameSensor(VidaaBaseSensor):
         return attrs
 
 
-class VidaaClockDriftSensor(VidaaBaseSensor):
-    """Sensor displaying TV internal clock drift relative to host time."""
-
-    _attr_translation_key = "clock_drift"
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
-    _attr_native_unit_of_measurement = UnitOfTime.SECONDS
-    _attr_device_class = SensorDeviceClass.DURATION
-    _attr_entity_registry_enabled_default = False
-
-    def __init__(self, client: VidaaClient, entry: VidaaConfigEntry) -> None:
-        super().__init__(client, entry)
-        self._attr_unique_id = f"{self._entry_id}_clock_drift"
-        self._update_state()
-
-    @property
-    def available(self) -> bool:
-        """Return True if the TV entity is available."""
-        return super().available and getattr(self._client, "auth_failed", False) is not True
-
-    async def async_added_to_hass(self) -> None:
-        self._client.register_connected_callback(self._handle_update)
-        self._client.register_clock_drift_callback(self._handle_update)
-        self._client.register_disconnected_callback(self._handle_update)
-        self._client.register_auth_failed_callback(self._handle_update)
-        self._update_state()
-
-    async def async_will_remove_from_hass(self) -> None:
-        self._client.unregister_connected_callback(self._handle_update)
-        self._client.unregister_clock_drift_callback(self._handle_update)
-        self._client.unregister_disconnected_callback(self._handle_update)
-        self._client.unregister_auth_failed_callback(self._handle_update)
-
-    def _handle_update(self, *args: Any) -> None:
-        self._update_state()
-        self._schedule_state_update()
-
-    def _update_state(self) -> None:
-        offset = getattr(self._client, "clock_offset", 0)
-        if offset is None:
-            self._attr_native_value = None
-            self._attr_icon = "mdi:clock-outline"
-            return
-        self._attr_native_value = offset
-        if abs(offset) < 60:
-            self._attr_icon = "mdi:clock-check-outline"
-        else:
-            self._attr_icon = "mdi:clock-alert-outline"
-
-    @property
-    def extra_state_attributes(self) -> dict[str, Any]:
-        """Return diagnostic clock details."""
-        offset = getattr(self._client, "clock_offset", 0)
-        if offset is None:
-            return {
-                "drift_seconds": None,
-                "synchronized": False,
-                "drift_human": "Unknown",
-                "host_time": datetime.now(UTC).isoformat(),
-            }
-        now_ts = int(datetime.now(UTC).timestamp())
-        tv_ts = getattr(self._client, "tv_timestamp", None)
-        if tv_ts is None and offset != 0:
-            tv_ts = now_ts + offset
-
-        attrs: dict[str, Any] = {
-            "drift_seconds": offset,
-            "synchronized": abs(offset) < 60,
-            "drift_human": format_drift_human(offset),
-        }
-
-        if tv_ts:
-            attrs["tv_time"] = datetime.fromtimestamp(tv_ts, tz=UTC).isoformat()
-        attrs["host_time"] = datetime.now(UTC).isoformat()
-
-        last_sync = getattr(self._client, "last_clock_sync", 0.0)
-        if last_sync:
-            attrs["last_synced"] = datetime.fromtimestamp(last_sync, tz=UTC).isoformat()
-
-        return attrs
-
-
 # Backwards-compatible aliases during migration
-HisenseVidaaBaseSensor = VidaaBaseSensor
 HisenseVidaaSessionStatusSensor = VidaaSessionStatusSensor
 HisenseVidaaReportedNameSensor = VidaaReportedNameSensor
-HisenseVidaaClockDriftSensor = VidaaClockDriftSensor
+
+__all__ = [
+    "HisenseVidaaBaseSensor",
+    "HisenseVidaaClockDriftSensor",
+    "HisenseVidaaReportedNameSensor",
+    "HisenseVidaaSessionStatusSensor",
+    "VidaaBaseSensor",
+    "VidaaClockDriftSensor",
+    "VidaaReportedNameSensor",
+    "VidaaSessionStatusSensor",
+]
