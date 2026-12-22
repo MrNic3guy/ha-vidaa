@@ -61,14 +61,6 @@ SERVICE_LAUNCH_APP_SCHEMA = vol.Schema(
     )
 )
 
-SERVICE_SET_PICTURE_SETTING_SCHEMA = vol.Schema(
-    {
-        **_target_selector_fields(),
-        vol.Required(ATTR_MENU_ID): vol.Coerce(int),
-        vol.Required(ATTR_MENU_VALUE): vol.Coerce(str),
-    }
-)
-
 SERVICE_SET_SOUND_SETTING_SCHEMA = vol.Schema(
     {
         **_target_selector_fields(),

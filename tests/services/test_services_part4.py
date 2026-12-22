@@ -20,7 +20,6 @@ from custom_components.vidaa.const import (
     SERVICE_SEND_KEY,
     SERVICE_SEND_KEY_SEQUENCE,
     SERVICE_SEND_TEXT_INPUT,
-    SERVICE_SET_PICTURE_SETTING,
     SERVICE_SET_SOUND_SETTING,
 )
 from tests.services.test_services import (
@@ -82,17 +81,7 @@ async def test_service_action_exceptions_when_tv_off():
         await handlers[SERVICE_CHANGE_CHANNEL](call_ch)
     assert exc_info.value.translation_key == "device_off"
 
-    # 5. Picture setting raises device_off
-    call_pic = ServiceCall(
-        domain=DOMAIN,
-        service=SERVICE_SET_PICTURE_SETTING,
-        data={ATTR_MENU_ID: 1, ATTR_MENU_VALUE: "Standard", "ip_address": "10.0.0.1"},
-    )
-    with pytest.raises(HomeAssistantError) as exc_info:
-        await handlers[SERVICE_SET_PICTURE_SETTING](call_pic)
-    assert exc_info.value.translation_key == "device_off"
-
-    # 6. Sound setting raises device_off
+    # 5. Sound setting raises device_off
     call_snd = ServiceCall(
         domain=DOMAIN,
         service=SERVICE_SET_SOUND_SETTING,

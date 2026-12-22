@@ -10,7 +10,6 @@ from .channels import channel_infos_to_client_channels, record_observed_channel
 from .state_updates import (
     _upsert_setting_item,
     apply_device_info_update,
-    apply_picture_update,
     apply_sound_update,
     apply_volume_update,
 )
@@ -22,7 +21,6 @@ __all__ = [
     "TvStateMixin",
     "_upsert_setting_item",
     "apply_device_info_update",
-    "apply_picture_update",
     "apply_sound_update",
     "apply_state_update",
     "apply_volume_update",
@@ -204,14 +202,7 @@ class TvStateMixin:
         self.channel_param: str | None = None
         self.keyboard_active: bool = False
         self.platform_capability: dict[str, Any] = {}
-        self.picture_mode: str | None = None
         self.sound_mode: str | None = None
-        self.backlight: int | None = None
-        self.brightness: int | None = None
-        self.contrast: int | None = None
-        self.color: int | None = None
-        self.sharpness: int | None = None
-        self.picture_settings: dict[int, Any] = {}
         self.sound_settings: dict[int, Any] = {}
         self.bass: int | None = None
         self.treble: int | None = None

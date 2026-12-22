@@ -31,7 +31,7 @@ The **VIDAA Smart TV** integration includes an optional, built-in **MQTT Bridge*
 | **Enable MQTT Bridge** (`enable_mqtt`) | `false` | Enables publishing TV availability, normalized state JSON, and device capabilities to your Home Assistant MQTT broker. |
 | **Base Topic Prefix** (`mqtt_topic_prefix`) | `vidaa/<tv_slug>` | Base MQTT topic prefix for this TV (for example, `vidaa/living_room_tv`). Must be unique across all configured VIDAA TVs and must not contain spaces, `//`, or MQTT wildcards (`+` or `#`). |
 | **Allow Remote Control via MQTT** (`mqtt_allow_commands`) | `false` | Subscribes to `<prefix>/set` and `<prefix>/set/<action>` so external tools can control the TV. |
-| **Publish Individual State Topics** (`mqtt_individual_topics`) | `false` | In addition to `<prefix>/state` JSON, publishes scalar retained topics for `power`, `volume`, `muted`, `source`, `app`, `channel`, `picture_mode`, and `sound_mode`. |
+| **Publish Individual State Topics** (`mqtt_individual_topics`) | `false` | In addition to `<prefix>/state` JSON, publishes scalar retained topics for `power`, `volume`, `muted`, `source`, `app`, `channel`, and `sound_mode`. |
 | **Publish Home Assistant MQTT Discovery** (`mqtt_discovery`) | `false` | Publishes retained Home Assistant MQTT Discovery config payloads (`homeassistant/<component>/<node_id>/<object_id>/config`) so secondary Home Assistant instances or compatible hubs can auto-discover the TV. |
 
 ---
@@ -43,9 +43,9 @@ All state topics are **retained** and deduplicated so unchanged updates are not 
 | Topic | Retained | Payload |
 | :--- | :--- | :--- |
 | `<prefix>/availability` | Yes | `online` when connected, `offline` when disconnected, unloaded, or Home Assistant stops. |
-| `<prefix>/state` | Yes | JSON snapshot containing `power`, `state`, `volume`, `muted`, `source`, `source_id`, `connected_device`, `app`, `app_id`, `channel`, `channel_number`, `program`, `picture_mode`, `sound_mode`, `backlight`, `brightness`, `contrast`, `hdr_mode`, `audio_format`, `audio_output`, `sleep_timer`, and `hotel_mode`. |
+| `<prefix>/state` | Yes | JSON snapshot containing `power`, `state`, `volume`, `muted`, `source`, `source_id`, `connected_device`, `app`, `app_id`, `channel`, `channel_number`, `program`, `sound_mode`, `hdr_mode`, `audio_format`, `audio_output`, `sleep_timer`, and `hotel_mode`. |
 | `<prefix>/info` | Yes | JSON metadata containing `name`, `manufacturer`, `model`, `firmware`, `brand`, `ip`, `sources` (available inputs), and `apps` (installed apps). |
-| `<prefix>/<key>` *(optional)* | Yes | Scalar values for `power`, `volume`, `muted`, `source`, `app`, `channel`, `picture_mode`, and `sound_mode` when **Publish Individual State Topics** is enabled. |
+| `<prefix>/<key>` *(optional)* | Yes | Scalar values for `power`, `volume`, `muted`, `source`, `app`, `channel`, and `sound_mode` when **Publish Individual State Topics** is enabled. |
 | `<prefix>/command_result` | No | Command feedback JSON (`{"command":"volume","status":"ok"}` or `{"command":"source","status":"error","error":"..."}`) when **Allow Remote Control via MQTT** is enabled. |
 | `<prefix>/get` *(subscribed)* | No | Read-only trigger topic: publishing any non-retained message immediately re-publishes `availability`, `state`, `info`, and (if enabled) individual scalar topics. Send `"poll"` or `"refresh"` to also query live TV state first when connected. |
 
@@ -84,9 +84,7 @@ When **Allow Remote Control via MQTT** is enabled, the bridge subscribes to `<pr
 | `key_sequence` | `["home","down","ok"]` or `home,down,ok` | Uses your configured remote inter-key delay (up to 50 keys). |
 | `channel` | `701` | Sends numeric digits (up to 10 digits) followed by `KEY_OK`. |
 | `text` | `hello` or `{"text":"hello","action":"replace"}` | Sends virtual keyboard text input (`insert`, `replace`, or `clear`). |
-| `picture_mode` | `Cinema Day` | TV must be on and support MQTT picture menus. |
 | `sound_mode` | `Theatre` | TV must be on and support MQTT sound menus. |
-| `backlight` / `brightness` / `contrast` | `0`–`100` | TV must be on and support MQTT picture menus. |
 
 ### Batch JSON Commands (`<prefix>/set`)
 

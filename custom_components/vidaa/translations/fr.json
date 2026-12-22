@@ -131,14 +131,12 @@
         "title": "Entités et télécommande",
         "description": "Configurez les entités, le calibrage d'image, les présets audio et les délais de télécommande.",
         "data": {
-          "enable_picture_controls": "Activer le sélecteur de mode d'image et les curseurs de calibrage (Rétroéclairage, Luminosité, Contraste)",
           "enable_sound_controls": "Activer le sélecteur de préréglages d'égaliseur de mode sonore",
           "enable_audio_only": "Activer l'interrupteur Audio uniquement (Écran éteint)",
           "key_delay": "Délai de touche par défaut (secondes)",
           "key_repeat": "Nombre de répétitions de touche par défaut"
         },
         "data_description": {
-          "enable_picture_controls": "Creates picture mode selector and backlight, brightness, and contrast slider entities. Disabling removes these entities from Home Assistant.",
           "enable_sound_controls": "Creates an equalizer sound preset selector entity (Standard, Theatre, Music, Speech, Late Night, Sports).",
           "enable_audio_only": "Crée un interrupteur pour éteindre l’écran tout en conservant le son actif.",
           "key_delay": "Délai entre les touches consécutives lors des séquences de télécommande.",
@@ -253,29 +251,11 @@
       }
     },
     "select": {
-      "picture_mode": {
-        "name": "Mode d'image"
-      },
       "sound_mode": {
         "name": "Mode sonore"
       }
     },
     "number": {
-      "backlight": {
-        "name": "Rétroéclairage"
-      },
-      "brightness": {
-        "name": "Luminosité"
-      },
-      "contrast": {
-        "name": "Contraste"
-      },
-      "color": {
-        "name": "Couleur de l'image"
-      },
-      "sharpness": {
-        "name": "Netteté de l'image"
-      },
       "bass": {
         "name": "Basses audio"
       },
@@ -330,20 +310,6 @@
         "url": {
           "name": "URL de lancement",
           "description": "URL ou lien profond facultatif à transmettre à l'application."
-        }
-      }
-    },
-    "set_picture_setting": {
-      "name": "Définir le paramètre d'image",
-      "description": "Modifier un paramètre spécifique du menu d'image du téléviseur ou une valeur de calibrage.",
-      "fields": {
-        "menu_id": {
-          "name": "ID de menu",
-          "description": "ID numérique de menu (ex. 91 pour Mode d'image, 92 pour Rétroéclairage, 93 pour Luminosité, 94 pour Contraste)."
-        },
-        "menu_value": {
-          "name": "Valeur de menu",
-          "description": "Valeur du paramètre ou nom du mode prédéfini."
         }
       }
     },
@@ -438,9 +404,6 @@
     },
     "launch_app_failed": {
       "message": "Échec du lancement de l’application {app_name} : {error}"
-    },
-    "set_picture_setting_failed": {
-      "message": "Échec du réglage image (menu_id={menu_id}) : {error}"
     },
     "set_sound_setting_failed": {
       "message": "Échec du réglage son (menu_id={menu_id}) : {error}"

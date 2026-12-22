@@ -50,7 +50,6 @@ class FeatureProbeResult:
     volume: dict[str, Any] = field(default_factory=dict)
     sources: list[dict[str, Any]] = field(default_factory=list)
     apps: list[dict[str, Any]] = field(default_factory=list)
-    picture_settings: list[SettingMenuItem] = field(default_factory=list)
     sound_settings: list[SettingMenuItem] = field(default_factory=list)
     raw_payloads: dict[str, Any] = field(default_factory=dict)
     udp_discovery: dict[str, Any] | None = None
@@ -148,10 +147,6 @@ def probe_tv_features(
     def on_apps(d: list[dict[str, Any]]) -> None:
         result.apps = d
 
-    def on_picture(d: dict[str, Any]) -> None:
-        result.picture_settings = getattr(client, "picture_settings", [])
-        result.raw_payloads["picturesetting"] = d
-
     def on_sound(d: dict[str, Any]) -> None:
         result.sound_settings = getattr(client, "sound_settings", [])
         result.raw_payloads["soundsetting"] = d
@@ -161,7 +156,6 @@ def probe_tv_features(
         client.register_volume_callback(on_volume)
         client.register_sourcelist_callback(on_sources)
         client.register_applist_callback(on_apps)
-        client.register_picture_callback(on_picture)
         client.register_sound_callback(on_sound)
 
     was_connected = getattr(client, "connected", False)
@@ -187,15 +181,12 @@ def probe_tv_features(
     if hasattr(client, "async_query_initial_state"):
         _run_client_coro(client.async_query_initial_state())
     time.sleep(0.5)
-    if hasattr(client, "async_get_picture_settings"):
-        _run_client_coro(client.async_get_picture_settings())
     if hasattr(client, "async_get_sound_settings"):
         _run_client_coro(client.async_get_sound_settings())
     if hasattr(client, "async_get_platform_capability"):
         _run_client_coro(client.async_get_platform_capability())
     time.sleep(wait_time)
 
-    result.picture_settings = getattr(client, "picture_settings", [])
     result.sound_settings = getattr(client, "sound_settings", [])
     result.apps = getattr(client, "apps", [])
     result.sources = getattr(client, "sources", [])

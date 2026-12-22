@@ -21,10 +21,10 @@ from custom_components.vidaa.binary_sensor import (
     VidaaMqttConnectedBinarySensor,
 )
 from custom_components.vidaa.button import VidaaForceReconnectButton, VidaaProbeCapabilitiesButton
-from custom_components.vidaa.const import CONF_ENABLE_PICTURE_CONTROLS, CONF_ENABLE_SOUND_CONTROLS
+from custom_components.vidaa.const import CONF_ENABLE_SOUND_CONTROLS
 from custom_components.vidaa.media_player import VidaaMediaPlayer, async_setup_entry as mp_setup_entry
-from custom_components.vidaa.number import VidaaBacklightNumber, VidaaBrightnessNumber, VidaaContrastNumber
-from custom_components.vidaa.select import VidaaPictureModeSelect, VidaaSoundModeSelect
+from custom_components.vidaa.number import VidaaBassNumber, VidaaTrebleNumber
+from custom_components.vidaa.select import VidaaSoundModeSelect
 from custom_components.vidaa.sensor import VidaaActiveAppSensor, VidaaActiveSourceSensor
 from custom_components.vidaa.sensor.diagnostic import (
     VidaaClockDriftSensor,
@@ -178,13 +178,10 @@ async def test_buttons_sensors_select_number_and_artwork_branches(mock_client, m
     btn_probe.hass = hass
     mock_client.connected = True
     mock_client.is_on = True
-    mock_client.picture_settings = {91: MagicMock()}
     mock_client.sound_settings = {1: MagicMock()}
-    mock_client.async_get_picture_settings = AsyncMock()
     mock_client.async_get_sound_settings = AsyncMock()
     with patch("asyncio.sleep", AsyncMock()):
         await btn_probe.async_press()
-    assert hass.config_entries.async_update_entry.call_args.kwargs["options"][CONF_ENABLE_PICTURE_CONTROLS] is True
     assert hass.config_entries.async_update_entry.call_args.kwargs["options"][CONF_ENABLE_SOUND_CONTROLS] is True
 
     # Sensors lifecycle & state branches
@@ -220,18 +217,13 @@ async def test_buttons_sensors_select_number_and_artwork_branches(mock_client, m
     assert drift_sensor.extra_state_attributes["synchronized"] is False
 
     # Select & Number fallback properties
-    pic_sel = VidaaPictureModeSelect(mock_client, mock_entry)
     snd_sel = VidaaSoundModeSelect(mock_client, mock_entry)
-    mock_client.picture_settings = {}
     mock_client.sound_settings = {}
-    mock_client.picture_mode = None
     mock_client.sound_mode = None
-    assert "Standard" in pic_sel.options
     assert "Standard" in snd_sel.options
-    assert pic_sel.current_option == "Standard"
     assert snd_sel.current_option == "Standard"
 
-    for num_cls in (VidaaBacklightNumber, VidaaBrightnessNumber, VidaaContrastNumber):
+    for num_cls in (VidaaBassNumber, VidaaTrebleNumber):
         n = num_cls(mock_client, mock_entry)
         n._update_value_from_client()
 

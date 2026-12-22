@@ -1,4 +1,4 @@
-"""Channel, picture, sound, and text-input service call handlers for VIDAA Smart TV."""
+"""Channel, sound, and text-input service call handlers for VIDAA Smart TV."""
 
 from __future__ import annotations
 
@@ -19,7 +19,6 @@ from ..const import (
     DOMAIN,
     SERVICE_CHANGE_CHANNEL,
     SERVICE_SEND_TEXT_INPUT,
-    SERVICE_SET_PICTURE_SETTING,
     SERVICE_SET_SOUND_SETTING,
 )
 from ..helpers import check_client_command_readiness
@@ -87,34 +86,6 @@ async def handle_change_channel(hass: HomeAssistant, call: ServiceCall) -> dict[
     succeeded, failures = await async_dispatch_to_clients(target_clients, _run, SERVICE_CHANGE_CHANNEL)
     return _with_failures(
         {"channel": raw_channel, "digits": digits, "confirmed": confirm, "targets": succeeded, "count": len(succeeded)},
-        failures,
-    )
-
-
-async def handle_set_picture_setting(hass: HomeAssistant, call: ServiceCall) -> dict[str, Any]:
-    """Handle set_picture_setting service call."""
-    menu_id = call.data.get(ATTR_MENU_ID)
-    menu_val = call.data.get(ATTR_MENU_VALUE)
-    target_clients = _resolve_service_targets(hass, call)
-
-    async def _run(client: Any) -> str:
-        check_client_command_readiness(client, require_on=True)
-        try:
-            res = await client.async_set_picture_setting(menu_id, menu_val)
-            if res is False:
-                raise ConnectionError(f"Picture setting update failed for menu_id {menu_id}")
-        except Exception as err:
-            raise HomeAssistantError(
-                f"Failed to set picture setting (menu_id={menu_id}): {err}",
-                translation_domain=DOMAIN,
-                translation_key="set_picture_setting_failed",
-                translation_placeholders={"menu_id": str(menu_id), "error": str(err)},
-            ) from err
-        return getattr(client, "ip", "unknown")
-
-    succeeded, failures = await async_dispatch_to_clients(target_clients, _run, SERVICE_SET_PICTURE_SETTING)
-    return _with_failures(
-        {"menu_id": menu_id, "menu_value": menu_val, "targets": succeeded, "count": len(succeeded)},
         failures,
     )
 

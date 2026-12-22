@@ -12,7 +12,7 @@ from custom_components.vidaa.tv.probe import (
     save_credentials_file,
 )
 from custom_components.vidaa.tv.settings import (
-    DEFAULT_MENU_ID_BACKLIGHT,
+    DEFAULT_MENU_ID_SOUND_MODE,
     SettingMenuItem,
     find_menu_item_by_name,
     parse_settings_payload,
@@ -55,7 +55,7 @@ def test_parse_settings_payload() -> None:
     assert parsed[1].menu_name == "Backlight"
     assert parsed[1].value == 80
 
-    item = find_menu_item_by_name(parsed, "Backlight", DEFAULT_MENU_ID_BACKLIGHT)
+    item = find_menu_item_by_name(parsed, "Backlight", 1)
     assert item is not None
     assert item.menu_id == 1
 
@@ -66,19 +66,19 @@ def test_parse_settings_payload() -> None:
 def test_probe_tv_features_and_report(tmp_path) -> None:
     mock_client = MagicMock()
     mock_client.connected = True
-    mock_client.picture_settings = [
-        SettingMenuItem(menu_id=0, name="Picture Mode", value="Cinema Day", options=["Standard", "Cinema Day"]),
-        SettingMenuItem(menu_id=1, name="Backlight", value=75),
-    ]
     mock_client.sound_settings = [
-        SettingMenuItem(menu_id=0, name="Sound Mode", value="Theater", options=["Standard", "Theater", "Music"]),
+        SettingMenuItem(
+            menu_id=DEFAULT_MENU_ID_SOUND_MODE,
+            name="Sound Mode",
+            value="Theater",
+            options=["Standard", "Theater", "Music"],
+        ),
     ]
     mock_client.apps = [{"name": "Netflix", "appId": "netflix"}, {"name": "YouTube", "appId": "youtube"}]
     mock_client.sources = [{"sourceid": "1", "sourcename": "HDMI 1", "is_signal": "1"}]
 
     probe_res = probe_tv_features(mock_client, wait_time=0.01)
     assert probe_res.connected is True
-    assert len(probe_res.picture_settings) == 2
     assert len(probe_res.sound_settings) == 1
     assert len(probe_res.apps) == 2
 
@@ -111,8 +111,8 @@ def test_probe_tv_features_and_report(tmp_path) -> None:
 
     assert "### 📺 Hardware & System Information" in report
     assert "Hisense 65U7HAU" in report
-    assert "Picture Mode" in report
-    assert "Cinema Day" in report
+    assert "Sound Mode" in report
+    assert "Theater" in report
     assert "HDMI 1" in report
     assert "Netflix" in report
 

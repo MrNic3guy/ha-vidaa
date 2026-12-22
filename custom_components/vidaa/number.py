@@ -11,25 +11,15 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .client import VidaaClient
 from .const import (
-    CONF_ENABLE_PICTURE_CONTROLS,
     CONF_ENABLE_SOUND_CONTROLS,
-    DEFAULT_ENABLE_PICTURE_CONTROLS,
     DEFAULT_ENABLE_SOUND_CONTROLS,
     DOMAIN,
     LEGACY_DOMAIN,
 )
 from .number_entities import (
-    HisenseVidaaBacklightNumber,
     HisenseVidaaBaseNumber,
-    HisenseVidaaBrightnessNumber,
-    HisenseVidaaContrastNumber,
-    VidaaBacklightNumber,
     VidaaBaseNumber,
     VidaaBassNumber,
-    VidaaBrightnessNumber,
-    VidaaColorNumber,
-    VidaaContrastNumber,
-    VidaaSharpnessNumber,
     VidaaTrebleNumber,
 )
 from .tv.settings import find_menu_item_by_name
@@ -39,26 +29,17 @@ if TYPE_CHECKING:
 
 __all__ = [
     "PARALLEL_UPDATES",
-    "HisenseVidaaBacklightNumber",
     "HisenseVidaaBaseNumber",
-    "HisenseVidaaBrightnessNumber",
-    "HisenseVidaaContrastNumber",
-    "VidaaBacklightNumber",
     "VidaaBaseNumber",
     "VidaaBassNumber",
-    "VidaaBrightnessNumber",
-    "VidaaColorNumber",
-    "VidaaContrastNumber",
-    "VidaaSharpnessNumber",
     "VidaaTrebleNumber",
     "async_setup_entry",
 ]
 
 PARALLEL_UPDATES = 0
 
-_PICTURE_SUFFIXES: tuple[str, ...] = ("backlight", "brightness", "contrast", "color", "sharpness")
+_RETIRED_PICTURE_SUFFIXES: tuple[str, ...] = ("backlight", "brightness", "contrast", "color", "sharpness")
 _SOUND_SUFFIXES: tuple[str, ...] = ("bass", "treble")
-_PROBED_PICTURE_CLASSES: tuple[type[VidaaBaseNumber], ...] = (VidaaColorNumber, VidaaSharpnessNumber)
 _PROBED_SOUND_CLASSES: tuple[type[VidaaBaseNumber], ...] = (VidaaBassNumber, VidaaTrebleNumber)
 
 
@@ -68,8 +49,7 @@ def _is_probed_or_registered(
     entity_reg: Any,
     cls: type[VidaaBaseNumber],
 ) -> bool:
-    store_attr = "sound_settings" if cls._setting_category == "sound" else "picture_settings"
-    settings_store = getattr(client, store_attr, None)
+    settings_store = getattr(client, "sound_settings", None)
     if isinstance(settings_store, (list, dict)) and settings_store:
         for name in cls._menu_names:
             if find_menu_item_by_name(settings_store, name) is not None:
@@ -93,33 +73,20 @@ async def async_setup_entry(
 ) -> None:
     """Set up the VIDAA number platform."""
     client: VidaaClient = config_entry.runtime_data.client
-    enable_picture = config_entry.options.get(CONF_ENABLE_PICTURE_CONTROLS, DEFAULT_ENABLE_PICTURE_CONTROLS)
     enable_sound = config_entry.options.get(CONF_ENABLE_SOUND_CONTROLS, DEFAULT_ENABLE_SOUND_CONTROLS)
 
     entity_reg = er.async_get(hass)
-    if not enable_picture:
-        _remove_disabled_numbers(entity_reg, config_entry.entry_id, _PICTURE_SUFFIXES)
+    _remove_disabled_numbers(entity_reg, config_entry.entry_id, _RETIRED_PICTURE_SUFFIXES)
     if not enable_sound:
         _remove_disabled_numbers(entity_reg, config_entry.entry_id, _SOUND_SUFFIXES)
-    if not enable_picture and not enable_sound:
         return
 
     added_suffixes: set[str] = set()
     entities: list[NumberEntity] = []
-    if enable_picture:
-        for base_cls in (VidaaBacklightNumber, VidaaBrightnessNumber, VidaaContrastNumber):
-            added_suffixes.add(base_cls._setting_suffix)
-            entities.append(base_cls(client=client, entry=config_entry))
-        for extra_cls in _PROBED_PICTURE_CLASSES:
-            if _is_probed_or_registered(client, config_entry.entry_id, entity_reg, extra_cls):
-                added_suffixes.add(extra_cls._setting_suffix)
-                entities.append(extra_cls(client=client, entry=config_entry))
-
-    if enable_sound:
-        for sound_cls in _PROBED_SOUND_CLASSES:
-            if _is_probed_or_registered(client, config_entry.entry_id, entity_reg, sound_cls):
-                added_suffixes.add(sound_cls._setting_suffix)
-                entities.append(sound_cls(client=client, entry=config_entry))
+    for sound_cls in _PROBED_SOUND_CLASSES:
+        if _is_probed_or_registered(client, config_entry.entry_id, entity_reg, sound_cls):
+            added_suffixes.add(sound_cls._setting_suffix)
+            entities.append(sound_cls(client=client, entry=config_entry))
 
     if entities:
         async_add_entities(entities)
@@ -135,15 +102,7 @@ async def async_setup_entry(
         if new_entities:
             async_add_entities(new_entities)
 
-    if enable_picture and hasattr(client, "register_picture_callback"):
-
-        def _on_pic(_data: Any) -> None:
-            _discover_new(_PROBED_PICTURE_CLASSES)
-
-        client.register_picture_callback(_on_pic)
-        config_entry.async_on_unload(lambda: client.unregister_picture_callback(_on_pic))
-
-    if enable_sound and hasattr(client, "register_sound_callback"):
+    if hasattr(client, "register_sound_callback"):
 
         def _on_snd(_data: Any) -> None:
             _discover_new(_PROBED_SOUND_CLASSES)

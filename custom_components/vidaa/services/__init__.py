@@ -21,7 +21,6 @@ from ..const import (
     SERVICE_SEND_KEY,
     SERVICE_SEND_KEY_SEQUENCE,
     SERVICE_SEND_TEXT_INPUT,
-    SERVICE_SET_PICTURE_SETTING,
     SERVICE_SET_SOUND_SETTING,
 )
 from .handlers import (
@@ -30,7 +29,6 @@ from .handlers import (
     handle_send_key,
     handle_send_key_sequence,
     handle_send_text_input,
-    handle_set_picture_setting,
     handle_set_sound_setting,
 )
 from .schemas import (
@@ -39,7 +37,6 @@ from .schemas import (
     SERVICE_SEND_KEY_SCHEMA,
     SERVICE_SEND_KEY_SEQUENCE_SCHEMA,
     SERVICE_SEND_TEXT_INPUT_SCHEMA,
-    SERVICE_SET_PICTURE_SETTING_SCHEMA,
     SERVICE_SET_SOUND_SETTING_SCHEMA,
 )
 from .target import (
@@ -92,11 +89,6 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             SERVICE_LAUNCH_APP_SCHEMA,
         ),
         (
-            SERVICE_SET_PICTURE_SETTING,
-            functools.partial(handle_set_picture_setting, hass),
-            SERVICE_SET_PICTURE_SETTING_SCHEMA,
-        ),
-        (
             SERVICE_SET_SOUND_SETTING,
             functools.partial(handle_set_sound_setting, hass),
             SERVICE_SET_SOUND_SETTING_SCHEMA,
@@ -124,10 +116,6 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         SERVICE_LAUNCH_APP: {
             "name": "Launch App",
             "description": "Launch an installed Smart TV application by name or app ID.",
-        },
-        SERVICE_SET_PICTURE_SETTING: {
-            "name": "Set Picture Setting",
-            "description": "Adjust picture settings or presets on the TV.",
         },
         SERVICE_SET_SOUND_SETTING: {
             "name": "Set Sound Setting",

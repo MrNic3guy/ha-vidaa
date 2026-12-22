@@ -16,7 +16,6 @@ from .channels import (
 from .media import parse_applist_data, parse_sourcelist_data
 from .state import (
     apply_device_info_update,
-    apply_picture_update,
     apply_sound_update,
     apply_state_update,
     apply_volume_update,
@@ -102,12 +101,6 @@ class CallbackRegistryMixin(_ClientAttrBase):
 
     def unregister_auth_failed_callback(self, callback: Callable[..., Any]) -> None:
         self._unregister_callback("auth_failed", callback)
-
-    def register_picture_callback(self, callback: Callable[..., Any]) -> None:
-        self._register_callback("picture", callback)
-
-    def unregister_picture_callback(self, callback: Callable[..., Any]) -> None:
-        self._unregister_callback("picture", callback)
 
     def register_sound_callback(self, callback: Callable[..., Any]) -> None:
         self._register_callback("sound", callback)
@@ -236,10 +229,6 @@ class CallbackRegistryMixin(_ClientAttrBase):
         if isinstance(data, dict):
             self.platform_capability = dict(data)
             self._dispatch("platform_capability", self.platform_capability)
-
-    def _dispatch_picture_update(self, data: Any) -> None:
-        apply_picture_update(self, data)
-        self._dispatch("picture", data)
 
     def _dispatch_sound_update(self, data: Any) -> None:
         apply_sound_update(self, data)

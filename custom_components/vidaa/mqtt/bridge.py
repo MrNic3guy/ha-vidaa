@@ -210,7 +210,6 @@ class VidaaMqttBridge(MqttPublishMixin):
             ("auth_failed", self._on_disconnected),
             ("state", self._on_state_event),
             ("volume", self._on_state_event),
-            ("picture", self._on_state_event),
             ("sound", self._on_state_event),
             ("hotel_mode", self._on_state_event),
             ("sourcelist", self._on_info_event),

@@ -101,7 +101,7 @@ def test_build_setting_payload_and_help_flags() -> None:
         check=False,
     )
     assert result.returncode == 0
-    for token in ("publish", "set-picture", "set-sound", "--wait", "--apk", "--menu-id", "--set-action"):
+    for token in ("publish", "set-sound", "--wait", "--apk", "--menu-id", "--set-action"):
         assert token in result.stdout
 
 
@@ -136,7 +136,7 @@ def test_do_publish_mocked(monkeypatch) -> None:
         test_client.do_publish(
             {"ip_address": "192.168.1.50"},
             service="platform_service",
-            path="actions/picturesetting",
+            path="actions/soundsetting",
             payload='{"action": "set_value", "menu_id": 4, "menu_value": 1, "menu_value_type": "int"}',
             wait_seconds=0.0,
         )
@@ -144,7 +144,7 @@ def test_do_publish_mocked(monkeypatch) -> None:
 
     mock_client.mqtt_client.subscribe.assert_called_once_with("/remoteapp/#")
     mock_client.async_publish.assert_awaited_once_with(
-        "/remoteapp/tv/platform_service/aa:bb:cc$his$123456_vidaacommon_001/actions/picturesetting",
+        "/remoteapp/tv/platform_service/aa:bb:cc$his$123456_vidaacommon_001/actions/soundsetting",
         '{"action": "set_value", "menu_id": 4, "menu_value": 1, "menu_value_type": "int"}',
     )
     mock_client.async_disconnect.assert_awaited_once()

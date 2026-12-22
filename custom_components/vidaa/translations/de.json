@@ -131,14 +131,12 @@
         "title": "Entitäten & Fernbedienung",
         "description": "Konfiguriere Entitätsschalter, Bildkalibrierung, Ton-Presets und Tastenverzögerungen.",
         "data": {
-          "enable_picture_controls": "Bildmodus-Auswahl und Kalibrierungs-Schieberegler aktivieren (Hintergrundbeleuchtung, Helligkeit, Kontrast)",
           "enable_sound_controls": "Tonmodus-Equalizer-Preset-Auswahl aktivieren",
           "enable_audio_only": "Nur-Audio-Schalter (Bildschirm aus) aktivieren",
           "key_delay": "Standard-Tastenverzögerung (Sekunden)",
           "key_repeat": "Standard-Tastenwiederholungsanzahl"
         },
         "data_description": {
-          "enable_picture_controls": "Creates picture mode selector and backlight, brightness, and contrast slider entities. Disabling removes these entities from Home Assistant.",
           "enable_sound_controls": "Creates an equalizer sound preset selector entity (Standard, Theatre, Music, Speech, Late Night, Sports).",
           "enable_audio_only": "Erstellt einen Schalter zum Ausschalten des Bildschirms bei aktiver Audioausgabe (ideal für Musik, Radio und Podcasts).",
           "key_delay": "Verzögerung zwischen aufeinanderfolgenden Tastendrücken bei Fernbedienungssequenzen.",
@@ -253,29 +251,11 @@
       }
     },
     "select": {
-      "picture_mode": {
-        "name": "Bildmodus"
-      },
       "sound_mode": {
         "name": "Tonmodus"
       }
     },
     "number": {
-      "backlight": {
-        "name": "Hintergrundbeleuchtung"
-      },
-      "brightness": {
-        "name": "Helligkeit"
-      },
-      "contrast": {
-        "name": "Kontrast"
-      },
-      "color": {
-        "name": "Farbsättigung"
-      },
-      "sharpness": {
-        "name": "Bildschärfe"
-      },
       "bass": {
         "name": "Tiefen"
       },
@@ -330,20 +310,6 @@
         "url": {
           "name": "Start-URL",
           "description": "Optionale URL oder Deep-Link, die an die Anwendung übergeben werden soll."
-        }
-      }
-    },
-    "set_picture_setting": {
-      "name": "Bildeinstellung setzen",
-      "description": "Eine bestimmte TV-Bildmenüeinstellung oder einen Kalibrierungsparameter ändern.",
-      "fields": {
-        "menu_id": {
-          "name": "Menü-ID",
-          "description": "Numerische Menü-ID (z. B. 91 für Bildmodus, 92 für Hintergrundbeleuchtung, 93 für Helligkeit, 94 für Kontrast)."
-        },
-        "menu_value": {
-          "name": "Menüwert",
-          "description": "Einstellungswert oder Name des voreingestellten Modus."
         }
       }
     },
@@ -438,9 +404,6 @@
     },
     "launch_app_failed": {
       "message": "App {app_name} konnte nicht gestartet werden: {error}"
-    },
-    "set_picture_setting_failed": {
-      "message": "Bildeinstellung konnte nicht gesetzt werden (menu_id={menu_id}): {error}"
     },
     "set_sound_setting_failed": {
       "message": "Toneinstellung konnte nicht gesetzt werden (menu_id={menu_id}): {error}"

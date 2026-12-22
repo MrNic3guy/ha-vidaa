@@ -18,7 +18,6 @@ from custom_components.vidaa.const import (
     SERVICE_SEND_KEY,
     SERVICE_SEND_KEY_SEQUENCE,
     SERVICE_SEND_TEXT_INPUT,
-    SERVICE_SET_PICTURE_SETTING,
     SERVICE_SET_SOUND_SETTING,
 )
 from custom_components.vidaa.device_trigger import (
@@ -176,13 +175,12 @@ async def test_legacy_service_aliases(caplog):
     success = await async_setup(hass, {})
     assert success is True
 
-    # Both domains should have all 7 custom services registered
+    # Both domains should have all 6 custom services registered
     services_to_check = [
         SERVICE_SEND_KEY,
         SERVICE_SEND_KEY_SEQUENCE,
         SERVICE_CHANGE_CHANNEL,
         SERVICE_LAUNCH_APP,
-        SERVICE_SET_PICTURE_SETTING,
         SERVICE_SET_SOUND_SETTING,
         SERVICE_SEND_TEXT_INPUT,
     ]

@@ -42,11 +42,9 @@ from .client import VidaaClient
 from .const import (
     CONF_ENABLE_APP_ICONS,
     CONF_ENABLE_MQTT,
-    CONF_ENABLE_PICTURE_CONTROLS,
     CONF_ENABLE_SOUND_CONTROLS,
     DEFAULT_ENABLE_APP_ICONS,
     DEFAULT_ENABLE_MQTT,
-    DEFAULT_ENABLE_PICTURE_CONTROLS,
     DEFAULT_ENABLE_SOUND_CONTROLS,
     DOMAIN,
     LEGACY_DOMAIN,
@@ -177,15 +175,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: VidaaConfigEntry) -> boo
         update_entry_tokens(hass, entry, client)
 
     platforms_to_setup = [p for p in PLATFORMS if p != "number"]
-    enable_picture = entry.options.get(CONF_ENABLE_PICTURE_CONTROLS, DEFAULT_ENABLE_PICTURE_CONTROLS)
     enable_sound = entry.options.get(CONF_ENABLE_SOUND_CONTROLS, DEFAULT_ENABLE_SOUND_CONTROLS)
     prune_retired_entities(
         hass,
         entry,
-        enable_picture_controls=enable_picture,
         enable_sound_controls=enable_sound,
     )
-    if enable_picture or enable_sound:
+    if enable_sound:
         platforms_to_setup.append("number")
 
     try:

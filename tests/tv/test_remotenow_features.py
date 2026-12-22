@@ -30,7 +30,7 @@ from custom_components.vidaa.tv.channels import (
 from custom_components.vidaa.tv.media_actions import async_execute_play_media
 from custom_components.vidaa.tv.settings import (
     _build_setting_set_payload,
-    async_get_picture_settings,
+    async_get_sound_settings,
 )
 from custom_components.vidaa.tv.state import TvStateMixin, apply_state_update
 
@@ -207,7 +207,7 @@ async def test_callback_mixin_keyboard_channellist_and_refresh() -> None:
 
 @pytest.mark.anyio
 async def test_settings_payload_edge_cases_and_ui_service_query() -> None:
-    """Verify _build_setting_set_payload types and dual-service picture menu query."""
+    """Verify _build_setting_set_payload types and dual-service sound menu query."""
     assert json.loads(_build_setting_set_payload(4, True))["menu_value_type"] == "int"
     assert json.loads(_build_setting_set_payload(4, 50.0))["menu_value"] == 50
     assert json.loads(_build_setting_set_payload(4, "-5")) == {
@@ -216,16 +216,12 @@ async def test_settings_payload_edge_cases_and_ui_service_query() -> None:
         "menu_value": -5,
         "menu_value_type": "int",
     }
-    assert json.loads(_build_setting_set_payload(91, "Cinema Day"))["menu_value_type"] == "string"
+    assert json.loads(_build_setting_set_payload(1, "Theatre"))["menu_value_type"] == "string"
 
     client = _make_mock_client()
-    await async_get_picture_settings(client)
-    client.async_publish.assert_any_await(
-        f"{client.topics.ui}actions/picturesetting",
-        json.dumps({"action": "get_menu_info"}),
-    )
-    client.async_publish.assert_any_await(
-        f"{client.topics.platform}actions/picturesetting",
+    await async_get_sound_settings(client)
+    client.async_publish.assert_awaited_once_with(
+        f"{client.topics.platform}actions/soundsetting",
         json.dumps({"action": "get_menu_info"}),
     )
 

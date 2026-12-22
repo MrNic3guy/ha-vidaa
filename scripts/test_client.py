@@ -262,16 +262,7 @@ def do_probe(
     print("📋 TV Feature Capabilities & Settings Tree:")
     print("=" * 70 + "\n")
 
-    print("### 🖼️ Picture Settings & Modes")
-    if probe_res.picture_settings:
-        for item in probe_res.picture_settings:
-            opts = f" (Options: {', '.join(item.options)})" if item.options else ""
-            val = f" [Current: {item.menu_value}]" if item.menu_value is not None else ""
-            print(f"- **{item.menu_name}** (ID: `{item.menu_id}`, Type: `{item.menu_type}`){val}{opts}")
-    else:
-        print("- No dynamic picture menu data returned (Static defaults active)")
-
-    print("\n### 🔊 Sound Settings & Modes")
+    print("### 🔊 Sound Settings & Modes")
     if probe_res.sound_settings:
         for item in probe_res.sound_settings:
             opts = f" (Options: {', '.join(item.options)})" if item.options else ""
@@ -735,7 +726,7 @@ def build_setting_payload(
     set_action: str = "set_value",
     menu_value_type: str = "int",
 ) -> dict[str, Any]:
-    """Build a picturesetting/soundsetting MQTT command payload."""
+    """Build a soundsetting MQTT command payload."""
     parsed_val: str | int = menu_value
     if menu_value_type == "int":
         try:
@@ -805,7 +796,7 @@ async def do_publish(
         await asyncio.wait_for(ready.wait(), timeout=6.0)
         await asyncio.sleep(0.3)
 
-        target_topic = topic or f"/remoteapp/tv/{service}/{client.client_id}/{path or 'actions/picturesetting'}"
+        target_topic = topic or f"/remoteapp/tv/{service}/{client.client_id}/{path or 'actions/soundsetting'}"
         if "{client_id}" in target_topic:
             target_topic = target_topic.replace("{client_id}", str(client.client_id))
 
@@ -1030,11 +1021,11 @@ def main() -> None:
   python3 test_client.py send-key KEY_POWER
   python3 test_client.py send-key KEY_AUDIO --wait 3
 
-  # Test setting picture mode or backlight (e.g. menu_id 4 with set_value):
-  python3 test_client.py set-picture --menu-id 4 --menu-value 1 --set-action set_value
+  # Test setting sound mode (e.g. menu_id 1 with set_value):
+  python3 test_client.py set-sound --menu-id 1 --menu-value 1 --set-action set_value
 
   # Publish a raw MQTT command and listen for replies/broadcasts:
-  python3 test_client.py publish --service platform_service --path actions/picturesetting --payload '{"action":"set_value","menu_id":4,"menu_value":1,"menu_value_type":"int"}' --wait 3
+  python3 test_client.py publish --service platform_service --path actions/soundsetting --payload '{"action":"set_value","menu_id":1,"menu_value":1,"menu_value_type":"int"}' --wait 3
 
   # Launch an app on the TV:
   python3 test_client.py launch-app "Netflix"
@@ -1074,7 +1065,6 @@ def main() -> None:
             "sniff",
             "probe-udp",
             "publish",
-            "set-picture",
             "set-sound",
         ],
         help="Action to perform",
@@ -1133,7 +1123,7 @@ def main() -> None:
         default="platform_service",
         help="Target VIDAA MQTT service for publish action (default: platform_service)",
     )
-    parser.add_argument("--path", help="Relative MQTT action/data path for publish (e.g. actions/picturesetting)")
+    parser.add_argument("--path", help="Relative MQTT action/data path for publish (e.g. actions/soundsetting)")
     parser.add_argument("--payload", help="Raw string or JSON payload for publish action")
     parser.add_argument(
         "--sub-topic",
@@ -1144,21 +1134,21 @@ def main() -> None:
         "--wait",
         type=float,
         default=3.0,
-        help="Seconds to wait for TV replies/broadcasts in publish/set-picture/set-sound/send-key (default: 3.0)",
+        help="Seconds to wait for TV replies/broadcasts in publish/set-sound/send-key (default: 3.0)",
     )
-    parser.add_argument("--menu-id", type=int, help="Menu ID for set-picture (default: 4) or set-sound (default: 1)")
-    parser.add_argument("--menu-value", help="Value to send for set-picture / set-sound (e.g. 1 or Dynamic)")
+    parser.add_argument("--menu-id", type=int, help="Menu ID for set-sound (default: 1)")
+    parser.add_argument("--menu-value", help="Value to send for set-sound (e.g. 1 or Standard)")
     parser.add_argument(
         "--menu-value-type",
         choices=["int", "string", "none"],
         default="int",
-        help="Value type tag for set-picture / set-sound payload (default: int)",
+        help="Value type tag for set-sound payload (default: int)",
     )
     parser.add_argument(
         "--set-action",
         choices=["set_value", "notify_value_changed"],
         default="set_value",
-        help="Action field for set-picture / set-sound payload (default: set_value)",
+        help="Action field for set-sound payload (default: set_value)",
     )
     parser.add_argument("-v", "--debug", action="store_true", help="Enable verbose debug logging")
 
@@ -1451,7 +1441,7 @@ def main() -> None:
             )
         )
 
-    elif args.action in ("set-picture", "set-sound"):
+    elif args.action == "set-sound":
         ip = args.ip or creds.get("ip_address")
         if not ip:
             print(f"Error: --ip <IP> is required for '{args.action}' action (or valid credentials.json).")
@@ -1460,11 +1450,8 @@ def main() -> None:
             print(f"Error: --menu-value is required for '{args.action}' action.")
             sys.exit(1)
         creds["ip_address"] = ip
-        is_picture = args.action == "set-picture"
-        default_menu_id = 4 if is_picture else 1
-        setting_path = "actions/picturesetting" if is_picture else "actions/soundsetting"
         payload_obj = build_setting_payload(
-            args.menu_id if args.menu_id is not None else default_menu_id,
+            args.menu_id if args.menu_id is not None else 1,
             args.menu_value if args.menu_value is not None else str(args.key),
             set_action=args.set_action,
             menu_value_type=args.menu_value_type,
@@ -1473,7 +1460,7 @@ def main() -> None:
             do_publish(
                 creds,
                 service="platform_service",
-                path=setting_path,
+                path="actions/soundsetting",
                 payload=json.dumps(payload_obj),
                 sub_topic=args.sub_topic,
                 wait_seconds=args.wait,

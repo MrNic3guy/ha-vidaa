@@ -16,7 +16,6 @@ from custom_components.vidaa.const import (
     CONF_AUTH_PROFILE,
     CONF_BRAND,
     CONF_CLIENT_ID,
-    CONF_ENABLE_PICTURE_CONTROLS,
     CONF_IP_ADDRESS,
     CONF_MAC_ADDRESS,
     CONF_USE_SSL,
@@ -103,10 +102,8 @@ async def test_setup_entry_cleans_up_disabled_platforms():
         CONF_ACCESS_TOKEN: "valid_token",
         CONF_BRAND: "his",
     }
-    # User disabled picture controls
-    entry.options = {
-        CONF_ENABLE_PICTURE_CONTROLS: False,
-    }
+    # Retired picture controls are pruned regardless of options
+    entry.options = {}
 
     mock_client = MagicMock()
     mock_client.has_notifications = False

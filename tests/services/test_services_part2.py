@@ -24,7 +24,6 @@ from custom_components.vidaa.const import (
     SERVICE_SEND_KEY,
     SERVICE_SEND_KEY_SEQUENCE,
     SERVICE_SEND_TEXT_INPUT,
-    SERVICE_SET_PICTURE_SETTING,
     SERVICE_SET_SOUND_SETTING,
 )
 from tests.services.test_services import (
@@ -36,8 +35,8 @@ from tests.services.test_services import (
 
 
 @pytest.mark.anyio
-async def test_picture_sound_and_text_input_services():
-    """Test set_picture_setting, set_sound_setting, and send_text_input services."""
+async def test_sound_and_text_input_services():
+    """Test set_sound_setting and send_text_input services."""
     hass = MagicMock(spec=HomeAssistant)
     hass.data = {}
     registered_services = {}
@@ -53,22 +52,11 @@ async def test_picture_sound_and_text_input_services():
     mock_client = MagicMock()
     mock_client.ip = "192.168.1.100"
     mock_client.async_send_command = AsyncMock(side_effect=mock_client.send_command)
-    mock_client.async_set_picture_setting = AsyncMock(side_effect=mock_client.set_picture_setting)
     mock_client.async_set_sound_setting = AsyncMock(side_effect=mock_client.set_sound_setting)
     mock_client.async_send_text_input = AsyncMock(side_effect=mock_client.send_text_input)
     hass.data[DOMAIN] = {"entry_1": {"client": mock_client}}
 
     await async_setup(hass, {})
-
-    # Picture setting
-    call_pic = ServiceCall(
-        domain=DOMAIN,
-        service=SERVICE_SET_PICTURE_SETTING,
-        data={ATTR_MENU_ID: "picture_mode", ATTR_MENU_VALUE: "Cinema Night"},
-    )
-    res_pic = await registered_services[f"{DOMAIN}.{SERVICE_SET_PICTURE_SETTING}"](call_pic)
-    mock_client.set_picture_setting.assert_called_with("picture_mode", "Cinema Night")
-    assert res_pic["menu_id"] == "picture_mode"
 
     # Sound setting
     call_snd = ServiceCall(

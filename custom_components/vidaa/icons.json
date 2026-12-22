@@ -34,21 +34,6 @@
       }
     },
     "number": {
-      "backlight": {
-        "default": "mdi:brightness-7"
-      },
-      "brightness": {
-        "default": "mdi:brightness-6"
-      },
-      "contrast": {
-        "default": "mdi:contrast-circle"
-      },
-      "color": {
-        "default": "mdi:palette"
-      },
-      "sharpness": {
-        "default": "mdi:tune-variant"
-      },
       "bass": {
         "default": "mdi:speaker"
       },
@@ -62,9 +47,6 @@
       }
     },
     "select": {
-      "picture_mode": {
-        "default": "mdi:image-filter-hdr"
-      },
       "sound_mode": {
         "default": "mdi:surround-sound"
       }
@@ -112,9 +94,6 @@
     },
     "launch_app": {
       "service": "mdi:play-box-multiple"
-    },
-    "set_picture_setting": {
-      "service": "mdi:tune"
     },
     "set_sound_setting": {
       "service": "mdi:equalizer"

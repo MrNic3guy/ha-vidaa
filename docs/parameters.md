@@ -26,7 +26,7 @@ The integration automatically registers entities across 8 Home Assistant platfor
 | **`binary_sensor`** | `BinarySensorEntity`        | Live MQTT Connection state and In Use indicator.                                                                                                                                                      |
 | **`button`**        | `ButtonEntity`              | **Sync TV Clock**, **Force Reconnect**, **Start Re-authentication**, and **Probe Capabilities** diagnostic buttons.                                                                                                                |
 | **`switch`**        | `SwitchEntity`              | **Debug Logging** logger toggle and **Audio Only** screen backlight toggle.                                                                                                                           |
-| **`select`**        | `SelectEntity`              | **Picture Mode** (`Standard`, `Cinema Day`, `Cinema Night`, `Dynamic`, `Sports`, `Game`, `Filmmaker`) and **Sound Mode** switcher (`Standard`, `Theatre`, `Music`, `Speech`, `Late Night`, `Sports`). |
+| **`select`**        | `SelectEntity`              | **Sound Mode** switcher (`Standard`, `Theatre`, `Music`, `Speech`, `Late Night`, `Sports`). |
 | **`number`** | `NumberEntity` | Calibration sliders for **Backlight**, **Brightness**, and **Contrast** (0–100), plus disabled-by-default **Color**, **Sharpness**, **Bass**, and **Treble** sliders created dynamically when reported by TV menu probes. |
 
 ---
@@ -87,17 +87,16 @@ To customize integration behavior for an existing TV, navigate to **Settings →
 
 | Parameter                     | Type                      | Default | Description                                                                                                |
 |:----------------------------- |:------------------------- |:------- |:---------------------------------------------------------------------------------------------------------- |
-| **`enable_picture_controls`** | `boolean`                 | `false` | Exposes `select.<tv>_picture_mode`, Backlight/Brightness/Contrast sliders, and disabled-by-default **Color** and **Sharpness** sliders when reported by the TV's picture menu probe. Disabled by default; requires model-specific MQTT menu support. |
 | **`enable_sound_controls`**   | `boolean`                 | `false` | Exposes `select.<tv>_sound_mode` for switching audio modes (Standard, Theater, Music, Speech, Late Night) and disabled-by-default **Bass** and **Treble** sliders when reported by the TV's sound menu probe. Disabled by default; model dependent. |
 | **`enable_audio_only`**       | `boolean`                 | `false` | Exposes `switch.<tv>_audio_only` to turn off the TV display backlight while keeping audio playing.         |
 | **`key_delay`**               | `float` (slider, seconds) | `0.2`   | Delay in seconds between consecutive key commands when sending sequences or repeated keystrokes.           |
 | **`key_repeat`**              | `integer` (box)           | `1`     | Default number of times each keypress command is repeated.                                                 |
 
 > [!IMPORTANT]
-> **Picture & Sound Controls Model Compatibility (`false` by default):**
-> Picture mode switching, calibration sliders (brightness, contrast, backlight), and sound EQ selectors are **disabled by default**. These features rely on VIDAA's proprietary MQTT menu protocol (`actions/picturesetting` and `actions/soundsetting`), which is only implemented on select TV models and firmware revisions.
-> - Many models (such as newer MediaTek MTK9602/MTK9603 chipsets and recent VIDAA U6/U7 firmwares) do not implement or expose picture/sound menu trees over the local MQTT broker.
-> - Before enabling these entities, run the **Probe Capabilities** button (`button.<tv>_probe_capabilities`). It posts a persistent notification in Home Assistant (and logs the result); if it reports `Picture Menu: Unsupported (0 items)`, your TV firmware does not expose MQTT picture controls and enabling the entities will create non-functional controls.
+> **Sound Controls Model Compatibility (`false` by default):**
+> Sound mode switching and EQ calibration sliders (`bass`, `treble`) are **disabled by default**. These features rely on VIDAA's proprietary MQTT menu protocol (`actions/soundsetting`), which is only implemented on select TV models and firmware revisions.
+> - Many models (such as newer MediaTek MTK9602/MTK9603 chipsets and recent VIDAA U6/U7+ firmwares) do not implement or expose sound menu trees over the local MQTT broker.
+> - Before enabling these entities, run the **Probe Capabilities** button (`button.<tv>_probe_capabilities`). It posts a persistent notification in Home Assistant (and logs the result); if it reports `Sound Menu: Unsupported (0 items)`, your TV firmware does not expose MQTT sound controls and enabling the entities will create non-functional controls.
 > - **Internal Phoenix APIs (`vowOS.tvinfo`):** Developers inspecting the TV browser DOM may discover internal Phoenix JavaScript bridge APIs (`vowOS.tvinfo.getBrightness()`, `setBrightness()`, `TvInfo_getParam`) running on TV ports `9009` and `9888`. These are strictly internal TV-local system daemons bound to `127.0.0.1` inside the TV OS. They are firewalled from the LAN and **are not bridged to VIDAA's external MQTT broker**, so external network integrations like Home Assistant cannot access or support them.
 
 ### 2.4 Connection & Security (`security`)
@@ -122,7 +121,7 @@ To customize integration behavior for an existing TV, navigate to **Settings →
 | **`enable_mqtt`** | `boolean` | `false` | Enables publishing normalized TV availability, state JSON, and device capabilities to Home Assistant's MQTT broker. |
 | **`mqtt_topic_prefix`** | `string` | `vidaa/<tv_slug>` | Base topic prefix for this TV. Must be non-empty and free of spaces, `//`, and wildcards (`+`, `#`). |
 | **`mqtt_allow_commands`** | `boolean` | `false` | Subscribes to `<prefix>/set` and `<prefix>/set/<action>` for remote control over MQTT. |
-| **`mqtt_individual_topics`** | `boolean` | `false` | Also publishes individual retained scalar topics (`power`, `volume`, `muted`, `source`, `app`, `channel`, `picture_mode`, `sound_mode`). |
+| **`mqtt_individual_topics`** | `boolean` | `false` | Also publishes individual retained scalar topics (`power`, `volume`, `muted`, `source`, `app`, `channel`, `sound_mode`). |
 | **`mqtt_discovery`** | `boolean` | `false` | Publishes retained Home Assistant MQTT Discovery payloads (`homeassistant/<component>/<node_id>/<object_id>/config`) for secondary HA instances or compatible hubs. |
 
 ---
@@ -155,7 +154,7 @@ To facilitate real-time monitoring and troubleshooting directly from the Home As
 | **`button.<tv>_sync_clock`**              | **Sync TV Clock**            | Queries the TV's UPnP `Date:` HTTP header on port `38400` / `18400`, recalculates host-to-TV clock drift in seconds, and updates the `sensor.<tv>_clock_drift` diagnostic entity. Resolves timestamp divergence issues causing token generation or signature failures.                                                                                                                           |
 | **`button.<tv>_force_reconnect`**         | **Force Reconnect**          | Resets exponential backoff counters (`rejected_refresh_failures`, `broker_rejection_failures`), clears any `auth_failed` latch for a live retry, tears down the active MQTT session socket, and attempts immediate reconnection. Awaits handshake resolution up to 3 seconds, clearing reauthentication notices on success or raising an actionable `HomeAssistantError` (`auth_required`, `token_refresh_in_progress`, or `not_connected`) if connection cannot be established. |
 | **`button.<tv>_start_re_authentication`** | **Start Re-authentication**  | Initiates Home Assistant's native re-authentication flow. Transitions `media_player` and `remote` entities to `unavailable`, flips `binary_sensor.<tv>_authentication_problem` to `on`, opens an actionable repair issue in **Settings → System → Repairs**, and posts a clickable persistent notification directing the user to submit and complete PIN pairing.                                     |
-| **`button.<tv>_probe_capabilities`**      | **Probe Capabilities**       | Actively probes the TV over MQTT for supported Picture (backlight, brightness, contrast, color, sharpness) and Sound (bass, treble) settings, posts a Home Assistant persistent notification with the results, and enables supported controls in config entry options dynamically (disabled by default; enable in entity settings to probe newly discovered TV capabilities).                                                                                                                     |
+| **`button.<tv>_probe_capabilities`**      | **Probe Capabilities**       | Actively probes the TV over MQTT for supported Sound (`sound_mode`, `bass`, `treble`) settings, posts a Home Assistant persistent notification with the results, and enables supported controls in config entry options dynamically (disabled by default; enable in entity settings to probe newly discovered TV capabilities).                                                                                                                     |
 
 ### 4.2 Diagnostic Sensors (`sensor` & `binary_sensor`)
 

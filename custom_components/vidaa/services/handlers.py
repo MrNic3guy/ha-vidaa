@@ -30,7 +30,6 @@ from .handlers_media import (
     _with_failures,
     handle_change_channel,
     handle_send_text_input,
-    handle_set_picture_setting,
     handle_set_sound_setting,
 )
 from .target import _find_entry_for_client, _resolve_service_targets, parse_key_sequence
@@ -43,7 +42,6 @@ __all__ = [
     "handle_send_key",
     "handle_send_key_sequence",
     "handle_send_text_input",
-    "handle_set_picture_setting",
     "handle_set_sound_setting",
 ]
 

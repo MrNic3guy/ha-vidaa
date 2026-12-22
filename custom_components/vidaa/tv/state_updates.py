@@ -1,4 +1,4 @@
-"""Device info, volume, picture, and sound state updaters for VIDAA Smart TV."""
+"""Device info, volume, and sound state updaters for VIDAA Smart TV."""
 
 from __future__ import annotations
 
@@ -7,13 +7,7 @@ import time
 from typing import TYPE_CHECKING, Any
 
 from .settings import (
-    DEFAULT_MENU_ID_BACKLIGHT,
     DEFAULT_MENU_ID_BASS,
-    DEFAULT_MENU_ID_BRIGHTNESS,
-    DEFAULT_MENU_ID_COLOR,
-    DEFAULT_MENU_ID_CONTRAST,
-    DEFAULT_MENU_ID_PICTURE_MODE,
-    DEFAULT_MENU_ID_SHARPNESS,
     DEFAULT_MENU_ID_SOUND_MODE,
     DEFAULT_MENU_ID_TREBLE,
     parse_settings_payload,
@@ -152,31 +146,6 @@ def _upsert_setting_item(settings_store: dict[int, Any] | list[Any], item: Any) 
     elif isinstance(settings_store, list):
         settings_store.append(item)
     return item
-
-
-def apply_picture_update(client: _ClientAttrBase, data: Any) -> None:
-    """Updates client picture settings from TV picture settings payload."""
-    for item in parse_settings_payload(data):
-        target_item = _upsert_setting_item(client.picture_settings, item)
-        name_clean = target_item.name.lower()
-        menu_id = target_item.menu_id
-        if "mode" in name_clean or menu_id == DEFAULT_MENU_ID_PICTURE_MODE:
-            client.picture_mode = str(target_item.value)
-        elif "backlight" in name_clean or menu_id == DEFAULT_MENU_ID_BACKLIGHT:
-            with contextlib.suppress(ValueError, TypeError):
-                client.backlight = int(target_item.value)
-        elif "brightness" in name_clean or menu_id == DEFAULT_MENU_ID_BRIGHTNESS:
-            with contextlib.suppress(ValueError, TypeError):
-                client.brightness = int(target_item.value)
-        elif "contrast" in name_clean or menu_id == DEFAULT_MENU_ID_CONTRAST:
-            with contextlib.suppress(ValueError, TypeError):
-                client.contrast = int(target_item.value)
-        elif "color" in name_clean or "colour" in name_clean or menu_id == DEFAULT_MENU_ID_COLOR:
-            with contextlib.suppress(ValueError, TypeError):
-                client.color = int(target_item.value)
-        elif "sharpness" in name_clean or menu_id == DEFAULT_MENU_ID_SHARPNESS:
-            with contextlib.suppress(ValueError, TypeError):
-                client.sharpness = int(target_item.value)
 
 
 def apply_sound_update(client: _ClientAttrBase, data: Any) -> None:

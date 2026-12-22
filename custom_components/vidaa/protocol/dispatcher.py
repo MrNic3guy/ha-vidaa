@@ -234,13 +234,6 @@ def dispatch_incoming_mqtt_message(client: _ClientAttrBase, topic: str, payload:
         return
 
     if topic in (
-        f"{client.topics.mobile}platform_service/data/picturesetting",
-        f"{client.topics.broadcast}platform_service/data/picturesetting",
-    ):
-        _dispatch_json_payload(client, payload, ip, "picturesetting", "_dispatch_picture_update")
-        return
-
-    if topic in (
         f"{client.topics.mobile}platform_service/data/soundsetting",
         f"{client.topics.broadcast}platform_service/data/soundsetting",
     ):
