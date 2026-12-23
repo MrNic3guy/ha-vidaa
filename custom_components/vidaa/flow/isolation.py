@@ -66,7 +66,7 @@ def cert_path_in_use_by_other_entries(
         if exclude_entry_id and getattr(entry, "entry_id", None) == exclude_entry_id:
             continue
         for mapping in (getattr(entry, "data", None), getattr(entry, "options", None)):
-            if not isinstance(mapping, dict):
+            if not isinstance(mapping, Mapping):
                 continue
             for key in (CONF_CERTFILE, CONF_KEYFILE):
                 val = mapping.get(key)

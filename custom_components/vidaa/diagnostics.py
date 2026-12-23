@@ -82,7 +82,10 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: VidaaCo
                 else:
                     fp = res
             elif hasattr(client, "get_device_fingerprint"):
-                fp = client.get_device_fingerprint(1.5)
+                if hasattr(hass, "async_add_executor_job"):
+                    fp = await hass.async_add_executor_job(client.get_device_fingerprint, 1.5)
+                else:
+                    fp = client.get_device_fingerprint(1.5)
         plat_cap = getattr(client, "platform_capability", None)
         tv_diagnostics = {
             "connected": client.connected,

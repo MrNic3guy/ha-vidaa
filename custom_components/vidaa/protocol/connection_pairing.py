@@ -139,6 +139,7 @@ class ConnectionLifecycleMixin(_ClientAttrBase):
 
     async def async_disconnect(self) -> None:
         """Cleanly stops the MQTT session and all background tasks."""
+        self._closing = True
         current = None
         with contextlib.suppress(RuntimeError):
             current = asyncio.current_task()
@@ -151,7 +152,12 @@ class ConnectionLifecycleMixin(_ClientAttrBase):
                 with contextlib.suppress(asyncio.CancelledError, Exception):
                     await clock_task
             self._clock_sync_task = None
-        await self._async_stop_session()
+        reconnect_lock = getattr(self, "_reconnect_lock", None)
+        if reconnect_lock is not None:
+            async with reconnect_lock:
+                await self._async_stop_session()
+        else:
+            await self._async_stop_session()
         pending: list[asyncio.Future[Any]] = []
         tracked_tasks = list(self._background_tasks) + list(getattr(self._token_manager, "_tracked_tasks", ()))
         for task in tracked_tasks:

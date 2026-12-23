@@ -58,8 +58,12 @@ def _get_loaded_entries(hass: HomeAssistant) -> list[Any]:
     if not loaded_entries and hasattr(hass, "data") and isinstance(hass.data, dict) and DOMAIN in hass.data:
         from types import SimpleNamespace
 
-        for eid, edata in hass.data.get(DOMAIN, {}).items():
-            loaded_entries.append(SimpleNamespace(entry_id=eid, runtime_data=edata))
+        domain_data = hass.data.get(DOMAIN, {})
+        if isinstance(domain_data, Mapping):
+            for eid, edata in domain_data.items():
+                if isinstance(edata, bool) or edata is None:
+                    continue
+                loaded_entries.append(SimpleNamespace(entry_id=eid, runtime_data=edata))
 
     return loaded_entries
 

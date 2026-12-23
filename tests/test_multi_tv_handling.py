@@ -266,3 +266,25 @@ def test_service_targeting_normalizes_mac_and_matches_secondary_mac() -> None:
 
     call_sec = ServiceCall(domain=DOMAIN, service=SERVICE_SEND_KEY, data={"mac_address": "AA:BB:CC:11:22:34"})
     assert _get_target_clients(hass, call_sec) == [client1]
+
+
+def test_cert_path_in_use_handles_mapping_proxy_type(tmp_path) -> None:
+    """cert_path_in_use_by_other_entries detects shared certs stored in HA MappingProxyType."""
+    from types import MappingProxyType
+
+    from custom_components.vidaa.const import CONF_CERTFILE, CONF_KEYFILE
+    from custom_components.vidaa.flow.isolation import cert_path_in_use_by_other_entries
+
+    cert = tmp_path / "shared.pem"
+    key = tmp_path / "shared.key"
+    other_entry = SimpleNamespace(
+        entry_id="tv_other",
+        data=MappingProxyType({CONF_CERTFILE: str(cert)}),
+        options=MappingProxyType({CONF_KEYFILE: str(key)}),
+    )
+    hass = MagicMock(spec=HomeAssistant)
+    hass.config_entries.async_entries = MagicMock(return_value=[other_entry])
+
+    assert cert_path_in_use_by_other_entries(hass, str(cert), exclude_entry_id="tv_self") is True
+    assert cert_path_in_use_by_other_entries(hass, str(key), exclude_entry_id="tv_self") is True
+    assert cert_path_in_use_by_other_entries(hass, str(cert), exclude_entry_id="tv_other") is False

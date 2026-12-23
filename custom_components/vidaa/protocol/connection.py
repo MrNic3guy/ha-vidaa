@@ -197,6 +197,13 @@ class ConnectionManagerMixin(ConnectionOperationsMixin, ConnectionLifecycleMixin
             with contextlib.suppress(Exception):
                 self.mqtt_client.close()
             self.mqtt_client = None
+        pending_queries = getattr(self, "_pending_queries", None)
+        if isinstance(pending_queries, dict):
+            for waiters in list(pending_queries.values()):
+                for fut in waiters:
+                    if not fut.done():
+                        fut.set_exception(ConnectionError("MQTT session stopped"))
+            pending_queries.clear()
         self.connected = False
 
     async def async_connect_and_run(self) -> None:
@@ -218,8 +225,13 @@ class ConnectionManagerMixin(ConnectionOperationsMixin, ConnectionLifecycleMixin
             )
             self._dispatch_auth_failed()
             return
+        self._closing = False
         async with self._reconnect_lock:
+            if getattr(self, "_closing", False):
+                return
             ssl_ctx = await self._async_build_ssl_context()
+            if getattr(self, "_closing", False):
+                return
             await self._async_stop_session()
             loop = asyncio.get_running_loop()
             self._loop = loop
