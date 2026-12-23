@@ -2,6 +2,8 @@
 
 This document provides a comprehensive technical breakdown of the VIDAA OS MQTT communication and UPnP control protocols across all smart televisions and projectors powered by VIDAA OS (including Hisense, Toshiba, Loewe, Sharp, Philips, Vortex, JVC, and regional partner brands).
 
+> For the full low-level wire specification (complete APK topic inventory, JSON payload schemas, `statetype` reference, `KEY_*` codes, and `libmqttcrypt.so` / keystore internals), see [`protocol_reference.md`](protocol_reference.md).
+
 > [!NOTE]
 > **100% Pure Python Implementation (Zero Native Binaries):**
 > `libmqttcrypt.so` is the proprietary compiled C library inside VIDAA OS TV firmware and companion mobile applications from which the dynamic hashing formulas, 64-bit XOR bitmasks, and OEM brand cascades were originally reverse-engineered.
@@ -131,8 +133,6 @@ stateDiagram-v2
 | `/remoteapp/mobile/broadcast/ui_service/volume` | `Subscribe` | Secondary broadcast topic for volume changes |
 | `/remoteapp/mobile/{client_id}/ui_service/data/sourcelist` | `Subscribe` | Response containing available physical inputs |
 | `/remoteapp/mobile/{client_id}/ui_service/data/applist` | `Subscribe` | Response containing installed Smart TV applications |
-| `/remoteapp/tv/platform_service/{client_id}/actions/picturesetting` | `Publish` | Query picture menu (`get_menu_info`) or update parameter (`set_value` with `menu_value_type`) |
-| `/remoteapp/tv/ui_service/{client_id}/actions/picturesetting` | `Publish` | Secondary picture menu query (`get_menu_info`) for platforms routing settings through `ui_service` |
 | `/remoteapp/tv/platform_service/{client_id}/actions/soundsetting` | `Publish` | Query sound menu (`get_menu_info`) or update EQ preset (`set_value` with `menu_value_type`) |
 | `/remoteapp/tv/platform_service/{client_id}/actions/getchannellistinfo` | `Publish` | Query available Live TV channel list categories |
 | `/remoteapp/tv/platform_service/{client_id}/actions/channellist` | `Publish` | Fetch TV channel list entries (including `channel_param`) |
@@ -142,9 +142,7 @@ stateDiagram-v2
 | `/remoteapp/tv/remote_service/{client_id}/actions/input` | `Publish` | Literal text fallback (`Lit_<text>`) used by modern VIDAA apps |
 | `/remoteapp/tv/ui_service/{client_id}/actions/vidaaapplist` | `Publish` | Alternate app list query fallback when `applist` returns empty |
 | `/remoteapp/tv/platform_service/{client_id}/actions/getplatformcapbility` | `Publish` | Query platform hardware capabilities (diagnostic telemetry) |
-| `/remoteapp/mobile/{client_id}/platform_service/data/picturesetting` | `Subscribe` | Response containing picture menu tree & active picture parameters |
 | `/remoteapp/mobile/{client_id}/platform_service/data/soundsetting` | `Subscribe` | Response containing sound menu tree & active equalizer parameters |
-| `/remoteapp/mobile/broadcast/platform_service/data/picturesetting` | `Subscribe` | Broadcast state push when picture mode or brightness changes on TV |
 | `/remoteapp/mobile/broadcast/platform_service/data/soundsetting` | `Subscribe` | Broadcast state push when sound mode or audio setting changes on TV |
 | `/remoteapp/mobile/broadcast/ui_service/actions/vkbinvoke` | `Subscribe` | On-screen keyboard open/close state broadcast (`1` / `0`) |
 | `/remoteapp/mobile/broadcast/platform_service/actions/sourceinsert` | `Subscribe` | Hardware input insertion event triggering source list refresh |
@@ -177,10 +175,10 @@ The TV broker validates client connections using mutual TLS (mTLS v1.2/v1.3). Th
 
 Different VIDAA models expose varying subsets of the MQTT protocol depending on regional licensing and mainboard chipset:
 
-1. **Picture & Sound Settings (`/actions/picturesetting`, `/actions/soundsetting`)**:
-   - Sending `{"action": "get_menu_info"}` requests the full menu JSON hierarchy (picture modes, backlights, contrast, EQ presets).
+1. **Sound Settings (`/actions/soundsetting`)**:
+   - Sending `{"action": "get_menu_info"}` requests the sound menu JSON hierarchy (EQ presets).
    - Supported TVs return populated menu trees with numeric `menu_id` identifiers.
-   - Unsupported models return an empty payload `{}` or ignore the topic.
+   - Unsupported models return an empty payload `{}` or ignore the topic. *(Note: `picturesetting` was removed from modern VIDAA companion APKs and is no longer exposed by this integration.)*
    - *Firmware Quirk (2024+)*: Unprompted background queries during boot can trigger an on-screen TV prompt on select firmware revisions. Probing is therefore gated during initial setup (PIN verification) or explicitly invoked via the diagnostic probe button.
 
 2. **Sound Mode Dynamic Exposure**:

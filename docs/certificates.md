@@ -68,7 +68,7 @@ Starting in version **3.6.1**, the configuration flow includes a native file upl
 3. Select or drag & drop any supported archive (**under Home Assistant's 100 MB UI upload limit**):
    - **Android APK (Recommended):** `com.universal.remote.multi.apk` (choose a standalone `.apk` under 100 MB; avoid fat multi-arch bundles over 100 MB)
    - Android XAPK bundle: `VIDAA Smart TV.xapk` *(only if under 100 MB; for larger bundles, extract the `.p12` inside and upload that instead)*
-   - PKCS#12 keystore: `client_mobile_android.p12`, `El.p12`, `3R.p12`, or `toshiba.p12`
+   - PKCS#12 keystore: `client_mobile_android.p12`, `El.p12`, `3R.p12`, `remoteclientmobile.p12`, `remoteclientoem.p12`, or `toshiba.p12`
    - Combined PEM bundle: `hisense_bundle.pem` (a single `.pem` containing both `-----BEGIN CERTIFICATE-----` and `-----BEGIN PRIVATE KEY-----`)
 4. **In-Memory Extraction Pipeline**:
    - The archive is inspected in memory with zero-footprint temporary disk buffering.
@@ -76,9 +76,10 @@ Starting in version **3.6.1**, the configuration flow includes a native file upl
      - `res/raw/client_mobile_android.p12`
      - `res/El.p12` (modern primary obfuscated name)
      - `res/3R.p12` (modern secondary obfuscated name)
+     - `res/raw/remoteclientmobile.p12` & `res/raw/remoteclientoem.p12` (VIDAA `1.08.01` universal APK)
      - Any wildcard `.p12` / `.pfx` archive found inside the APK
      - `assets/` / nested `.apk` containers (for `.xapk` bundles)
-   - Decryption is attempted against known vendor passwords (`186e990688070325a1c4b0ce275d2388`, `multiremote`, and empty `""`).
+   - Decryption is attempted against known vendor passwords (`186e990688070325a1c4b0ce275d2388`, `multiscreen123`, `ayd6afbj2huf3`, `multiremote`, and empty `""`).
    - The resulting PEM keypair is written to `/config/.storage/vidaa/certs/` and the temporary archive is instantly purged.
 
 ---
@@ -89,7 +90,7 @@ If you prefer managing files directly via File Editor, Studio Code Server, or Sa
 
 1. Place your keypair or `.p12` bundle into `/config/ssl/`.
 2. Supported file formats:
-   - **PKCS#12 Archive**: `client_mobile_android.p12`, `El.p12`, or `3R.p12` *(auto-decrypted on startup)*.
+   - **PKCS#12 Archive**: `client_mobile_android.p12`, `El.p12`, `3R.p12`, `remoteclientmobile.p12`, or `remoteclientoem.p12` *(auto-decrypted on startup)*.
    - **Split PEM Keypair**: `hisense.crt` and `hisense.key` (or `vidaa_2024_cert.pem` and `vidaa_2024_key.pem`).
 3. Set appropriate permissions on the private key:
    ```bash

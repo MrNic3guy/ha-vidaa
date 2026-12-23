@@ -11,7 +11,9 @@ _LOGGER = logging.getLogger(__name__)
 
 # Known hardcoded keystore passwords across VIDAA and RemoteNOW Android applications
 KNOWN_P12_PASSWORDS: tuple[bytes, ...] = (
-    b"186e990688070325a1c4b0ce275d2388",  # VIDAA 2024 / standard multi-remote app
+    b"186e990688070325a1c4b0ce275d2388",  # VIDAA 2024+ / client_mobile_android.p12 / 3R.p12
+    b"multiscreen123",  # VIDAA 1.08.01 remoteclientmobile.p12
+    b"ayd6afbj2huf3",  # VIDAA 1.08.01 remoteclientoem.p12
     b"multiremote",  # RemoteNOW / legacy app
     b"",  # Empty password fallback
 )
@@ -22,6 +24,8 @@ P12_CANDIDATES: tuple[str, ...] = (
     "res/El.p12",
     "res/el.p12",
     "res/3R.p12",
+    "res/raw/remoteclientmobile.p12",
+    "res/raw/remoteclientoem.p12",
     "assets/client_mobile_android.p12",
     "assets/El.p12",
 )
