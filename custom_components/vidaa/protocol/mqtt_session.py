@@ -55,6 +55,8 @@ def standard_tv_topics(broadcast_basepath: str, mobile_basepath: str) -> list[tu
         (broadcast_basepath + "ui_service/actions/vkbinvoke", 0),
         (broadcast_basepath + "platform_service/actions/vkbinvoke", 0),
         (broadcast_basepath + "platform_service/actions/bwsinputdata", 0),
+        (broadcast_basepath + "ui_service/data/closeinput", 0),
+        (broadcast_basepath + "ui_service/actions/initsuccess", 0),
         (broadcast_basepath + "platform_service/actions/sourceinsert", 0),
         (broadcast_basepath + "ui_service/actions/applistverchange", 0),
         (broadcast_basepath + "platform_service/actions/channelverchange", 0),

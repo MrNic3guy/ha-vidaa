@@ -280,6 +280,19 @@ def dispatch_incoming_mqtt_message(client: _ClientAttrBase, topic: str, payload:
             _LOGGER.debug("[%s] Error parsing bwsinputdata payload: %s", ip, e)
         return
 
+    if topic in (
+        f"{client.topics.broadcast}ui_service/data/closeinput",
+        f"{client.topics.mobile}ui_service/data/closeinput",
+    ):
+        if hasattr(client, "_dispatch_keyboard_update"):
+            client._dispatch_keyboard_update(False)
+        return
+    if topic == f"{client.topics.broadcast}ui_service/actions/initsuccess":
+        if hasattr(client, "_schedule_list_refresh"):
+            client._schedule_list_refresh("sourcelist")
+            client._schedule_list_refresh("applist")
+        return
+
     for suffix, refresh_kind in _LIST_REFRESH_SUFFIXES.items():
         if topic == f"{client.topics.broadcast}{suffix}":
             if hasattr(client, "_schedule_list_refresh"):

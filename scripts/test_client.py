@@ -929,51 +929,54 @@ def do_state(
     ip = creds.get("ip_address")
     print(f"\n[STATE] Querying live TV snapshot at {ip}...")
 
-    client = create_client_from_creds(creds, certfile, keyfile, ca_cert=ca_cert, verify_ssl=verify_ssl, brand=brand)
-    state_cache: dict[str, Any] = {"sources": [], "apps": []}
-    client.register_sourcelist_callback(lambda data: state_cache.__setitem__("sources", data))
-    client.register_applist_callback(lambda data: state_cache.__setitem__("apps", data))
+    async def _run() -> None:
+        client = create_client_from_creds(creds, certfile, keyfile, ca_cert=ca_cert, verify_ssl=verify_ssl, brand=brand)
+        state_cache: dict[str, Any] = {"sources": [], "apps": []}
+        client.register_sourcelist_callback(lambda data: state_cache.__setitem__("sources", data))
+        client.register_applist_callback(lambda data: state_cache.__setitem__("apps", data))
 
-    client.connect_and_run()
-    for _ in range(30):
-        if client.connected:
-            break
-        time.sleep(0.1)
+        await client.async_connect_and_run()
+        for _ in range(30):
+            if client.connected:
+                break
+            await asyncio.sleep(0.1)
 
-    if not client.connected:
-        print("❌ Could not connect to TV to query state.")
-        client.disconnect()
-        return
+        if not client.connected:
+            print("❌ Could not connect to TV to query state.")
+            await client.async_disconnect()
+            return
 
-    time.sleep(1.5)
+        await asyncio.sleep(1.5)
 
-    print("\n📊 TV State Snapshot:")
-    print(f"  • MQTT Connected:      {client.connected}")
-    print(f"  • Auth Profile:        {client.auth_profile}")
-    print(f"  • OEM Brand:           {client.brand.upper()} ({BRAND_MAP.get(client.brand, client.brand)})")
-    if client.access_token_time and client.access_token_duration:
-        exp_dt = datetime.fromtimestamp(client.access_token_time + client.access_token_duration * 86400, tz=UTC)
-        print(f"  • Access Token Expiry: {exp_dt}")
-    print(f"  • Power State:         {'ON' if client.is_on else 'OFF/STANDBY'}")
-    if client.volume is not None:
-        print(f"  • Volume:              {client.volume}% ({'MUTED' if client.muted else 'UNMUTED'})")
-    if client.current_source:
-        print(f"  • Active Source:       {client.current_source}")
-    if client.current_app:
-        print(f"  • Active App:          {client.current_app}")
+        print("\n📊 TV State Snapshot:")
+        print(f"  • MQTT Connected:      {client.connected}")
+        print(f"  • Auth Profile:        {client.auth_profile}")
+        print(f"  • OEM Brand:           {client.brand.upper()} ({BRAND_MAP.get(client.brand, client.brand)})")
+        if client.access_token_time and client.access_token_duration:
+            exp_dt = datetime.fromtimestamp(client.access_token_time + client.access_token_duration * 86400, tz=UTC)
+            print(f"  • Access Token Expiry: {exp_dt}")
+        print(f"  • Power State:         {'ON' if client.is_on else 'OFF/STANDBY'}")
+        if client.volume is not None:
+            print(f"  • Volume:              {client.volume}% ({'MUTED' if client.muted else 'UNMUTED'})")
+        if client.current_source:
+            print(f"  • Active Source:       {client.current_source}")
+        if client.current_app:
+            print(f"  • Active App:          {client.current_app}")
 
-    if state_cache["sources"]:
-        print(f"\n🔌 Available Sources ({len(state_cache['sources'])}):")
-        for s in state_cache["sources"]:
-            active = " [ACTIVE]" if s.get("is_signal") in ("1", 1, True) or s.get("is_active") else ""
-            print(f"    - {s.get('sourcename', 'Unknown')} (ID: {s.get('sourceid')}){active}")
+        if state_cache["sources"]:
+            print(f"\n🔌 Available Sources ({len(state_cache['sources'])}):")
+            for s in state_cache["sources"]:
+                active = " [ACTIVE]" if s.get("is_signal") in ("1", 1, True) or s.get("is_active") else ""
+                print(f"    - {s.get('sourcename', 'Unknown')} (ID: {s.get('sourceid')}){active}")
 
-    if state_cache["apps"]:
-        print(f"\n📱 Installed Apps ({len(state_cache['apps'])}):")
-        app_names = [a.get("name") for a in state_cache["apps"] if a.get("name")]
-        print("    " + ", ".join(sorted(app_names)[:15]) + ("..." if len(app_names) > 15 else ""))
+        if state_cache["apps"]:
+            print(f"\n📱 Installed Apps ({len(state_cache['apps'])}):")
+            app_names = [a.get("name") for a in state_cache["apps"] if a.get("name")]
+            print("    " + ", ".join(sorted(app_names)[:15]) + ("..." if len(app_names) > 15 else ""))
 
-    client.disconnect()
+        await client.async_disconnect()
+
+    asyncio.run(_run())
 
 
 def do_wake(ip: str, mac: str) -> None:

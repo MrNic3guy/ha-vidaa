@@ -504,7 +504,7 @@
       }
     },
     "auth_token_invalidated": {
-      "title": "VIDAA TV : Réauthentification requise",
+      "title": "VIDAA TV : Réauthentification requise ({name})",
       "fix_flow": {
         "step": {
           "confirm": {

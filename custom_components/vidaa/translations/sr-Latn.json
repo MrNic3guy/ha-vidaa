@@ -512,7 +512,7 @@
       }
     },
     "auth_token_invalidated": {
-      "title": "VIDAA TV: Potrebna je ponovna autentifikacija",
+      "title": "VIDAA TV: Potrebna je ponovna autentifikacija ({name})",
       "fix_flow": {
         "step": {
           "confirm": {

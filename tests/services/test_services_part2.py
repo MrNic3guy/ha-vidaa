@@ -100,10 +100,11 @@ async def test_services_register_schemas_that_coerce_repeat_and_delay():
 
     fields = registered_schemas[SERVICE_SEND_KEY].schema
     assert _field(fields, ATTR_KEY) is str
-    assert isinstance(_field(fields, ATTR_REPEAT), vol.Coerce)
-    assert _field(fields, ATTR_REPEAT).type is int
-    assert isinstance(_field(fields, ATTR_DELAY), vol.Coerce)
-    assert _field(fields, ATTR_DELAY).type is float
+    parsed = registered_schemas[SERVICE_SEND_KEY]({ATTR_KEY: "KEY_OK", ATTR_REPEAT: "3", ATTR_DELAY: "0.5"})
+    assert parsed[ATTR_REPEAT] == 3
+    assert parsed[ATTR_DELAY] == 0.5
+    with pytest.raises(vol.Invalid):
+        registered_schemas[SERVICE_SEND_KEY]({ATTR_KEY: "KEY_OK", ATTR_REPEAT: 99})
 
     # the target selector keys must stay accepted, otherwise HA rejects every call
     for key in (

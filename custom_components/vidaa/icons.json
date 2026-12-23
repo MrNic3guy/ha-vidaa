@@ -17,6 +17,13 @@
           "on": "mdi:shield-alert",
           "off": "mdi:shield-check"
         }
+      },
+      "keyboard_active": {
+        "default": "mdi:keyboard-outline",
+        "state": {
+          "on": "mdi:keyboard",
+          "off": "mdi:keyboard-off-outline"
+        }
       }
     },
     "button": {
@@ -105,6 +112,18 @@
   "triggers": {
     "turn_on": {
       "trigger": "mdi:television-play"
+    },
+    "active_app_changed": {
+      "trigger": "mdi:application-edit"
+    },
+    "input_source_changed": {
+      "trigger": "mdi:video-input-hdmi"
+    },
+    "mqtt_connection_lost": {
+      "trigger": "mdi:lan-disconnect"
+    },
+    "mqtt_connection_restored": {
+      "trigger": "mdi:lan-connect"
     }
   }
 }

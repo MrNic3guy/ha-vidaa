@@ -512,7 +512,7 @@
       }
     },
     "auth_token_invalidated": {
-      "title": "VIDAA TV: Reauthentication Required",
+      "title": "VIDAA TV: Reauthentication Required ({name})",
       "fix_flow": {
         "step": {
           "confirm": {

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import logging
 from typing import Any
 
@@ -146,6 +147,8 @@ class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
     async def async_media_stop(self) -> None:
         """Send stop command."""
         check_client_command_readiness(self._client, require_on=True)
+        if inspect.iscoroutinefunction(getattr(self._client, "async_stop_dlna", None)):
+            await self._client.async_stop_dlna()
         if await self._client.async_send_key("KEY_STOP") is False:
             raise HomeAssistantError(
                 "Failed to send stop: command delivery failed",

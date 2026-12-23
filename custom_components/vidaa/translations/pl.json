@@ -512,7 +512,7 @@
       }
     },
     "auth_token_invalidated": {
-      "title": "VIDAA TV: Wymagane ponowne uwierzytelnienie",
+      "title": "VIDAA TV: Wymagane ponowne uwierzytelnienie ({name})",
       "fix_flow": {
         "step": {
           "confirm": {

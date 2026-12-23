@@ -504,7 +504,7 @@
       }
     },
     "auth_token_invalidated": {
-      "title": "海信电视：需要重新认证",
+      "title": "海信电视：需要重新认证 ({name})",
       "fix_flow": {
         "step": {
           "confirm": {

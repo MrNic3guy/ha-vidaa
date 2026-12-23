@@ -2,10 +2,11 @@
 name = "hisense-vidaa"
 description = "Home Assistant smart TV integration for Hisense VIDAA OS"
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.13"
 dynamic = ["version"]
 dependencies = [
     "aiomqtt>=2.3.0",
+    "cryptography>=41.0.0",
     "defusedxml>=0.7.1",
 ]
 

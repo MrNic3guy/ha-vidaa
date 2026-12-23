@@ -504,7 +504,7 @@
       }
     },
     "auth_token_invalidated": {
-      "title": "VIDAA TV: требуется повторная аутентификация",
+      "title": "VIDAA TV: требуется повторная аутентификация ({name})",
       "fix_flow": {
         "step": {
           "confirm": {

@@ -504,7 +504,7 @@
       }
     },
     "auth_token_invalidated": {
-      "title": "VIDAA TV: Neu-Authentifizierung erforderlich",
+      "title": "VIDAA TV: Neu-Authentifizierung erforderlich ({name})",
       "fix_flow": {
         "step": {
           "confirm": {
