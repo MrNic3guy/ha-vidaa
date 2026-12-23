@@ -957,10 +957,10 @@ def do_state(
     print(f"  • Power State:         {'ON' if client.is_on else 'OFF/STANDBY'}")
     if client.volume is not None:
         print(f"  • Volume:              {client.volume}% ({'MUTED' if client.muted else 'UNMUTED'})")
-    if client.active_source:
-        print(f"  • Active Source:       {client.active_source}")
-    if client.active_app:
-        print(f"  • Active App:          {client.active_app}")
+    if client.current_source:
+        print(f"  • Active Source:       {client.current_source}")
+    if client.current_app:
+        print(f"  • Active App:          {client.current_app}")
 
     if state_cache["sources"]:
         print(f"\n🔌 Available Sources ({len(state_cache['sources'])}):")
