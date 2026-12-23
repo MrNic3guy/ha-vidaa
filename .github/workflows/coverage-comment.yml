@@ -27,7 +27,13 @@ jobs:
 
       - name: Read PR number
         id: pr
-        run: echo "number=$(cat pr_number.txt)" >> "$GITHUB_OUTPUT"
+        run: |
+          PR_NUM=$(tr -d '[:space:]' < pr_number.txt)
+          if ! [[ "$PR_NUM" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Invalid PR number in artifact: '$PR_NUM'"
+            exit 1
+          fi
+          echo "number=$PR_NUM" >> "$GITHUB_OUTPUT"
 
       - name: Publish coverage summary
         uses: MishaKav/pytest-coverage-comment@v1.13.1

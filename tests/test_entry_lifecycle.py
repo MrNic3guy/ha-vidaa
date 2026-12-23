@@ -223,6 +223,7 @@ async def test_remove_entry_deletes_persistent_issues(mock_entry, monkeypatch):
     assert deleted == [
         (DOMAIN, f"certificate_missing_{mock_entry.entry_id}"),
         (DOMAIN, f"auth_token_invalidated_{mock_entry.entry_id}"),
+        (DOMAIN, f"hostname_not_supported_{mock_entry.entry_id}"),
     ]
 
 

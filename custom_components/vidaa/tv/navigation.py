@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
+import unicodedata
 from typing import Any
 
 from ..artwork import get_app_icon, get_source_icon
@@ -25,8 +26,9 @@ __all__ = [
 
 
 def normalize_string(s: str) -> str:
-    """Normalizes a string by stripping non-alphanumeric characters and lowercasing."""
-    return re.sub(r"[^a-z0-9]", "", str(s).lower())
+    """Normalizes a string by folding case and stripping non-alphanumeric characters."""
+    folded = unicodedata.normalize("NFKC", str(s)).casefold()
+    return re.sub(r"[\W_]+", "", folded, flags=re.UNICODE)
 
 
 def resolve_canonical_app(

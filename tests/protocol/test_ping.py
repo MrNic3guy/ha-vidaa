@@ -125,7 +125,7 @@ async def test_async_ping_tv_mqtt_success_and_failures():
     ):
         res = await async_ping_tv("192.168.1.50", upnp=mock_upnp)
         assert res["device_info"] == {"model": "TestTV"}
-        mock_upnp.close.assert_awaited_once()
+        mock_upnp.close.assert_not_awaited()
 
 
 def test_ping_tv_sync_wrapper():

@@ -32,11 +32,16 @@ TO_REDACT = {
     # [F12-leg2/F8-leg6]: the client_id is derived from the MAC and is embedded
     # in every topic basepath, so those keys leak it as well.
     "serial_number",
+    "serialNumber",
+    "presentationURL",
+    "location",
+    "device_id",
     "topic_tv_ui",
     "topic_tv_ps",
     "topic_mobile",
     "certfile",
     "keyfile",
+    "ca_cert",
     "certificate_path",
     "key_path",
     "p12_password",

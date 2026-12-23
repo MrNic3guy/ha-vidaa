@@ -150,7 +150,6 @@ async def async_ping_tv(
     with contextlib.suppress(Exception):
         if upnp is not None:
             results["device_info"] = await upnp.async_get_device_fingerprint(timeout=1.5)
-            await upnp.close()
         else:
             from .upnp import VidaaUpnpClient
 
