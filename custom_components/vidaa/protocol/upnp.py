@@ -46,6 +46,7 @@ _LOGGER = logging.getLogger(__name__)
 
 DEFAULT_UPNP_PORT = 38400
 CANDIDATE_UPNP_PORTS = (38400, 18400)
+_MAX_UPNP_XML_BYTES = 1024 * 1024
 
 SOAP_ENVELOPE = (
     '<?xml version="1.0" encoding="utf-8"?>'
@@ -97,6 +98,17 @@ class VidaaUpnpClient(UpnpControlsMixin):
             return [self._active_port, *(p for p in CANDIDATE_UPNP_PORTS if p != self._active_port)]
         return list(CANDIDATE_UPNP_PORTS)
 
+    async def _read_bounded_xml(self, resp: Any) -> bytes | None:
+        """Read UPnP XML body up to _MAX_UPNP_XML_BYTES."""
+        content = getattr(resp, "content", None)
+        if isinstance(content, aiohttp.StreamReader):
+            data = await content.read(_MAX_UPNP_XML_BYTES + 1)
+        else:
+            data = await resp.read()
+        if not isinstance(data, (bytes, bytearray)) or len(data) > _MAX_UPNP_XML_BYTES:
+            return None
+        return bytes(data)
+
     async def async_probe(self) -> dict[str, Any] | None:
         """Probes candidate UPnP ports and returns basic device info if alive."""
         session = await self._get_session()
@@ -106,7 +118,9 @@ class VidaaUpnpClient(UpnpControlsMixin):
             try:
                 async with session.get(url, timeout=aiohttp.ClientTimeout(total=self._timeout)) as resp:
                     if resp.status == 200:
-                        text = await resp.read()
+                        text = await self._read_bounded_xml(resp)
+                        if text is None:
+                            continue
                         root = ET.fromstring(text.decode("utf-8", errors="ignore"))
                         ns = {"d": "urn:schemas-upnp-org:device-1-0"}
                         fn = root.find(".//d:friendlyName", ns)
@@ -183,7 +197,9 @@ class VidaaUpnpClient(UpnpControlsMixin):
                     timeout=aiohttp.ClientTimeout(total=timeout),
                 ) as resp:
                     if resp.status == 200:
-                        content = await resp.read()
+                        content = await self._read_bounded_xml(resp)
+                        if content is None:
+                            continue
                         root = ET.fromstring(content.decode("utf-8", errors="ignore"))
                         ns = {"d": "urn:schemas-upnp-org:device-1-0"}
                         device = root.find(".//d:device", ns)

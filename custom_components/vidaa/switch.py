@@ -85,15 +85,23 @@ class VidaaAudioOnlySwitch(VidaaEntity, SwitchEntity):
         self._schedule_ha_update()
 
     def _handle_state_update(self, data: dict[str, Any]) -> None:
-        if isinstance(data, dict) and data.get("statetype") == "fake_sleep_0":
-            self._is_on = False
-            self._schedule_ha_update()
+        if isinstance(data, dict):
+            statetype = str(data.get("statetype", "")).lower()
+            if "off" in statetype or statetype == "fake_sleep_0" or not getattr(self._client, "is_on", True):
+                self._is_on = False
+                self._schedule_ha_update()
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn off the screen while keeping audio active."""
         check_client_command_readiness(self._client, require_on=True)
         # Guarantee screen is awake first, then toggle off
-        await self._client.async_send_key(WAKE_KEY)
+        if await self._client.async_send_key(WAKE_KEY) is False:
+            raise HomeAssistantError(
+                "Failed to wake screen before audio only toggle: command delivery failed",
+                translation_domain=DOMAIN,
+                translation_key="send_key_failed",
+                translation_placeholders={"key": WAKE_KEY, "error": "command delivery failed"},
+            )
         await asyncio.sleep(KEY_GAP_SECONDS)
         res = await self._client.async_send_key(AUDIO_ONLY_KEY)
         if res is False:

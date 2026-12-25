@@ -89,12 +89,21 @@ def apply_device_info_update(client: _ClientAttrBase, data: Any) -> None:
         client._update_wake_event()
 
 
+def _parse_bool_flag(val: Any) -> bool:
+    """Parse TV boolean telemetry values including '0'/'1'/'false'/'true' strings."""
+    if isinstance(val, str):
+        return val.strip().lower() in ("1", "true", "yes", "on")
+    return bool(val)
+
+
 def apply_volume_update(client: _ClientAttrBase, data: Any) -> None:
     """Updates client volume and mute attributes from TV volume payload."""
     if not isinstance(data, dict):
         return
 
     volume_type = data.get("volume_type")
+    if volume_type in (0, "0", 1, "1"):
+        client.volume_type = int(volume_type)
     if volume_type in (0, "0", 1, "1", None):
         if "volume_value" in data:
             with contextlib.suppress(ValueError, TypeError):
@@ -105,15 +114,15 @@ def apply_volume_update(client: _ClientAttrBase, data: Any) -> None:
 
     if volume_type in (2, "2"):
         if "volume_value" in data:
-            client.muted = bool(data["volume_value"] in (1, "1", True))
+            client.muted = _parse_bool_flag(data["volume_value"])
         elif "is_mute" in data:
-            client.muted = bool(data["is_mute"] in (1, "1", True))
+            client.muted = _parse_bool_flag(data["is_mute"])
         elif "muted" in data:
-            client.muted = bool(data["muted"])
+            client.muted = _parse_bool_flag(data["muted"])
     elif "is_mute" in data:
-        client.muted = bool(data["is_mute"] in (1, "1", True))
+        client.muted = _parse_bool_flag(data["is_mute"])
     elif "muted" in data:
-        client.muted = bool(data["muted"])
+        client.muted = _parse_bool_flag(data["muted"])
 
 
 def _upsert_setting_item(settings_store: dict[int, Any] | list[Any], item: Any) -> Any:
@@ -154,7 +163,7 @@ def apply_sound_update(client: _ClientAttrBase, data: Any) -> None:
         target_item = _upsert_setting_item(client.sound_settings, item)
         name_clean = target_item.name.lower()
         menu_id = target_item.menu_id
-        if "mode" in name_clean or menu_id == DEFAULT_MENU_ID_SOUND_MODE:
+        if name_clean == "sound mode" or menu_id == DEFAULT_MENU_ID_SOUND_MODE:
             client.sound_mode = str(target_item.value)
         elif "bass" in name_clean or menu_id == DEFAULT_MENU_ID_BASS:
             with contextlib.suppress(ValueError, TypeError):

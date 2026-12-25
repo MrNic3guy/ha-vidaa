@@ -144,6 +144,18 @@ async def handle_launch_app(hass: HomeAssistant, call: ServiceCall) -> dict[str,
     lookup_ids = {value.lower() for value in (app, requested_app_id) if value}
 
     async def _run(client: Any) -> dict[str, Any]:
+        entry = _find_entry_for_client(hass, client)
+        turn_on_coro = (
+            (lambda c=client, e=entry: async_turn_on_entry(hass, e, c, context=getattr(call, "context", None)))
+            if entry is not None
+            else None
+        )
+        await async_ensure_tv_on(
+            client,
+            turn_on_coro=turn_on_coro,
+            action_description=f"launching app '{app or requested_app_id}'",
+        )
+
         matched_app = None
         for a in getattr(client, "apps", []):
             if isinstance(a, dict) and (
@@ -152,6 +164,13 @@ async def handle_launch_app(hass: HomeAssistant, call: ServiceCall) -> dict[str,
             ):
                 matched_app = a
                 break
+
+        if matched_app is None and app:
+            from ..tv.navigation import match_app
+
+            apps_list = getattr(client, "apps", None)
+            if isinstance(apps_list, list) and apps_list:
+                matched_app = match_app(apps_list, app)
 
         if matched_app:
             app_id = str(matched_app.get("appId") or matched_app.get("app_id") or "")
@@ -163,16 +182,8 @@ async def handle_launch_app(hass: HomeAssistant, call: ServiceCall) -> dict[str,
             app_url = app
 
         app_id = requested_app_id or app_id
-        app_name = str(call.data.get(ATTR_APP_NAME, app_name))
-        app_url = str(call.data.get(ATTR_URL, app_url))
-
-        entry = _find_entry_for_client(hass, client)
-        turn_on_coro = (
-            (lambda c=client, e=entry: async_turn_on_entry(hass, e, c, context=getattr(call, "context", None)))
-            if entry is not None
-            else None
-        )
-        await async_ensure_tv_on(client, turn_on_coro=turn_on_coro, action_description=f"launching app '{app_name}'")
+        app_name = str(call.data.get(ATTR_APP_NAME) or app_name)
+        app_url = str(call.data.get(ATTR_URL) or app_url)
 
         try:
             res = await client.async_launch_app(app_id, app_name, app_url)

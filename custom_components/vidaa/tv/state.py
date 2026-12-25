@@ -46,6 +46,7 @@ def apply_state_update(client: _ClientAttrBase, data: Any) -> None:
         client.channel_number = None
         client.channel_param = None
         client.current_program = None
+        client.keyboard_active = False
         if isinstance(getattr(client, "sources", None), list):
             for s in client.sources:
                 if isinstance(s, dict):
@@ -67,6 +68,7 @@ def apply_state_update(client: _ClientAttrBase, data: Any) -> None:
         client.channel_number = None
         client.channel_param = None
         client.current_program = None
+        client.keyboard_active = False
         client.connected_device = data.get("displayname2") or data.get("source_detail")
     elif statetype == "livetv":
         client.current_source = "TV"
@@ -94,6 +96,7 @@ def apply_state_update(client: _ClientAttrBase, data: Any) -> None:
         client.channel_number = None
         client.channel_param = None
         client.current_program = None
+        client.keyboard_active = False
     elif statetype in ("launcher", "remote_launcher"):
         client.current_app = "Home Launcher"
         client.current_app_id = None
@@ -102,6 +105,7 @@ def apply_state_update(client: _ClientAttrBase, data: Any) -> None:
         client.channel_number = None
         client.channel_param = None
         client.current_program = None
+        client.keyboard_active = False
 
     if "sourcename" in data:
         client.current_source = data["sourcename"]
@@ -184,6 +188,7 @@ class TvStateMixin:
         self.state: str = "off"
         self.hotel_mode: bool = False
         self.volume: int = 0
+        self.volume_type: int = 0
         self.muted: bool = False
         self.sources: list[dict[str, Any]] = []
         self.source_dict: dict[str, dict[str, Any]] = {}

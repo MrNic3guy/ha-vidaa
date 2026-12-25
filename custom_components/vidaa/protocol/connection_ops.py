@@ -98,6 +98,7 @@ class ConnectionOperationsMixin(_ClientAttrBase):
     def _handle_disconnected(self, *, debounce: bool = True, notify: bool = True) -> None:
         was_connected = self.connected
         self.connected = False
+        self.keyboard_active = False
         self._connected_time = 0.0
         self._last_initial_query_time = 0.0
         if hasattr(self, "_update_wake_event"):

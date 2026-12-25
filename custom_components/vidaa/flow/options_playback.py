@@ -81,7 +81,12 @@ class OptionsPlaybackMixin(_OptionsFlowBase):
         }
 
         if discovered_sources:
-            selected_sources = options.get(CONF_SOURCES)
+            raw_selected = options.get(CONF_SOURCES)
+            selected_sources = (
+                [s for s in raw_selected if s in discovered_sources]
+                if isinstance(raw_selected, (list, tuple, set)) and raw_selected
+                else discovered_sources
+            )
             if not selected_sources:
                 selected_sources = discovered_sources
             schema_dict[

@@ -188,8 +188,7 @@ class MediaPlayerPropertiesMixin(_MediaPlayerAttrBase):
         """Return dynamic artwork URL for currently playing app."""
         if not self.is_on:
             return None
-        if self._source and self._source in self._app_dict:
-            app_info = self._app_dict[self._source]
+        if (app_info := self._resolve_active_app_info()) is not None:
             return resolve_artwork_url(self._entry, extract_http_icon_url(app_info.get("httpIcon")))
         return None
 

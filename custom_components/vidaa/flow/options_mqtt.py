@@ -136,12 +136,15 @@ class OptionsMqttMixin(_OptionsAttrBase):
         old_options: Mapping[str, Any],
         new_options: Mapping[str, Any],
     ) -> None:
-        """Clear retained MQTT discovery topics when discovery or bridge is disabled."""
+        """Clear retained MQTT discovery topics when discovery is disabled or prefix changes."""
         was_enabled = bool(old_options.get(CONF_MQTT_DISCOVERY, DEFAULT_MQTT_DISCOVERY))
         now_enabled = bool(new_options.get(CONF_ENABLE_MQTT, DEFAULT_ENABLE_MQTT)) and bool(
             new_options.get(CONF_MQTT_DISCOVERY, DEFAULT_MQTT_DISCOVERY)
         )
-        if not was_enabled or now_enabled:
+        old_prefix = old_options.get(CONF_MQTT_TOPIC_PREFIX)
+        new_prefix = new_options.get(CONF_MQTT_TOPIC_PREFIX)
+        prefix_changed = bool(old_prefix and new_prefix and old_prefix != new_prefix)
+        if not was_enabled or (now_enabled and not prefix_changed):
             return
         rt_data = getattr(self.config_entry, "runtime_data", None)
         bridge = getattr(rt_data, "mqtt_bridge", None) if rt_data is not None else None

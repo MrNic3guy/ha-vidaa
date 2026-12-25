@@ -162,7 +162,11 @@ class UpnpControlsMixin:
 
     async def async_send_lan_control(self, op_class: str, op_type: str, op_para: str = "") -> tuple[int, str]:
         """Sends proprietary LanControlInfo command (available on VIDAA U6+)."""
-        args = f"<OpClass>{op_class}</OpClass><OpType>{op_type}</OpType><OpPara>{op_para}</OpPara>"
+        args = (
+            f"<OpClass>{escape(str(op_class))}</OpClass>"
+            f"<OpType>{escape(str(op_type))}</OpType>"
+            f"<OpPara>{escape(str(op_para))}</OpPara>"
+        )
         return await self.async_send_soap(
             PATH_LAN_CONTROL,
             SERVICE_LAN_CONTROL,

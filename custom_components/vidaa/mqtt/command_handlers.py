@@ -132,7 +132,11 @@ async def handle_media(client: Any, payload: Any) -> bool:
     """Handle media transport command."""
     check_client_command_readiness(client, require_on=True)
     action = str(payload).strip().lower()
-    live_tv = is_live_tv_source(getattr(client, "current_source", None), getattr(client, "current_app", None))
+    live_tv = is_live_tv_source(
+        getattr(client, "current_source", None),
+        statetype=getattr(client, "statetype", None),
+        source_id=getattr(client, "current_source_id", None),
+    )
     key_map = {
         "play": "KEY_PLAY",
         "pause": "KEY_PAUSE",

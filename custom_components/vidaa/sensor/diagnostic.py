@@ -34,6 +34,14 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 
+def _format_utc_iso(ts: float) -> str | None:
+    """Safely format a UNIX timestamp as UTC ISO-8601, returning None if out of range."""
+    try:
+        return datetime.fromtimestamp(ts, tz=UTC).isoformat()
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
 class VidaaSessionStatusSensor(VidaaBaseSensor):
     """Sensor displaying current authentication and session status."""
 
@@ -116,24 +124,29 @@ class VidaaSessionStatusSensor(VidaaBaseSensor):
         if active_code == "auto":
             active_code = data_dict.get("resolved_brand", DEFAULT_BRAND)
 
+        raw_port = getattr(self._client, "port", None)
+        port = raw_port if isinstance(raw_port, int) and not isinstance(raw_port, bool) else 36669
         attrs: dict[str, Any] = {
             "client_id": masked_cid,
             "auth_profile": self._client.auth_profile,
             "configured_auth_profile": AUTH_PROFILES.get(str(auth_key), str(auth_key).title() if auth_key else "Auto"),
             "brand_profile": BRAND_PROFILES.get(str(brand_key), str(brand_key).title() if brand_key else "Auto"),
             "active_brand": BRAND_MAP.get(str(active_code), str(active_code).upper() if active_code else "Hisense"),
-            "encryption": "TLSv1.2 (Port 36669)" if self._client.use_ssl else "Unencrypted (Port 36669)",
+            "encryption": f"TLSv1.2 (Port {port})" if self._client.use_ssl else f"Unencrypted (Port {port})",
             "local_only": True,
         }
         offset = getattr(self._client, "clock_offset", 0) or 0
         if self._client.access_token_time:
-            attrs["paired_at"] = datetime.fromtimestamp(self._client.access_token_time - offset, tz=UTC).isoformat()
+            if paired_iso := _format_utc_iso(self._client.access_token_time - offset):
+                attrs["paired_at"] = paired_iso
             if self._client.access_token_duration:
                 exp = (self._client.access_token_time + (self._client.access_token_duration * 86400)) - offset
-                attrs["access_token_expires_at"] = datetime.fromtimestamp(exp, tz=UTC).isoformat()
+                if exp_iso := _format_utc_iso(exp):
+                    attrs["access_token_expires_at"] = exp_iso
         if self._client.refresh_token_time and self._client.refresh_token_duration:
             exp = (self._client.refresh_token_time + (self._client.refresh_token_duration * 86400)) - offset
-            attrs["refresh_token_expires_at"] = datetime.fromtimestamp(exp, tz=UTC).isoformat()
+            if exp_iso := _format_utc_iso(exp):
+                attrs["refresh_token_expires_at"] = exp_iso
         return attrs
 
 

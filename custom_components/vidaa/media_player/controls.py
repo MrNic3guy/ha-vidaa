@@ -71,7 +71,7 @@ class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
     async def async_set_volume_level(self, volume: float) -> None:
         """Set volume level (0.0 to 1.0)."""
         check_client_command_readiness(self._client, require_on=True)
-        res = await self._client.async_set_volume(int(volume * 100))
+        res = await self._client.async_set_volume(round(volume * 100))
         if res is False:
             raise HomeAssistantError(
                 "Failed to set volume level: command delivery failed",
@@ -108,7 +108,7 @@ class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
         # the state tracked from TV broadcasts, so idempotent automations don't flip
         # the TV on every run.
         check_client_command_readiness(self._client, require_on=True)
-        if bool(mute) == bool(self._muted):
+        if self._muted is not None and bool(mute) == bool(self._muted):
             return
         if await self._client.async_send_key("KEY_MUTE") is False:
             raise HomeAssistantError(

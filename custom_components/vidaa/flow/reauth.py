@@ -197,8 +197,13 @@ class ReauthFlowMixin(ReconfigureFlowMixin):
                     errors=errors,
                 )
 
-            if self.use_ssl and not (self.certfile and self.keyfile):
-                await self._async_resolve_ssl_certs()
+            if (
+                self.use_ssl
+                and self.auth_profile not in ("legacy", "static")
+                and not (self.certfile and self.keyfile)
+                and not await self._async_resolve_ssl_certs()
+            ):
+                return await self.async_step_upload()
 
             session = async_get_clientsession(self.hass) if self.hass else None
             self.client = VidaaClient(

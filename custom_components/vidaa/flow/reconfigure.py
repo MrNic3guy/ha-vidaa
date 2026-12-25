@@ -26,6 +26,7 @@ from ..const import (
     DEFAULT_BRAND_OPTION,
     DEFAULT_USE_SSL,
 )
+from ..protocol import check_certs_exist
 from ._types import _FlowAttrBase
 from .helpers import async_resolve_mac, normalize_ip_address
 
@@ -88,13 +89,23 @@ class ReconfigureFlowMixin(_FlowAttrBase):
                 if not self.mac_address:
                     self.mac_address = current_data.get(CONF_MAC_ADDRESS)
 
-                if self.auth_profile in ("legacy", "static"):
-                    has_certs = await self._async_resolve_ssl_certs()
-                    if not has_certs:
+                if self.auth_profile in ("legacy", "static") or not self.use_ssl:
+                    if not self.use_ssl:
                         self.certfile = None
                         self.keyfile = None
-                elif not await self._async_resolve_ssl_certs():
-                    return await self.async_step_upload()
+                    else:
+                        has_certs = await self._async_resolve_ssl_certs()
+                        if not has_certs:
+                            self.certfile = None
+                            self.keyfile = None
+                else:
+                    has_entry_certs = bool(
+                        self.certfile
+                        and self.keyfile
+                        and await self._run_executor(check_certs_exist, self.certfile, self.keyfile)
+                    )
+                    if not has_entry_certs and not await self._async_resolve_ssl_certs():
+                        return await self.async_step_upload()
 
                 try:
                     return await self._async_init_client_and_auth(

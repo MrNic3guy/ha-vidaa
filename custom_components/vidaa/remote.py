@@ -59,11 +59,6 @@ class VidaaRemote(VidaaEntity, RemoteEntity):
         self._client.register_disconnected_callback(self._handle_disconnected)
         self._client.register_auth_failed_callback(self._handle_update)
 
-        # Sync state immediately if client is already connected
-        if getattr(self._client, "connected", False):
-            self._is_on = bool(self._client.is_on)
-            self._current_app = self._client.current_app
-
     async def async_will_remove_from_hass(self) -> None:
         """Unregister callbacks when entity is removed."""
         self._client.unregister_connected_callback(self._handle_connected)
@@ -155,7 +150,14 @@ class VidaaRemote(VidaaEntity, RemoteEntity):
             )
             sources = getattr(self._client, "source_dict", {}) or {}
             apps = getattr(self._client, "app_dict", {}) or {}
-            await async_execute_select_source(self._client, sources, apps, str(activity))
+            res = await async_execute_select_source(self._client, sources, apps, str(activity))
+            if res is False:
+                raise HomeAssistantError(
+                    f"Failed to launch activity {activity}: command delivery failed",
+                    translation_domain=DOMAIN,
+                    translation_key="launch_app_failed",
+                    translation_placeholders={"app_name": str(activity), "error": "command delivery failed"},
+                )
 
         self.async_write_ha_state()
 

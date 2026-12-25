@@ -196,8 +196,11 @@ def extract_and_install_certs(
             key_end = key_end_idx + len(end_marker)
             key_pem = raw_data[key_start:key_end].strip()
 
+            pem_password = (
+                password.encode("utf-8") if isinstance(password, str) else password if password is not None else None
+            )
             try:
-                private_key = serialization.load_pem_private_key(key_pem, password=None)
+                private_key = serialization.load_pem_private_key(key_pem, password=pem_password)
             except Exception as e:
                 raise ValueError(f"Failed parsing uploaded private key: {e}") from e
 

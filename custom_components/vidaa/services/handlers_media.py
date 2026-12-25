@@ -51,6 +51,16 @@ async def handle_change_channel(hass: HomeAssistant, call: ServiceCall) -> dict[
 
     async def _run(client: Any) -> str:
         check_client_command_readiness(client, require_on=True)
+        for ch in getattr(client, "channels", []) or []:
+            if not isinstance(ch, dict):
+                continue
+            ch_num = str(ch.get("channel_num") or ch.get("num") or ch.get("number") or "").strip()
+            ch_name = str(ch.get("channel_name") or ch.get("name") or "").strip().lower()
+            param = str(ch.get("channel_param") or "").strip()
+            if param and (ch_num == raw_channel or (ch_name and ch_name == raw_channel.lower())):
+                if hasattr(client, "async_change_channel_param") and await client.async_change_channel_param(param):
+                    return getattr(client, "ip", "unknown")
+                break
         for i, digit in enumerate(digits):
             if i > 0 and delay > 0:
                 await asyncio.sleep(delay)
