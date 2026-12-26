@@ -1,0 +1,554 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "VIDAA Smart TV configureren",
+        "description": "Voer het IP-adres van je VIDAA-tv in.",
+        "data": {
+          "ip_address": "IP-adres",
+          "auth_profile": "Authenticatie- / certificaatprofiel",
+          "brand": "Tv-merk (VIDAA OS-ecosysteem)"
+        },
+        "sections": {
+          "advanced_options": {
+            "name": "Geavanceerde verbinding & OEM-merk",
+            "description": "Optioneel: overschrijf automatische profielonderhandeling en detectie van het OEM-merk."
+          }
+        }
+      },
+      "discovery_confirm": {
+        "title": "VIDAA Smart TV ontdekt",
+        "description": "Wil je {name} op {ip_address} instellen?"
+      },
+      "auth": {
+        "title": "Tv-pincode invoeren",
+        "description": "Er zou nu een 4-cijferige pincode op {name} ({ip_address}) moeten verschijnen. Voer deze hieronder in.",
+        "data": {
+          "pin_code": "Pincode"
+        }
+      },
+      "reauth_confirm": {
+        "title": "VIDAA TV opnieuw authenticeren",
+        "description": "Home Assistant moet opnieuw koppelen met je VIDAA-tv ({ip_address}). Klik op Verzenden: als de tv in stand-by staat, probeert Home Assistant deze te wekken, waarna een pincode op het scherm verschijnt."
+      },
+      "reconfigure": {
+        "title": "VIDAA Smart TV opnieuw configureren",
+        "description": "Werk de verbindingsinstellingen bij of koppel opnieuw met je VIDAA-tv.",
+        "data": {
+          "ip_address": "IP-adres",
+          "auth_profile": "Authenticatie- / certificaatprofiel",
+          "brand": "Tv-merk (VIDAA OS-ecosysteem)"
+        }
+      },
+      "upload": {
+        "title": "Clientcertificaat of app uploaden",
+        "description": "VIDAA-tv's vereisen TLS-clientcertificaten voor veilige communicatie. Upload het officiële VIDAA / RemoteNOW Android-apppakket (.apk / .xapk) of een geëxtraheerde keystore (.p12 / .pfx / .pem / .crt). Home Assistant extraheert en beveiligt de certificaten automatisch.",
+        "data": {
+          "cert_file": "App-pakket of keystore-bestand",
+          "manual_paths": "In plaats daarvan handmatig bestandspaden invoeren"
+        }
+      },
+      "certs": {
+        "title": "Clientcertificaten",
+        "description": "Configureer TLS/SSL-clientcertificaten voor communicatie met je VIDAA Smart TV. Plaats je certificaten in {cert_dir} ({cert_file} en {key_file}).",
+        "data": {
+          "use_ssl": "Versleutelde SSL/TLS-verbinding gebruiken",
+          "certfile": "Pad naar certificaatbestand (.crt / .pem)",
+          "keyfile": "Pad naar privésleutelbestand (.key / .pem)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbinding met de tv mislukt.",
+      "invalid_ip": "Voer een geldig IP-adres in (DNS-hostnamen worden niet ondersteund).",
+      "tv_not_awake": "De tv reageerde niet. Zet de tv aan met de afstandsbediening, wacht tot er beeld is en klik opnieuw op Verzenden.",
+      "invalid_auth": "Ongeldige pincode. Probeer het opnieuw.",
+      "certs_not_found": "Certificaat- of privésleutelbestand niet gevonden op het opgegeven pad. Controleer de bestandslocatie en rechten.",
+      "unknown": "Er is een onbekende fout opgetreden.",
+      "invalid_ssl_cert": "Validatie van SSL-certificaat of privésleutel mislukt. Controleer of de bestanden in geldig niet-versleuteld PEM- of ondersteund PKCS#12-formaat zijn en bij elkaar horen.",
+      "invalid_cert_archive": "Kan geen geldige VIDAA-certificaatkeystore uit het geüploade bestand extraheren. Controleer het APK- of P12-bestand.",
+      "file_too_large": "Het geüploade bestand overschrijdt de limiet van 150 MB.",
+      "no_p12_found": "Geen compatibele VIDAA PKCS#12-keystore gevonden in het geüploade archief.",
+      "p12_decrypt_failed": "Ontsleutelen van de certificaatkeystore mislukt. Het archiefwachtwoord kon niet worden geverifieerd.",
+      "invalid_pem_bundle": "Geüpload PEM/CRT-bestand moet zowel een certificaat als een niet-versleutelde privésleutel bevatten."
+    },
+    "abort": {
+      "reauth_successful": "Opnieuw authenticeren geslaagd.",
+      "reconfigure_successful": "Opnieuw configureren geslaagd.",
+      "already_configured": "Dit apparaat is al geconfigureerd.",
+      "not_vidaa_tv": "Ontdekt apparaat is geen compatibele VIDAA Smart TV.",
+      "unique_id_mismatch": "De tv op dit IP-adres komt niet overeen met het apparaat dat voor deze vermelding is geconfigureerd."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opties voor VIDAA Smart TV",
+        "description": "Selecteer een optiecategorie om te configureren:",
+        "menu_options": {
+          "power_network": "⚡ Energie & netwerk",
+          "playback_sources": "📺 Afspelen & bronnen",
+          "features_remote": "🎛️ Entiteiten & afstandsbediening",
+          "security": "🔒 Verbinding & beveiliging",
+          "mqtt": "📡 MQTT-bridge"
+        }
+      },
+      "power_network": {
+        "title": "Energie- & netwerkopties",
+        "description": "Configureer Wake-on-LAN en een secundaire netwerkinterface (wifi of ethernet). Actief primair MAC-adres: {primary_mac}.",
+        "data": {
+          "enable_wol": "Wake-on-LAN (WoL) inschakelen",
+          "secondary_mac_address": "Secundair MAC-adres (wifi of ethernet)"
+        },
+        "data_description": {
+          "enable_wol": "Verzendt magic packets om de tv uit diepe slaap of stand-by te wekken wanneer netwerkinterfaces uitschakelen.",
+          "secondary_mac_address": "Voer het tweede fysieke MAC-adres van de tv in (bijv. ethernet-MAC bij verbinding via wifi, of omgekeerd). WoL-pakketten worden gelijktijdig naar beide MAC-adressen verzonden."
+        }
+      },
+      "playback_sources": {
+        "title": "Afspelen & bronnen",
+        "description": "Configureer ingangsbronnen, applijst en bedieningselementen voor media-afspelen.",
+        "data": {
+          "include_apps_in_sources": "Streamingapps opnemen in bronnenlijst",
+          "sources": "Ingeschakelde bronnen & applicaties",
+          "enable_media_controls": "Mediabediening inschakelen",
+          "enable_cec_names": "Namen van verbonden HDMI-CEC-apparaten tonen",
+          "enable_app_icons": "Online app-afbeeldingen tonen (img.vidaahub.com)",
+          "playback_debounce": "Stabilisatievenster / debounce afspeelstatus (seconden)",
+          "channel_presets": "Voorkeurszenders live tv (Mediabrowser)"
+        },
+        "data_description": {
+          "include_apps_in_sources": "Toont geïnstalleerde streamingapps (Netflix, YouTube, Prime Video, enz.) naast fysieke HDMI-ingangen in het bronnenmenu van de mediaspeler.",
+          "sources": "Selecteer welke ingangen en apps in de bronkiezer verschijnen. Laat leeg of selecteer alles om alle gedetecteerde bronnen te tonen.",
+          "enable_media_controls": "Toont transportknoppen (Afspelen, Pauzeren, Stoppen, Vorige, Volgende) op de mediaspelerkaart voor ondersteunde apps en media.",
+          "enable_cec_names": "Vervangt algemene ingangslabels zoals 'HDMI 2' door actieve apparaatnamen via HDMI-CEC (bijv. 'PlayStation 5', 'Apple TV').",
+          "enable_app_icons": "Toont applogo's van het VIDAA-CDN op de mediaspeler, sensor voor actieve app en mediabrowser. Valt automatisch terug op Material Design Icons als ze onbereikbaar zijn; schakel uit om 100% lokaal te blijven.",
+          "playback_debounce": "Duur in seconden om korte tijdelijke statuswisselingen te filteren bij het starten of bufferen van streamingapps.",
+          "channel_presets": "Optionele lijst met live tv-zenders (één per regel, bijv. '7: Seven HD' of '10.1 = Ten HD') om in de mediabrowser te tonen naast recent bekeken zenders."
+        }
+      },
+      "features_remote": {
+        "title": "Entiteiten & afstandsbediening",
+        "description": "Configureer entiteitsschakelaars, geluidsprofielen en timing van afstandsbedieningstoetsen.",
+        "data": {
+          "enable_sound_controls": "Geluidsmodus-selector inschakelen",
+          "enable_audio_only": "Schakelaar Alleen audio (scherm uit) inschakelen",
+          "key_delay": "Vertraging tussen toetsdrukken (seconden)",
+          "key_repeat": "Aantal herhalingen per toets"
+        },
+        "data_description": {
+          "enable_sound_controls": "Maakt een selectie-entiteit voor geluidsprofielen aan (Standaard, Bioscoop, Muziek, Spraak, Late Night, Sport). Standaard uitgeschakeld; modelafhankelijk.",
+          "enable_audio_only": "Maakt een schakelaar aan om het scherm uit te schakelen terwijl audio blijft doorspelen (ideaal voor muziek, radio en podcasts).",
+          "key_delay": "Vertraging tussen opeenvolgende toetsaanslagen bij het verzenden van toetsreeksen of geautomatiseerde opdrachten.",
+          "key_repeat": "Aantal keren dat een toetsaanslag per opdracht wordt verzonden als er geen expliciet herhaalaantal is opgegeven."
+        }
+      },
+      "security": {
+        "title": "Verbinding & beveiliging",
+        "description": "Selecteer het OEM-tv-merk, authenticatieprofiel, versleuteling en optionele clientcertificaten.",
+        "data": {
+          "auth_profile": "Authenticatie- & certificaatprofiel",
+          "brand": "Tv-fabrikant / merk",
+          "use_ssl": "Versleutelde SSL/TLS-verbinding gebruiken",
+          "cert_file": "Nieuw certificaat of app uploaden (.apk / .p12 / .pem)",
+          "certfile": "Pad naar certificaatbestand (.crt / .pem / .p12)",
+          "keyfile": "Pad naar privésleutelbestand (.key / .pem)"
+        },
+        "data_description": {
+          "auth_profile": "Selecteer het versleutelings- en koppelprotocol. 'Automatisch detecteren' onderhandelt automatisch op basis van tv-model en firmwareversie.",
+          "brand": "Selecteer het merk van de tv-fabrikant om OEM-specifieke MQTT-topics en client-ID's te laden. Gebruik 'Automatisch detecteren' tenzij koppelen mislukt.",
+          "use_ssl": "Schakelt TLS/SSL-versleuteling op poort 36669 in. Vereist voor alle moderne VIDAA-tv's (VIDAA U4+). Schakel alleen uit voor oudere firmware van vóór 2022 (protocol 3160).",
+          "cert_file": "Upload een bijgewerkte VIDAA APK, XAPK of .p12-keystore om nieuwe certificaten te extraheren en in Home Assistant-opslag te installeren."
+        },
+        "sections": {
+          "manual_certificates": {
+            "name": "Handmatige certificaatpaden (geavanceerd)",
+            "description": "Voer aangepaste bestandssysteempaden in voor clientcertificaat- en privésleutelbestanden."
+          }
+        }
+      },
+      "mqtt": {
+        "title": "Home Assistant MQTT-bridge",
+        "description": "Publiceer optioneel genormaliseerde tv-status naar de MQTT-broker van Home Assistant en accepteer MQTT-bedieningsopdrachten. {mqtt_status}",
+        "data": {
+          "enable_mqtt": "MQTT-bridge inschakelen",
+          "mqtt_topic_prefix": "Basistopic-voorvoegsel",
+          "mqtt_allow_commands": "Afstandsbediening via MQTT toestaan",
+          "mqtt_individual_topics": "Afzonderlijke statustopics publiceren",
+          "mqtt_discovery": "Home Assistant MQTT Discovery publiceren"
+        },
+        "data_description": {
+          "enable_mqtt": "Publiceert tv-beschikbaarheid, genormaliseerde JSON-status en apparaatmogelijkheden naar je Home Assistant MQTT-broker.",
+          "mqtt_topic_prefix": "Basistopicpad voor deze tv (bijv. vidaa/living_room_tv). Mag geen MQTT-jokertekens (+ of #) bevatten.",
+          "mqtt_allow_commands": "Abonneert zich op de topics prefix/set en prefix/set/action zodat externe tools (zoals Node-RED of scripts) de tv kunnen bedienen.",
+          "mqtt_individual_topics": "Publiceert naast het JSON-statustopic ook afzonderlijke behouden topics voor power, volume, muted, source, app, channel en sound_mode.",
+          "mqtt_discovery": "Publiceert behouden Home Assistant MQTT Discovery-configuraties onder homeassistant/component/node_id/config zodat andere instanties of hubs de tv automatisch kunnen ontdekken."
+        }
+      }
+    },
+    "error": {
+      "invalid_mqtt_topic": "Ongeldig MQTT-topicvoorvoegsel. Gebruik een niet-leeg topicpad zonder spaties, '//' of jokertekens (+ of #).",
+      "duplicate_mqtt_topic": "Dit MQTT-topicvoorvoegsel wordt al gebruikt door een andere VIDAA-tv. Kies een uniek voorvoegsel voor elke tv.",
+      "certs_not_found": "Certificaat- of privésleutelbestand niet gevonden op het opgegeven pad. Controleer de bestandslocatie en rechten.",
+      "invalid_ssl_cert": "Validatie van SSL-certificaat of privésleutel mislukt. Controleer of de bestanden in geldig niet-versleuteld PEM- of ondersteund PKCS#12-formaat zijn en bij elkaar horen.",
+      "invalid_mac": "Ongeldig MAC-adres. Moet een 12-cijferig hexadecimaal adres zijn (bijv. AA:BB:CC:DD:EE:FF).",
+      "invalid_cert_archive": "Kan geen geldige VIDAA-certificaatkeystore uit het geüploade bestand extraheren. Controleer het APK- of P12-bestand.",
+      "file_too_large": "Het geüploade bestand overschrijdt de limiet van 150 MB.",
+      "no_p12_found": "Geen compatibele VIDAA PKCS#12-keystore gevonden in het geüploade archief.",
+      "p12_decrypt_failed": "Ontsleutelen van de certificaatkeystore mislukt. Het archiefwachtwoord kon niet worden geverifieerd.",
+      "invalid_pem_bundle": "Geüpload PEM/CRT-bestand moet zowel een certificaat als een niet-versleutelde privésleutel bevatten."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "session_status": {
+        "name": "Sessiestatus",
+        "state": {
+          "active": "Actief",
+          "standby": "Stand-by",
+          "reauth_required": "Opnieuw authenticeren vereist"
+        }
+      },
+      "active_app": {
+        "name": "Actieve app"
+      },
+      "active_source": {
+        "name": "Actieve bron"
+      },
+      "reported_name": {
+        "name": "Gerapporteerde naam"
+      },
+      "clock_drift": {
+        "name": "Klokafwijking"
+      }
+    },
+    "binary_sensor": {
+      "mqtt_connected": {
+        "name": "MQTT-verbinding"
+      },
+      "in_use": {
+        "name": "In gebruik"
+      },
+      "auth_problem": {
+        "name": "Authenticatieprobleem"
+      },
+      "keyboard_active": {
+        "name": "Toetsenbord actief"
+      }
+    },
+    "button": {
+      "force_reconnect": {
+        "name": "Opnieuw verbinden forceren"
+      },
+      "sync_clock": {
+        "name": "Klok synchroniseren"
+      },
+      "probe_capabilities": {
+        "name": "Mogelijkheden onderzoeken"
+      },
+      "trigger_reauth": {
+        "name": "Opnieuw authenticeren starten"
+      }
+    },
+    "select": {
+      "sound_mode": {
+        "name": "Geluidsmodus"
+      }
+    },
+    "number": {
+      "bass": {
+        "name": "Bas"
+      },
+      "treble": {
+        "name": "Hoge tonen"
+      }
+    },
+    "switch": {
+      "audio_only": {
+        "name": "Alleen audio"
+      },
+      "debug_logging": {
+        "name": "Foutopsporingslogboek"
+      }
+    }
+  },
+  "services": {
+    "send_key": {
+      "name": "Toets verzenden",
+      "description": "Verzend een toetsaanslag of reeks toetsaanslagen naar de tv.",
+      "fields": {
+        "key": {
+          "name": "Toets",
+          "description": "Te verzenden toetscode (bijv. KEY_POWER, KEY_HOME, KEY_VOLUMEUP)."
+        },
+        "repeat": {
+          "name": "Herhalen",
+          "description": "Aantal keren dat de toetsaanslag wordt herhaald."
+        },
+        "delay": {
+          "name": "Vertraging",
+          "description": "Vertraging in seconden tussen herhaalde toetsaanslagen."
+        }
+      }
+    },
+    "send_key_sequence": {
+      "name": "Toetsreeks verzenden",
+      "description": "Verzend een reeks afstandsbedieningsopdrachten met instelbare vertraging tussen toetsen.",
+      "fields": {
+        "sequence": {
+          "name": "Toetsreeks",
+          "description": "Lijst met toetscodes of door komma's gescheiden toetsen (bijv. [\"home\", \"down\", \"ok\"])."
+        },
+        "delay": {
+          "name": "Vertraging",
+          "description": "Vertraging in seconden tussen elke opeenvolgende toetsaanslag."
+        }
+      }
+    },
+    "change_channel": {
+      "name": "Zender wijzigen",
+      "description": "Stem rechtstreeks af op een numeriek tv-kanaal door opeenvolgende cijfertoetsen te verzenden.",
+      "fields": {
+        "channel": {
+          "name": "Zendernummer",
+          "description": "Het zendernummer om op af te stemmen (bijv. 701, 10, 7)."
+        },
+        "confirm": {
+          "name": "Bevestigen",
+          "description": "Verzend direct OK/Enter na de cijfers zonder te wachten op de tv-time-out."
+        },
+        "delay": {
+          "name": "Vertraging",
+          "description": "Vertraging in seconden tussen cijfers."
+        }
+      }
+    },
+    "launch_app": {
+      "name": "App starten",
+      "description": "Start een Smart TV-applicatie op naam of directe URL.",
+      "fields": {
+        "app": {
+          "name": "Applicatienaam of URL",
+          "description": "De appnaam of deep-link-URL. Optioneel wanneer een applicatie-ID wordt opgegeven."
+        },
+        "app_id": {
+          "name": "Applicatie-ID",
+          "description": "Optioneel tv-applicatie-ID om te gebruiken in plaats van het ID uit de applijst."
+        },
+        "app_name": {
+          "name": "Overschrijving applicatienaam",
+          "description": "Optionele applicatienaam om op te nemen in het startverzoek."
+        },
+        "url": {
+          "name": "Start-URL",
+          "description": "Optionele URL of deep link om door te geven aan de applicatie."
+        }
+      }
+    },
+    "set_sound_setting": {
+      "name": "Geluidsinstelling instellen",
+      "description": "Wijzig een specifieke geluidsmenu-instelling of equalizervoorinstelling van de tv.",
+      "fields": {
+        "menu_id": {
+          "name": "Menu-ID",
+          "description": "Numeriek menu-ID (bijv. 1 voor Geluidsmodus)."
+        },
+        "menu_value": {
+          "name": "Menuwaarde",
+          "description": "Naam of waarde van de geluidsmodus."
+        }
+      }
+    },
+    "send_text_input": {
+      "name": "Tekstinvoer verzenden",
+      "description": "Verzend tekst via het virtuele toetsenbord naar een actief invoerveld of browserzoekbalk.",
+      "fields": {
+        "text": {
+          "name": "Tekst",
+          "description": "In te voeren tekst."
+        },
+        "action": {
+          "name": "Actie",
+          "description": "Type invoeractie (insert, replace, clear)."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "ambiguous_target": {
+      "message": "Er zijn meerdere VIDAA Smart TV's geconfigureerd. Geef een doel-tv op, of gebruik 'all' voor elke tv."
+    },
+    "no_target_device": {
+      "message": "Geen overeenkomende VIDAA Smart TV gevonden voor het opgegeven doel."
+    },
+    "auth_required": {
+      "message": "Authenticatie vereist: koppel de tv opnieuw via Instellingen > Integraties."
+    },
+    "token_refresh_in_progress": {
+      "message": "De tv heeft het sessietoken geweigerd; inloggegevens worden op de achtergrond vernieuwd (opnieuw authenticeren kan nodig zijn als de tv volledig stroomloos is geweest)."
+    },
+    "turn_on_failed": {
+      "message": "Kan tv niet inschakelen: apparaat werd niet wakker."
+    },
+    "not_connected": {
+      "message": "Tv offline: apparaat onbereikbaar."
+    },
+    "send_key_failed": {
+      "message": "Toets {key} verzenden mislukt: {error}"
+    },
+    "empty_key_sequence": {
+      "message": "Reeks moet ten minste één toets bevatten."
+    },
+    "send_key_sequence_failed": {
+      "message": "Reekstoets {key} verzenden mislukt: {error}"
+    },
+    "invalid_channel_digits": {
+      "message": "Kanaal {channel} bevat geen geldige cijfers."
+    },
+    "change_channel_digit_failed": {
+      "message": "Cijfer {digit} verzenden mislukt: {error}"
+    },
+    "change_channel_confirm_failed": {
+      "message": "Bevestigingstoets voor kanaal verzenden mislukt: {error}"
+    },
+    "launch_app_failed": {
+      "message": "App {app_name} starten mislukt: {error}"
+    },
+    "set_sound_setting_failed": {
+      "message": "Geluidsinstelling (menu_id={menu_id}) instellen mislukt: {error}"
+    },
+    "send_text_input_failed": {
+      "message": "Tekstinvoer verzenden mislukt: {error}"
+    },
+    "device_config_entry_not_loaded": {
+      "message": "De VIDAA-integratie voor apparaat {device_id} is niet geladen."
+    },
+    "device_not_valid": {
+      "message": "Apparaat {device_id} is geen geldig VIDAA-apparaat."
+    },
+    "invalid_entity_id": {
+      "message": "Entiteit {entity_id} is geen geldige VIDAA-entiteit."
+    },
+    "unhandled_trigger_type": {
+      "message": "Triggertype {trigger_type} wordt niet afgehandeld."
+    },
+    "device_off": {
+      "message": "Kan actie niet uitvoeren: tv staat momenteel uit."
+    },
+    "cannot_connect": {
+      "message": "Kan geen verbinding maken met VIDAA-tv op {ip}: {error}"
+    },
+    "missing_credentials": {
+      "message": "Ontbrekende authenticatiegegevens of tokens. Authenticeer je tv opnieuw."
+    }
+  },
+  "selector": {
+    "auth_profile": {
+      "options": {
+        "auto": "Automatisch detecteren (aanbevolen)",
+        "modern": "VIDAA 2.0 / 2024+ (modern — vidaa_2024)",
+        "middle": "VIDAA 1.5 / Midden (3000–3285)",
+        "remotenow": "RemoteNOW / 2018–2023 (standaard)",
+        "legacy": "Verouderd statisch (vóór 2022 / statische gegevens)"
+      }
+    },
+    "brand": {
+      "options": {
+        "auto": "Automatisch detecteren (aanbevolen)",
+        "his": "Hisense",
+        "tos": "Toshiba",
+        "loe": "Loewe",
+        "tpv": "TPV / Philips / AOC",
+        "shp": "Sharp",
+        "jvc": "JVC",
+        "sch": "Schneider",
+        "aka": "Akai",
+        "bek": "Beko",
+        "tel": "Telefunken",
+        "bus": "Bush",
+        "vic": "Vizio",
+        "phi": "Philco",
+        "nob": "Noblex",
+        "san": "Sansei",
+        "rca": "RCA",
+        "sin": "Sinotec",
+        "ves": "Vestel",
+        "bra": "Brandt",
+        "met": "Metz",
+        "lei": "Leica",
+        "tpo": "TOPTRO"
+      }
+    }
+  },
+  "issues": {
+    "legacy_folder_detected": {
+      "title": "Verouderde integratiemap gedetecteerd",
+      "description": "De integratie is bijgewerkt naar VIDAA Smart TV (`{new_domain}`). De oude map `custom_components/{legacy_domain}` is nog aanwezig in je opslag. Verwijder `custom_components/{legacy_domain}` en herstart Home Assistant om conflicten te voorkomen."
+    },
+    "hostname_not_supported": {
+      "title": "Hostnaam geconfigureerd in plaats van IP-adres ({name})",
+      "description": "VIDAA Smart TV-vermelding `{name}` is geconfigureerd met `{ip_address}`, wat geen IP-adres is. DNS-hostnamen worden niet ondersteund en kunnen ARP MAC-detectie, Wake-on-LAN en automatische ontdekking verstoren. Gebruik **Opnieuw configureren** op deze vermelding om over te schakelen naar het IP-adres van de tv."
+    },
+    "certificate_missing": {
+      "title": "Ontbrekende VIDAA-clientcertificaten ({name})",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Clientcertificaten verifiëren",
+            "description": "Upload of verifieer clientcertificaten voor {name} ({ip_address}). Zodra de certificaten zijn geïnstalleerd, dien dit formulier in om te verifiëren.",
+            "data": {
+              "cert_file": "App-pakket of keystore-bestand (.apk / .p12 / .pem)"
+            }
+          }
+        },
+        "error": {
+          "certificates_still_missing": "Certificaten ontbreken nog steeds. Zorg ervoor dat hisense.crt en hisense.key bestaan.",
+          "file_too_large": "Het geüploade bestand overschrijdt de limiet van 150 MB.",
+          "invalid_cert_archive": "Kan geen geldige VIDAA-certificaatkeystore uit het geüploade bestand extraheren.",
+          "no_p12_found": "Geen compatibele VIDAA PKCS#12-keystore gevonden in het geüploade archief.",
+          "p12_decrypt_failed": "Ontsleutelen van de certificaatkeystore mislukt. Het archiefwachtwoord kon niet worden geverifieerd.",
+          "invalid_pem_bundle": "Geüpload PEM/CRT-bestand moet zowel een certificaat als een niet-versleutelde privésleutel bevatten."
+        }
+      }
+    },
+    "auth_token_invalidated": {
+      "title": "VIDAA TV: opnieuw authenticeren vereist ({name})",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Opnieuw koppelen met VIDAA TV",
+            "description": "Home Assistant kan niet langer authenticeren met je VIDAA-tv ({ip_address}). De tv-broker heeft de opgeslagen toegangs- en vernieuwingstokens geweigerd (dit gebeurt meestal na een firmware-update of volledige stroomonderbreking).\n\nKlik op **Verzenden** om het koppelproces te starten. Zorg dat je tv **aan** staat (niet in stand-by) — er verschijnt een pincode op het scherm."
+          }
+        }
+      }
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "vidaa.turn_on": "Apparaat wordt gevraagd om in te schakelen",
+      "active_app_changed": "Actieve app gewijzigd",
+      "input_source_changed": "Ingangsbron gewijzigd",
+      "mqtt_connection_lost": "MQTT-verbinding verbroken",
+      "mqtt_connection_restored": "MQTT-verbinding hersteld"
+    },
+    "extra_fields": {
+      "to": "Doel-app of -bron (optioneel)"
+    }
+  },
+  "triggers": {
+    "turn_on": {
+      "description": "Wordt geactiveerd wanneer een of meer VIDAA Smart TV's worden gevraagd in te schakelen.",
+      "fields": {
+        "device_id": {
+          "description": "De tv's om naar te luisteren. Minimaal één apparaat of entiteit is vereist.",
+          "name": "Apparaten"
+        },
+        "entity_id": {
+          "description": "De tv-mediaspelers om naar te luisteren. Minimaal één apparaat of entiteit is vereist.",
+          "name": "Entiteiten"
+        }
+      },
+      "name": "Inschakelen"
+    }
+  }
+}

@@ -1,0 +1,554 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "VIDAA Smart TV Yapılandır",
+        "description": "VIDAA TV'nizin IP adresini girin.",
+        "data": {
+          "ip_address": "IP Adresi",
+          "auth_profile": "Kimlik Doğrulama / Sertifika Profili",
+          "brand": "TV Markası (VIDAA OS Ekosistemi)"
+        },
+        "sections": {
+          "advanced_options": {
+            "name": "Gelişmiş Bağlantı ve OEM Markası",
+            "description": "İsteğe bağlı: otomatik profil anlaşmasını ve OEM üretici marka algılamasını geçersiz kılın."
+          }
+        }
+      },
+      "discovery_confirm": {
+        "title": "VIDAA Smart TV Bulundu",
+        "description": "{ip_address} adresindeki {name} cihazını kurmak istiyor musunuz?"
+      },
+      "auth": {
+        "title": "TV PIN Kodunu Girin",
+        "description": "{name} ({ip_address}) ekranında 4 haneli bir PIN kodu görünmelidir. Lütfen aşağıya girin.",
+        "data": {
+          "pin_code": "PIN Kodu"
+        }
+      },
+      "reauth_confirm": {
+        "title": "VIDAA TV Yeniden Kimlik Doğrulama",
+        "description": "Home Assistant'ın VIDAA TV'niz ({ip_address}) ile yeniden eşleşmesi gerekiyor. Gönder'e basın: TV bekleme modundaysa Home Assistant uyandırmayı dener, ardından ekranda bir PIN görünür."
+      },
+      "reconfigure": {
+        "title": "VIDAA Smart TV Yeniden Yapılandır",
+        "description": "Bağlantı ayarlarını güncelleyin veya VIDAA TV'niz ile yeniden eşleşin.",
+        "data": {
+          "ip_address": "IP Adresi",
+          "auth_profile": "Kimlik Doğrulama / Sertifika Profili",
+          "brand": "TV Markası (VIDAA OS Ekosistemi)"
+        }
+      },
+      "upload": {
+        "title": "İstemci Sertifikası veya Uygulama Yükle",
+        "description": "VIDAA TV'ler güvenli iletişim için TLS istemci sertifikaları gerektirir. Resmi VIDAA / RemoteNOW Android uygulama paketini (.apk / .xapk) veya çıkarılmış bir keystore dosyasını (.p12 / .pfx / .pem / .crt) yükleyin. Home Assistant sertifikaları otomatik olarak çıkarıp koruyacaktır.",
+        "data": {
+          "cert_file": "Uygulama Paketi veya Keystore Dosyası",
+          "manual_paths": "Bunun yerine dosya yollarını manuel gir"
+        }
+      },
+      "certs": {
+        "title": "İstemci Sertifikaları",
+        "description": "VIDAA Smart TV ile iletişim için TLS/SSL istemci sertifikalarını yapılandırın. Sertifikalarınızı {cert_dir} dizinine ({cert_file} ve {key_file}) yerleştirin.",
+        "data": {
+          "use_ssl": "Şifreli SSL/TLS Bağlantısı Kullan",
+          "certfile": "Sertifika Dosya Yolu (.crt / .pem)",
+          "keyfile": "Özel Anahtar Dosya Yolu (.key / .pem)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "TV'ye bağlanılamadı.",
+      "invalid_ip": "Geçerli bir IP adresi girin (DNS ana bilgisayar adları desteklenmez).",
+      "tv_not_awake": "TV yanıt vermedi. Uzaktan kumanda ile açın, görüntü gelene kadar bekleyin ve tekrar Gönder'e basın.",
+      "invalid_auth": "Geçersiz PIN kodu. Lütfen tekrar deneyin.",
+      "certs_not_found": "Belirtilen yolda sertifika veya özel anahtar dosyası bulunamadı. Lütfen dosya konumunu ve izinleri kontrol edin.",
+      "unknown": "Bilinmeyen bir hata oluştu.",
+      "invalid_ssl_cert": "SSL sertifikası veya özel anahtar doğrulaması başarısız oldu. Dosyaların geçerli şifresiz PEM veya desteklenen PKCS#12 biçiminde ve birbirleriyle uyumlu olduğundan emin olun.",
+      "invalid_cert_archive": "Yüklenen dosyadan geçerli bir VIDAA sertifika keystore'u çıkarılamadı. Lütfen APK veya P12 dosyasını doğrulayın.",
+      "file_too_large": "Yüklenen dosya 150 MB boyut sınırını aşıyor.",
+      "no_p12_found": "Yüklenen arşiv içinde uyumlu bir VIDAA PKCS#12 keystore bulunamadı.",
+      "p12_decrypt_failed": "Sertifika keystore şifresi çözülemedi. Arşiv parolası doğrulanamadı.",
+      "invalid_pem_bundle": "Yüklenen PEM/CRT dosyası hem sertifika hem de şifresiz özel anahtar içermelidir."
+    },
+    "abort": {
+      "reauth_successful": "Yeniden kimlik doğrulama başarılı.",
+      "reconfigure_successful": "Yeniden yapılandırma başarılı.",
+      "already_configured": "Bu cihaz zaten yapılandırılmış.",
+      "not_vidaa_tv": "Bulunan cihaz uyumlu bir VIDAA Smart TV değil.",
+      "unique_id_mismatch": "Bu IP adresindeki TV, bu kayıt için yapılandırılan cihazla eşleşmiyor."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "VIDAA Smart TV Seçenekleri",
+        "description": "Yapılandırmak için bir seçenek kategorisi seçin:",
+        "menu_options": {
+          "power_network": "⚡ Güç ve Ağ",
+          "playback_sources": "📺 Oynatma ve Kaynaklar",
+          "features_remote": "🎛️ Varlıklar ve Uzaktan Kumanda",
+          "security": "🔒 Bağlantı ve Güvenlik",
+          "mqtt": "📡 MQTT Köprüsü"
+        }
+      },
+      "power_network": {
+        "title": "Güç ve Ağ Seçenekleri",
+        "description": "Wake-on-LAN açmayı ve ikincil ağ arayüzünü (Wi-Fi veya Ethernet) yapılandırın. Etkin Birincil MAC: {primary_mac}.",
+        "data": {
+          "enable_wol": "Wake-on-LAN (WoL) Etkinleştir",
+          "secondary_mac_address": "İkincil MAC Adresi (Wi-Fi veya Ethernet)"
+        },
+        "data_description": {
+          "enable_wol": "Ağ arayüzleri kapandığında TV'yi derin uyku veya bekleme modundan uyandırmak için magic packet yayınlar.",
+          "secondary_mac_address": "TV'nin ikinci fiziksel ağ arayüzü MAC adresini girin (ör. Wi-Fi ile bağlıysa Ethernet MAC veya tam tersi). WoL paketleri her iki MAC adresine aynı anda yayınlanır."
+        }
+      },
+      "playback_sources": {
+        "title": "Oynatma ve Kaynaklar",
+        "description": "Giriş kaynaklarını, uygulama listesini ve medya oynatma kontrollerini yapılandırın.",
+        "data": {
+          "include_apps_in_sources": "Kaynak listesine yayın uygulamalarını dahil et",
+          "sources": "Etkin Kaynaklar ve Uygulamalar",
+          "enable_media_controls": "Medya oynatma kontrollerini etkinleştir",
+          "enable_cec_names": "Bağlı HDMI-CEC cihaz adlarını göster",
+          "enable_app_icons": "Çevrimiçi uygulama simgelerini göster (img.vidaahub.com)",
+          "playback_debounce": "Oynatma durumu kararlılık penceresi / gecikme (saniye)",
+          "channel_presets": "Canlı TV kanal önayarları (Medya Tarayıcısı)"
+        },
+        "data_description": {
+          "include_apps_in_sources": "Yüklü yayın uygulamalarını (Netflix, YouTube, Prime Video vb.) Medya Oynatıcı kaynak açılır listesinde fiziksel HDMI girişleriyle birlikte gösterir.",
+          "sources": "Kaynak seçicide hangi girişlerin ve uygulamaların görüneceğini seçin. Algılanan tüm kaynakları göstermek için boş bırakın veya tümünü seçin.",
+          "enable_media_controls": "Desteklenen uygulamalar ve medya oynatma için Medya Oynatıcı kartında medya aktarım düğmelerini (Oynat, Duraklat, Durdur, Önceki, Sonraki) gösterir.",
+          "enable_cec_names": "'HDMI 2' gibi genel giriş etiketlerini HDMI-CEC üzerinden bildirilen etkin cihaz adlarıyla (ör. 'PlayStation 5', 'Apple TV') değiştirir.",
+          "enable_app_icons": "VIDAA CDN'den uygulama logolarını Medya Oynatıcı, Etkin Uygulama sensörü ve Medya Tarayıcısında gösterir. Erişilemezse otomatik olarak Material Design Simgelerine döner; %100 yerel kalmak için devre dışı bırakın.",
+          "playback_debounce": "Yayın uygulamaları açılırken veya arabelleğe alırken kısa geçici durum titreşimlerini filtreleme süresi (saniye).",
+          "channel_presets": "Son izlenen kanallarla birlikte Medya Tarayıcısında gösterilecek isteğe bağlı Canlı TV kanalları listesi (satır başına bir tane, ör. '7: Seven HD' veya '10.1 = Ten HD')."
+        }
+      },
+      "features_remote": {
+        "title": "Varlıklar ve Uzaktan Kumanda",
+        "description": "Varlık anahtarlarını, ses önayarlarını ve uzaktan kumanda tuş zamanlamalarını yapılandırın.",
+        "data": {
+          "enable_sound_controls": "Ses Modu Seçicisini Etkinleştir",
+          "enable_audio_only": "Yalnızca Ses (Ekran Kapalı) anahtarını etkinleştir",
+          "key_delay": "Uzaktan Kumanda Tuş Basma Gecikmesi (saniye)",
+          "key_repeat": "Uzaktan Kumanda Tuş Tekrar Sayısı"
+        },
+        "data_description": {
+          "enable_sound_controls": "Ekolayzer ses önayarı seçici varlığı oluşturur (Standart, Sinema, Müzik, Konuşma, Gece, Spor). Varsayılan olarak devre dışıdır; modele bağlıdır.",
+          "enable_audio_only": "Ses akışını aktif tutarken ekran panelini kapatan bir anahtar varlığı oluşturur (müzik, radyo ve podcast'ler için idealdir).",
+          "key_delay": "Uzaktan kumanda düğme dizileri veya otomatik komutlar gönderilirken ardışık tuş basımları arasındaki gecikme.",
+          "key_repeat": "Açık bir tekrar sayısı belirtilmediğinde komut başına tuşun kaç kez gönderileceği."
+        }
+      },
+      "security": {
+        "title": "Bağlantı ve Güvenlik",
+        "description": "TV OEM markasını, kimlik doğrulama profilini, şifrelemeyi ve isteğe bağlı istemci sertifikalarını seçin.",
+        "data": {
+          "auth_profile": "Kimlik Doğrulama ve Sertifika Profili",
+          "brand": "TV Üreticisi / Markası",
+          "use_ssl": "Şifreli SSL/TLS Bağlantısı Kullan",
+          "cert_file": "Yeni Sertifika veya Uygulama Yükle (.apk / .p12 / .pem)",
+          "certfile": "Sertifika Dosya Yolu (.crt / .pem / .p12)",
+          "keyfile": "Özel Anahtar Dosya Yolu (.key / .pem)"
+        },
+        "data_description": {
+          "auth_profile": "Şifreleme ve eşleştirme protokolünü seçin. 'Otomatik Algıla', TV modeline ve yazılım sürümüne göre otomatik anlaşma yapar.",
+          "brand": "OEM'e özel MQTT konularını ve istemci kimliklerini yüklemek için TV üretici markasını seçin. Eşleştirme başarısız olmadıkça 'Otomatik Algıla'yı kullanın.",
+          "use_ssl": "36669 numaralı bağlantı noktasında TLS/SSL şifrelemesini etkinleştirir. Tüm modern VIDAA TV'ler (VIDAA U4+) için gereklidir. Yalnızca 2022 öncesi eski yazılımlar (protokol 3160) için devre dışı bırakın.",
+          "cert_file": "Yeni sertifikaları çıkarıp Home Assistant depolama alanına yüklemek için güncel bir VIDAA APK, XAPK veya .p12 keystore yükleyin."
+        },
+        "sections": {
+          "manual_certificates": {
+            "name": "Manuel Sertifika Yolları (Gelişmiş)",
+            "description": "İstemci sertifikası ve özel anahtar dosyaları için özel dosya sistemi yollarını girin."
+          }
+        }
+      },
+      "mqtt": {
+        "title": "Home Assistant MQTT Köprüsü",
+        "description": "İsteğe bağlı olarak normalleştirilmiş TV durumunu Home Assistant'ın MQTT aracısına yayınlayın ve MQTT kontrol komutlarını kabul edin. {mqtt_status}",
+        "data": {
+          "enable_mqtt": "MQTT Köprüsünü Etkinleştir",
+          "mqtt_topic_prefix": "Temel Konu Ön Eki",
+          "mqtt_allow_commands": "MQTT Üzerinden Uzaktan Kontrole İzin Ver",
+          "mqtt_individual_topics": "Bireysel Durum Konularını Yayınla",
+          "mqtt_discovery": "Home Assistant MQTT Keşfini Yayınla"
+        },
+        "data_description": {
+          "enable_mqtt": "TV kullanılabilirliğini, normalleştirilmiş JSON durumunu ve cihaz yeteneklerini Home Assistant MQTT aracınıza yayınlar.",
+          "mqtt_topic_prefix": "Bu TV için temel konu yolu (ör. vidaa/living_room_tv). MQTT joker karakterleri (+ veya #) içermemelidir.",
+          "mqtt_allow_commands": "Harici araçların (Node-RED veya betikler gibi) TV'yi kontrol edebilmesi için prefix/set ve prefix/set/action konularına abone olur.",
+          "mqtt_individual_topics": "JSON durum konusuna ek olarak power, volume, muted, source, app, channel ve sound_mode için ayrı kalıcı konular da yayınlar.",
+          "mqtt_discovery": "İkincil Home Assistant örneklerinin veya uyumlu merkezlerin TV'yi otomatik keşfedebilmesi için homeassistant/component/node_id/config altında kalıcı MQTT Keşif yapılandırmaları yayınlar."
+        }
+      }
+    },
+    "error": {
+      "invalid_mqtt_topic": "Geçersiz MQTT konu ön eki. Boşluk, '//' veya joker karakter (+ veya #) içermeyen boş olmayan bir konu yolu kullanın.",
+      "duplicate_mqtt_topic": "Bu MQTT konu ön eki zaten başka bir VIDAA TV kaydı tarafından kullanılıyor. Her TV için benzersiz bir ön ek seçin.",
+      "certs_not_found": "Belirtilen yolda sertifika veya özel anahtar dosyası bulunamadı. Lütfen dosya konumunu ve izinleri kontrol edin.",
+      "invalid_ssl_cert": "SSL sertifikası veya özel anahtar doğrulaması başarısız oldu. Dosyaların geçerli şifresiz PEM veya desteklenen PKCS#12 biçiminde ve birbirleriyle uyumlu olduğundan emin olun.",
+      "invalid_mac": "Geçersiz MAC adresi. 12 haneli onaltılık bir adres olmalıdır (ör. AA:BB:CC:DD:EE:FF).",
+      "invalid_cert_archive": "Yüklenen dosyadan geçerli bir VIDAA sertifika keystore'u çıkarılamadı. Lütfen APK veya P12 dosyasını doğrulayın.",
+      "file_too_large": "Yüklenen dosya 150 MB boyut sınırını aşıyor.",
+      "no_p12_found": "Yüklenen arşiv içinde uyumlu bir VIDAA PKCS#12 keystore bulunamadı.",
+      "p12_decrypt_failed": "Sertifika keystore şifresi çözülemedi. Arşiv parolası doğrulanamadı.",
+      "invalid_pem_bundle": "Yüklenen PEM/CRT dosyası hem sertifika hem de şifresiz özel anahtar içermelidir."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "session_status": {
+        "name": "Oturum durumu",
+        "state": {
+          "active": "Etkin",
+          "standby": "Bekleme",
+          "reauth_required": "Yeniden kimlik doğrulama gerekli"
+        }
+      },
+      "active_app": {
+        "name": "Etkin uygulama"
+      },
+      "active_source": {
+        "name": "Etkin kaynak"
+      },
+      "reported_name": {
+        "name": "Bildirilen ad"
+      },
+      "clock_drift": {
+        "name": "Saat sapması"
+      }
+    },
+    "binary_sensor": {
+      "mqtt_connected": {
+        "name": "MQTT bağlantısı"
+      },
+      "in_use": {
+        "name": "Kullanımda"
+      },
+      "auth_problem": {
+        "name": "Kimlik doğrulama sorunu"
+      },
+      "keyboard_active": {
+        "name": "Klavye etkin"
+      }
+    },
+    "button": {
+      "force_reconnect": {
+        "name": "Yeniden bağlanmaya zorla"
+      },
+      "sync_clock": {
+        "name": "Saati eşitle"
+      },
+      "probe_capabilities": {
+        "name": "Yetenekleri yokla"
+      },
+      "trigger_reauth": {
+        "name": "Yeniden kimlik doğrulamayı başlat"
+      }
+    },
+    "select": {
+      "sound_mode": {
+        "name": "Ses modu"
+      }
+    },
+    "number": {
+      "bass": {
+        "name": "Bas"
+      },
+      "treble": {
+        "name": "Tiz"
+      }
+    },
+    "switch": {
+      "audio_only": {
+        "name": "Yalnızca ses"
+      },
+      "debug_logging": {
+        "name": "Hata ayıklama günlüğü"
+      }
+    }
+  },
+  "services": {
+    "send_key": {
+      "name": "Tuş Gönder",
+      "description": "TV'ye bir tuş basımı veya tuş basımı dizisi gönderin.",
+      "fields": {
+        "key": {
+          "name": "Tuş",
+          "description": "Gönderilecek tuş kodu (ör. KEY_POWER, KEY_HOME, KEY_VOLUMEUP)."
+        },
+        "repeat": {
+          "name": "Tekrar",
+          "description": "Tuş basımının kaç kez tekrarlanacağı."
+        },
+        "delay": {
+          "name": "Gecikme",
+          "description": "Tekrarlanan tuş basımları arasındaki saniye cinsinden gecikme."
+        }
+      }
+    },
+    "send_key_sequence": {
+      "name": "Tuş Dizisi Gönder",
+      "description": "Tuşlar arasında yapılandırılabilir gecikme ile bir uzaktan kumanda tuş komutu dizisi gönderin.",
+      "fields": {
+        "sequence": {
+          "name": "Tuş Dizisi",
+          "description": "Sırayla gönderilecek tuş kodları listesi veya virgülle ayrılmış tuşlar (ör. [\"home\", \"down\", \"ok\"])."
+        },
+        "delay": {
+          "name": "Gecikme",
+          "description": "Ardışık her tuş basımı arasındaki saniye cinsinden gecikme."
+        }
+      }
+    },
+    "change_channel": {
+      "name": "Kanal Değiştir",
+      "description": "Ardışık sayı tuşları göndererek doğrudan sayısal bir TV kanalına geçin.",
+      "fields": {
+        "channel": {
+          "name": "Kanal Numarası",
+          "description": "Geçilecek kanal numarası (ör. 701, 10, 7)."
+        },
+        "confirm": {
+          "name": "Onayla",
+          "description": "TV zaman aşımını beklemeden geçiş için rakamlardan hemen sonra OK/Enter gönderin."
+        },
+        "delay": {
+          "name": "Gecikme",
+          "description": "Rakamlar arasındaki saniye cinsinden gecikme."
+        }
+      }
+    },
+    "launch_app": {
+      "name": "Uygulama Başlat",
+      "description": "Bir Smart TV uygulamasını adla veya doğrudan URL ile başlatın.",
+      "fields": {
+        "app": {
+          "name": "Uygulama Adı veya URL",
+          "description": "Uygulama adı veya derin bağlantı URL'si. Uygulama kimliği verildiğinde isteğe bağlıdır."
+        },
+        "app_id": {
+          "name": "Uygulama Kimliği",
+          "description": "Uygulama listesindeki kimlik yerine kullanılacak isteğe bağlı TV uygulama kimliği."
+        },
+        "app_name": {
+          "name": "Uygulama Adı Geçersiz Kılma",
+          "description": "Başlatma isteğine dahil edilecek isteğe bağlı uygulama adı."
+        },
+        "url": {
+          "name": "Başlatma URL'si",
+          "description": "Uygulamaya iletilecek isteğe bağlı URL veya derin bağlantı."
+        }
+      }
+    },
+    "set_sound_setting": {
+      "name": "Ses Ayarını Yap",
+      "description": "Belirli bir TV ses menüsü ayarını veya ekolayzer önayarını değiştirin.",
+      "fields": {
+        "menu_id": {
+          "name": "Menü Kimliği",
+          "description": "Sayısal menü kimliği (ör. Ses Modu için 1)."
+        },
+        "menu_value": {
+          "name": "Menü Değeri",
+          "description": "Ses modu adı veya değeri."
+        }
+      }
+    },
+    "send_text_input": {
+      "name": "Metin Girişi Gönder",
+      "description": "Etkin bir ekran giriş alanına veya tarayıcı arama çubuğuna sanal klavye metni gönderin.",
+      "fields": {
+        "text": {
+          "name": "Metin",
+          "description": "Girilecek metin dizesi."
+        },
+        "action": {
+          "name": "Eylem",
+          "description": "Giriş eylemi türü (insert, replace, clear)."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "ambiguous_target": {
+      "message": "Birden fazla VIDAA Smart TV yapılandırılmış. Lütfen bir hedef TV belirtin veya tüm TV'ler için 'all' kullanın."
+    },
+    "no_target_device": {
+      "message": "Belirtilen hizmet çağrısı hedefi için eşleşen VIDAA Smart TV bulunamadı."
+    },
+    "auth_required": {
+      "message": "Kimlik doğrulama gerekli: Ayarlar > Entegrasyonlar bölümünden TV'yi yeniden eşleştirin."
+    },
+    "token_refresh_in_progress": {
+      "message": "TV oturum belirtecini reddetti; kimlik bilgileri arka planda yenileniyor (TV'nin gücü kesildiyse yeniden kimlik doğrulama gerekebilir)."
+    },
+    "turn_on_failed": {
+      "message": "TV açılamadı: cihaz uyanmadı."
+    },
+    "not_connected": {
+      "message": "TV çevrimdışı: Cihaza ulaşılamıyor."
+    },
+    "send_key_failed": {
+      "message": "{key} tuşu gönderilemedi: {error}"
+    },
+    "empty_key_sequence": {
+      "message": "Dizi en az bir tuş içermelidir."
+    },
+    "send_key_sequence_failed": {
+      "message": "{key} dizi tuşu gönderilemedi: {error}"
+    },
+    "invalid_channel_digits": {
+      "message": "{channel} kanalı geçerli rakam içermiyor."
+    },
+    "change_channel_digit_failed": {
+      "message": "{digit} kanal rakamı gönderilemedi: {error}"
+    },
+    "change_channel_confirm_failed": {
+      "message": "Kanal onay tuşu gönderilemedi: {error}"
+    },
+    "launch_app_failed": {
+      "message": "{app_name} uygulaması başlatılamadı: {error}"
+    },
+    "set_sound_setting_failed": {
+      "message": "Ses ayarı yapılamadı (menu_id={menu_id}): {error}"
+    },
+    "send_text_input_failed": {
+      "message": "Metin girişi gönderilemedi: {error}"
+    },
+    "device_config_entry_not_loaded": {
+      "message": "{device_id} cihazı için VIDAA entegrasyonu yüklenmedi."
+    },
+    "device_not_valid": {
+      "message": "{device_id} cihazı geçerli bir VIDAA cihazı değil."
+    },
+    "invalid_entity_id": {
+      "message": "{entity_id} varlığı geçerli bir VIDAA varlığı değil."
+    },
+    "unhandled_trigger_type": {
+      "message": "{trigger_type} tetikleyici türü işlenmiyor."
+    },
+    "device_off": {
+      "message": "Eylem gerçekleştirilemiyor: TV şu anda kapalı."
+    },
+    "cannot_connect": {
+      "message": "{ip} adresindeki VIDAA TV'ye bağlanılamıyor: {error}"
+    },
+    "missing_credentials": {
+      "message": "Kimlik doğrulama bilgileri veya belirteçler eksik. Lütfen TV'nizi yeniden doğrulayın."
+    }
+  },
+  "selector": {
+    "auth_profile": {
+      "options": {
+        "auto": "Otomatik Algıla (Önerilen)",
+        "modern": "VIDAA 2.0 / 2024+ (güncel — vidaa_2024)",
+        "middle": "VIDAA 1.5 / Orta (3000–3285)",
+        "remotenow": "RemoteNOW / 2018–2023 (standart)",
+        "legacy": "Eski Statik (2022 Öncesi / Statik Kimlik Bilgileri)"
+      }
+    },
+    "brand": {
+      "options": {
+        "auto": "Otomatik Algıla (Önerilen)",
+        "his": "Hisense",
+        "tos": "Toshiba",
+        "loe": "Loewe",
+        "tpv": "TPV / Philips / AOC",
+        "shp": "Sharp",
+        "jvc": "JVC",
+        "sch": "Schneider",
+        "aka": "Akai",
+        "bek": "Beko",
+        "tel": "Telefunken",
+        "bus": "Bush",
+        "vic": "Vizio",
+        "phi": "Philco",
+        "nob": "Noblex",
+        "san": "Sansei",
+        "rca": "RCA",
+        "sin": "Sinotec",
+        "ves": "Vestel",
+        "bra": "Brandt",
+        "met": "Metz",
+        "lei": "Leica",
+        "tpo": "TOPTRO"
+      }
+    }
+  },
+  "issues": {
+    "legacy_folder_detected": {
+      "title": "Eski entegrasyon klasörü algılandı",
+      "description": "Entegrasyon başarıyla VIDAA Smart TV (`{new_domain}`) sürümüne yükseltildi. Eski `custom_components/{legacy_domain}` klasörü depolama alanınızda hâlâ mevcut. Bileşen çakışmalarını önlemek için lütfen `custom_components/{legacy_domain}` klasörünü kaldırın ve Home Assistant'ı yeniden başlatın."
+    },
+    "hostname_not_supported": {
+      "title": "IP adresi yerine ana bilgisayar adı yapılandırılmış ({name})",
+      "description": "VIDAA Smart TV kaydı `{name}`, bir IP adresi olmayan `{ip_address}` ile yapılandırılmış. DNS ana bilgisayar adları desteklenmez ve ARP MAC algılama, Wake-on-LAN ve otomatik keşif eşleştirmesini bozabilir. TV'nin IP adresine geçmek için bu entegrasyon kaydında **Yeniden Yapılandır** seçeneğini kullanın."
+    },
+    "certificate_missing": {
+      "title": "VIDAA İstemci Sertifikaları Eksik ({name})",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "İstemci Sertifikalarını Doğrula",
+            "description": "{name} ({ip_address}) için istemci sertifikalarını yükleyin veya doğrulayın. Sertifikalar yüklendikten sonra doğrulamak için bu formu gönderin.",
+            "data": {
+              "cert_file": "Uygulama Paketi veya Keystore Dosyası (.apk / .p12 / .pem)"
+            }
+          }
+        },
+        "error": {
+          "certificates_still_missing": "Sertifikalar hâlâ eksik. Lütfen hisense.crt ve hisense.key dosyalarının mevcut olduğundan emin olun.",
+          "file_too_large": "Yüklenen dosya 150 MB boyut sınırını aşıyor.",
+          "invalid_cert_archive": "Yüklenen dosyadan geçerli bir VIDAA sertifika keystore'u çıkarılamadı.",
+          "no_p12_found": "Yüklenen arşiv içinde uyumlu bir VIDAA PKCS#12 keystore bulunamadı.",
+          "p12_decrypt_failed": "Sertifika keystore şifresi çözülemedi. Arşiv parolası doğrulanamadı.",
+          "invalid_pem_bundle": "Yüklenen PEM/CRT dosyası hem sertifika hem de şifresiz özel anahtar içermelidir."
+        }
+      }
+    },
+    "auth_token_invalidated": {
+      "title": "VIDAA TV: Yeniden Kimlik Doğrulama Gerekli ({name})",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "VIDAA TV ile Yeniden Eşleş",
+            "description": "Home Assistant artık VIDAA TV'niz ({ip_address}) ile kimlik doğrulaması yapamıyor. TV aracısı kayıtlı erişim ve yenileme belirteçlerini reddetti (bu genellikle yazılım güncellemesi veya elektrik kesintisi sonrasında olur).\n\nEşleştirme akışını başlatmak için **Gönder**'e tıklayın. TV'nizin **açık** (bekleme modunda değil) olduğundan emin olun — ekranda bir PIN kodu görünecektir."
+          }
+        }
+      }
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "vidaa.turn_on": "Cihazın açılması istendi",
+      "active_app_changed": "Etkin uygulama değişti",
+      "input_source_changed": "Giriş kaynağı değişti",
+      "mqtt_connection_lost": "MQTT bağlantısı kesildi",
+      "mqtt_connection_restored": "MQTT bağlantısı yeniden kuruldu"
+    },
+    "extra_fields": {
+      "to": "Hedef uygulama veya kaynak (isteğe bağlı)"
+    }
+  },
+  "triggers": {
+    "turn_on": {
+      "description": "Bir veya daha fazla VIDAA Smart TV'nin açılması istendiğinde tetiklenir.",
+      "fields": {
+        "device_id": {
+          "description": "Dinlenecek TV'ler. En az bir cihaz veya varlık gereklidir.",
+          "name": "Cihazlar"
+        },
+        "entity_id": {
+          "description": "Dinlenecek TV medya oynatıcıları. En az bir cihaz veya varlık gereklidir.",
+          "name": "Varlıklar"
+        }
+      },
+      "name": "Aç"
+    }
+  }
+}

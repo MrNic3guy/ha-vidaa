@@ -156,7 +156,7 @@ async def test_repairs_and_pin_prompt_include_tv_placeholders_and_valid_translat
 
     base = Path(__file__).resolve().parent.parent / "custom_components" / "vidaa"
     files = [str(base / "strings.json"), *sorted(glob.glob(str(base / "translations" / "*.json")))]
-    assert len(files) == 14
+    assert len(files) == 19
     for path in files:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
         assert "{name}" in data["config"]["step"]["auth"]["description"]

@@ -36,7 +36,7 @@ def test_translations_exceptions_and_icons_compliance() -> None:
     assert strings == en
 
     translation_files = sorted((INTEGRATION_DIR / "translations").glob("*.json"))
-    assert len(translation_files) == 13
+    assert len(translation_files) == 18
     for path in translation_files:
         data = json.loads(path.read_text(encoding="utf-8"))
         assert "invalid_ip" in data["config"]["error"], f"{path.name} missing invalid_ip"
@@ -247,13 +247,14 @@ def test_translations_completeness_and_placeholder_parity() -> None:
     en_leaves = _flatten_json_leaves(en_data)
 
     allowed_cognates = {
+        ("cs.json", "services.send_text_input.fields.text.name"),
         ("de.json", "entity.sensor.session_status.state.standby"),
         ("de.json", "services.send_text_input.fields.text.name"),
         ("fr.json", "services.send_text_input.fields.action.name"),
     }
 
     translation_files = sorted((INTEGRATION_DIR / "translations").glob("*.json"))
-    assert len(translation_files) == 13
+    assert len(translation_files) == 18
     for path in translation_files:
         if path.name == "en.json":
             continue
