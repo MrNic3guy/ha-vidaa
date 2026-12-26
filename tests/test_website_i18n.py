@@ -6,8 +6,11 @@ import ast
 import importlib.util
 import json
 import re
+import tempfile
 from pathlib import Path
 from typing import Any
+
+import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 WEBSITE_DIR = REPO_ROOT / "website"
@@ -63,8 +66,8 @@ def test_website_locale_json_parity() -> None:
         _assert_json_shape_matches(en_data, data, "root", locale_path.name)
 
 
-def test_website_build_config_pages_and_dist_parity() -> None:
-    """LOCALES_CONFIG, I18N_DOCS, src/pages/, and dist/ must stay synchronized."""
+def test_website_build_config_pages_and_dist_parity(monkeypatch: pytest.MonkeyPatch) -> None:
+    """LOCALES_CONFIG, I18N_DOCS, src/pages/, and compiled output must stay synchronized."""
     mod = _load_build_module()
     locales_cfg: list[dict[str, str]] = mod.LOCALES_CONFIG
     i18n_docs: dict[str, Any] = mod.I18N_DOCS
@@ -77,18 +80,24 @@ def test_website_build_config_pages_and_dist_parity() -> None:
     assert configured_codes <= set(i18n_docs)
 
     en_ui_keys = set(i18n_docs["en"]["ui"])
-    for item in locales_cfg:
-        code = item["code"]
-        subpath = item["subpath"]
-        assert set(i18n_docs[code]["ui"]) == en_ui_keys, f"{code} I18N_DOCS ui keys mismatch"
-        assert set(i18n_docs[code]["pages"]) == set(pages_order), f"{code} I18N_DOCS pages mismatch"
+    with tempfile.TemporaryDirectory(dir=WEBSITE_DIR) as tmp_dir:
+        out_base = Path(tmp_dir)
+        monkeypatch.setattr(mod, "OUT_BASE", out_base)
+        mod.build_all()
 
-        dist_root = DIST_DIR / subpath if subpath else DIST_DIR
-        assert (dist_root / "index.html").is_file(), f"Missing built landing page for {code}"
-        for slug in pages_order:
-            src_html = PAGES_DIR / code / pages_meta[slug]["file"]
-            assert src_html.is_file(), f"Missing source subpage {src_html}"
-            assert (dist_root / slug / "index.html").is_file(), f"Missing built subpage {code}/{slug}"
+        assert (out_base / "CNAME").is_file()
+        for item in locales_cfg:
+            code = item["code"]
+            subpath = item["subpath"]
+            assert set(i18n_docs[code]["ui"]) == en_ui_keys, f"{code} I18N_DOCS ui keys mismatch"
+            assert set(i18n_docs[code]["pages"]) == set(pages_order), f"{code} I18N_DOCS pages mismatch"
+
+            dist_root = out_base / subpath if subpath else out_base
+            assert (dist_root / "index.html").is_file(), f"Missing built landing page for {code}"
+            for slug in pages_order:
+                src_html = PAGES_DIR / code / pages_meta[slug]["file"]
+                assert src_html.is_file(), f"Missing source subpage {src_html}"
+                assert (dist_root / slug / "index.html").is_file(), f"Missing built subpage {code}/{slug}"
 
 
 def test_docs_i18n_readmes_have_valid_relative_links() -> None:
