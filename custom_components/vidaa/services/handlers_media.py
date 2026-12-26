@@ -34,14 +34,27 @@ def _with_failures(payload: dict[str, Any], failures: list[dict[str, str]]) -> d
 
 
 async def handle_change_channel(hass: HomeAssistant, call: ServiceCall) -> dict[str, Any]:
-    """Handle change_channel service call by dispatching numeric digits."""
+    """Handle change_channel service call by tuning by channel_param or numeric digits."""
     raw_channel = str(call.data.get(ATTR_CHANNEL, "")).strip()
     confirm = bool(call.data.get(ATTR_CONFIRM, True))
     delay = float(call.data.get(ATTR_DELAY, 0.25))
     target_clients = _resolve_service_targets(hass, call)
 
     digits = [ch for ch in raw_channel if ch.isdigit()]
-    if not digits:
+    tokens = [ch for ch in raw_channel if ch.isdigit() or ch in (".", "-")]
+
+    def _find_channel_match(client: Any) -> tuple[str | None, str]:
+        for ch in getattr(client, "channels", []) or []:
+            if not isinstance(ch, dict):
+                continue
+            ch_num = str(ch.get("channel_num") or ch.get("num") or ch.get("number") or "").strip()
+            ch_name = str(ch.get("channel_name") or ch.get("name") or "").strip().lower()
+            param = str(ch.get("channel_param") or "").strip()
+            if ch_num == raw_channel or (ch_name and ch_name == raw_channel.lower()):
+                return (param or None), ch_num
+        return None, ""
+
+    if not digits and not any(_find_channel_match(c)[0] or _find_channel_match(c)[1] for c in target_clients):
         raise ServiceValidationError(
             f"Channel {raw_channel} contains no valid digits.",
             translation_domain=DOMAIN,
@@ -51,30 +64,31 @@ async def handle_change_channel(hass: HomeAssistant, call: ServiceCall) -> dict[
 
     async def _run(client: Any) -> str:
         check_client_command_readiness(client, require_on=True)
-        for ch in getattr(client, "channels", []) or []:
-            if not isinstance(ch, dict):
-                continue
-            ch_num = str(ch.get("channel_num") or ch.get("num") or ch.get("number") or "").strip()
-            ch_name = str(ch.get("channel_name") or ch.get("name") or "").strip().lower()
-            param = str(ch.get("channel_param") or "").strip()
-            if param and (ch_num == raw_channel or (ch_name and ch_name == raw_channel.lower())):
-                if hasattr(client, "async_change_channel_param") and await client.async_change_channel_param(param):
-                    return getattr(client, "ip", "unknown")
-                break
-        for i, digit in enumerate(digits):
+        matched_param, matched_num = _find_channel_match(client)
+        if (
+            matched_param
+            and hasattr(client, "async_change_channel_param")
+            and await client.async_change_channel_param(matched_param)
+        ):
+            return getattr(client, "ip", "unknown")
+
+        effective_tokens = (
+            [ch for ch in matched_num if ch.isdigit() or ch in (".", "-")] if matched_num and not digits else tokens
+        )
+        for i, token in enumerate(effective_tokens):
             if i > 0 and delay > 0:
                 await asyncio.sleep(delay)
-            key = f"KEY_{digit}"
+            key = "KEY_CHANNELDOT" if token in (".", "-") else f"KEY_{token}"
             try:
                 res = await client.async_send_command(key)
                 if res is False:
                     raise ConnectionError(f"Command execution failed for {key}")
             except Exception as err:
                 raise HomeAssistantError(
-                    f"Failed to send channel digit {digit}: {err}",
+                    f"Failed to send channel digit {token}: {err}",
                     translation_domain=DOMAIN,
                     translation_key="change_channel_digit_failed",
-                    translation_placeholders={"digit": str(digit), "error": str(err)},
+                    translation_placeholders={"digit": str(token), "error": str(err)},
                 ) from err
 
         if confirm:

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import ssl
 import time
 from collections.abc import Mapping
 from functools import partial
@@ -218,6 +219,16 @@ class ReauthFlowMixin(ReconfigureFlowMixin):
             )
             self.client._loop = self.hass.loop
             try:
+                if self.auth_profile == "auto":
+                    probe = await self.client.async_probe_auth_methods(1.5)
+                    if (
+                        probe.get("legacy_static", {}).get("supported")
+                        and not probe.get("modern_dynamic", {}).get("supported")
+                        and not probe.get("middle_dynamic", {}).get("supported")
+                        and not probe.get("standard_dynamic", {}).get("supported")
+                    ):
+                        self.auth_profile = "legacy"
+                        self.client.auth_profile = "legacy"
                 await self.client.async_start_auth()
                 if self.client.brand and self.client.brand != self.brand:
                     self.brand = self.client.brand
@@ -229,6 +240,16 @@ class ReauthFlowMixin(ReconfigureFlowMixin):
             except AbortFlow:
                 # HA flow control must never be reported as cannot_connect.
                 raise
+            except ssl.SSLError as e:
+                _LOGGER.warning("[%s] SSL handshake failed during reauth: %s", self.ip_address, e)
+                if self.client is not None:
+                    with contextlib.suppress(Exception):
+                        await self.client.async_disconnect()
+                    self.client = None
+                self.certfile = None
+                self.keyfile = None
+                self._upload_error = "invalid_ssl_cert"
+                return await self.async_step_upload()
             except Exception as e:
                 _LOGGER.warning("[%s] Failed to connect to TV for reauth: %s", self.ip_address, e)
                 if self.client is not None:

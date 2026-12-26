@@ -65,7 +65,7 @@ def _response_content_type(resp: Any) -> str:
 def _is_valid_image_response(resp: Any) -> bool:
     """Return True if response indicates a reachable image resource (rejects DNS sinkhole HTML)."""
     status = getattr(resp, "status", 0)
-    if not (200 <= status < 400):
+    if not (200 <= status < 300):
         return False
     content_type = _response_content_type(resp)
     return not content_type or content_type.startswith("image/")
@@ -265,7 +265,11 @@ def register_artwork_reachability_probe(
         all_urls = extract_all_artwork_urls(apps)
         if not all_urls:
             return
-        if tracker.is_fresh() or (tracker._probe_task is not None and not tracker._probe_task.done()):
+        needs_cache = any(tracker.get_cached_url(u) is None for u in all_urls)
+        is_fresh = tracker.is_fresh()
+        if (is_fresh and not (tracker.reachable and needs_cache)) or (
+            tracker._probe_task is not None and not tracker._probe_task.done()
+        ):
             return
         if async_get_clientsession is None or not hasattr(hass, "async_create_background_task"):
             return
@@ -275,15 +279,11 @@ def register_artwork_reachability_probe(
                 session = async_get_clientsession(hass)
             except Exception:
                 return
-            await tracker.async_probe_url(session, all_urls[0])
+            if not is_fresh:
+                await tracker.async_probe_url(session, all_urls[0])
             if cache_dir := resolve_artwork_cache_dir(hass):
                 await async_cache_artwork_urls(
-                    hass,
-                    session,
-                    cache_dir,
-                    all_urls,
-                    tracker,
-                    timeout_seconds=tracker._timeout,
+                    hass, session, cache_dir, all_urls, tracker, timeout_seconds=tracker._timeout
                 )
 
         tracker._probe_task = hass.async_create_background_task(

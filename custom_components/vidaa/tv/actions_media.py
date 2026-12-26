@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 
 from ..protocol._types import _ClientAttrBase
@@ -26,7 +27,7 @@ async def async_stop_dlna(client: _ClientAttrBase) -> bool:
 async def async_request_app_icon(client: _ClientAttrBase, app_id: str) -> bool:
     """Requests an app icon via ``actions/applisticon`` over local MQTT."""
     if client.connected and client.mqtt_client and app_id:
-        return await client.async_publish(f"{client.topics.ui}actions/applisticon", f'{{"appId":"{app_id}"}}')
+        return await client.async_publish(f"{client.topics.ui}actions/applisticon", json.dumps({"appId": app_id}))
     return False
 
 

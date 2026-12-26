@@ -127,6 +127,7 @@ class TokenLifecycleManager(AuthRetryMixin):
 
         backoff = min(600 * (2**self.awake_refresh_failures), 6 * 3600)
         now = time.monotonic()
+        refresh_gen = 0
         async with self.refresh_lock:
             if (
                 self.refreshing_token
@@ -136,6 +137,7 @@ class TokenLifecycleManager(AuthRetryMixin):
                 return
             self.refreshing_token = True
             self._refresh_generation += 1
+            refresh_gen = self._refresh_generation
             self.last_refresh_attempt = now
             self.last_awake_refresh_attempt = now
 
@@ -147,7 +149,8 @@ class TokenLifecycleManager(AuthRetryMixin):
             _LOGGER.warning("[%s] Token refresh while awake failed: %s", client.ip, e)
         finally:
             async with self.refresh_lock:
-                self.refreshing_token = False
+                if self._refresh_generation == refresh_gen:
+                    self.refreshing_token = False
             if self.auth_refresh_task is _get_current_task():
                 self.auth_refresh_task = None
 
@@ -190,11 +193,13 @@ class TokenLifecycleManager(AuthRetryMixin):
                     )
                     return
                 current_time = time.monotonic()
+                refresh_gen = 0
                 async with self.refresh_lock:
                     should_refresh = not self.refreshing_token and (current_time - self.last_refresh_attempt > 60)
                     if should_refresh:
                         self.refreshing_token = True
                         self._refresh_generation += 1
+                        refresh_gen = self._refresh_generation
                         self.last_refresh_attempt = current_time
                 if should_refresh:
                     _LOGGER.info(
@@ -206,7 +211,7 @@ class TokenLifecycleManager(AuthRetryMixin):
             _LOGGER.debug("[%s] Proactive token refresh check error: %s", client.ip, e)
         finally:
             async with self.refresh_lock:
-                if should_refresh:
+                if should_refresh and self._refresh_generation == refresh_gen:
                     self.refreshing_token = False
 
     def proactive_token_refresh(self) -> None:
@@ -248,16 +253,12 @@ class TokenLifecycleManager(AuthRetryMixin):
                         refresh_gen = self._refresh_generation
                         self.last_refresh_attempt = current_time
                 if should_refresh:
-                    if self.broker_rejection_failures == 0 and self.rejected_refresh_failures == 0:
-                        _LOGGER.info(
-                            "[%s] Authentication failed on connect. Refreshing token in background...",
-                            client.ip,
-                        )
-                    else:
-                        _LOGGER.debug(
-                            "[%s] Authentication failed on connect. Refreshing token in background...",
-                            client.ip,
-                        )
+                    log_fn = (
+                        _LOGGER.info
+                        if self.broker_rejection_failures == 0 and self.rejected_refresh_failures == 0
+                        else _LOGGER.debug
+                    )
+                    log_fn("[%s] Authentication failed on connect. Refreshing token in background...", client.ip)
                     self._auth_refresh_entered = False
                     coro = self.async_refresh_token_and_update_creds()
                     task = self._spawn_task(coro)

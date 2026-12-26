@@ -92,6 +92,7 @@ class ClientDiagnosticsAuthMixin(_ClientAttrBase):
                 timeout=timeout,
                 brand=self.brand,
                 timestamp=int(time.time()) + self.clock_offset,
+                use_ssl=self.use_ssl,
             ),
         )
 
@@ -114,6 +115,7 @@ class ClientDiagnosticsAuthMixin(_ClientAttrBase):
             timeout=timeout,
             upnp=self.upnp,
             brand=self.brand,
+            use_ssl=self.use_ssl,
         )
 
     def ping(self, timeout: float = 3.0) -> dict[str, Any]:

@@ -78,20 +78,21 @@ async def async_ping_tv(
         ),
     )
 
-    # 2. Test TLS Handshake
-    try:
-        ssl_info = await async_test_tv_ssl_connection(
-            ip, certfile=valid_cert, keyfile=valid_key, ca_cert=ca_cert, verify_ssl=verify_ssl, timeout=timeout
-        )
-        results["tls_handshake"] = ssl_info.get("connected", False)
-        results["tls_version"] = ssl_info.get("tls_version")
-        results["cipher"] = ssl_info.get("cipher")
-        results["client_cert_presented"] = ssl_info.get("client_cert_presented", False)
-        results["certfile"] = ssl_info.get("certfile")
-        results["keyfile"] = ssl_info.get("keyfile")
-    except Exception as e:
-        results["error"] = f"TLS handshake failed: {e}"
-        return results
+    # 2. Test TLS Handshake (when SSL is enabled)
+    if use_ssl:
+        try:
+            ssl_info = await async_test_tv_ssl_connection(
+                ip, certfile=valid_cert, keyfile=valid_key, ca_cert=ca_cert, verify_ssl=verify_ssl, timeout=timeout
+            )
+            results["tls_handshake"] = ssl_info.get("connected", False)
+            results["tls_version"] = ssl_info.get("tls_version")
+            results["cipher"] = ssl_info.get("cipher")
+            results["client_cert_presented"] = ssl_info.get("client_cert_presented", False)
+            results["certfile"] = ssl_info.get("certfile")
+            results["keyfile"] = ssl_info.get("keyfile")
+        except Exception as e:
+            results["error"] = f"TLS handshake failed: {e}"
+            return results
 
     # 3. Test MQTT Broker Response (if credentials available)
     if client_id and username and password:
@@ -144,6 +145,7 @@ async def async_ping_tv(
             mac=mac,
             timeout=1.5,
             brand=brand,
+            use_ssl=use_ssl,
         )
 
     # 5. Device fingerprint

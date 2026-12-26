@@ -6,7 +6,7 @@ import contextlib
 import time
 from typing import TYPE_CHECKING, Any
 
-from .channels import channel_infos_to_client_channels, record_observed_channel
+from .channels import merge_tv_channels, record_observed_channel
 from .state_updates import (
     _upsert_setting_item,
     apply_device_info_update,
@@ -151,16 +151,8 @@ def apply_state_update(client: _ClientAttrBase, data: Any) -> None:
             observed = {}
             client._observed_channels = observed
         if record_observed_channel(observed, client.channel_number, client.current_channel):
-            merged: dict[str, Any] = dict(observed)
-            for existing in getattr(client, "channels", []) or []:
-                if isinstance(existing, dict):
-                    ex_num = str(existing.get("channel_num") or existing.get("num") or "").strip()
-                    if ex_num and ex_num not in merged:
-                        merged[ex_num] = {
-                            "number": ex_num,
-                            "name": str(existing.get("channel_name") or existing.get("name") or "").strip(),
-                        }
-            client.channels = channel_infos_to_client_channels(merged)
+            existing = getattr(client, "channels", []) or []
+            client.channels = merge_tv_channels(observed, list(existing) if isinstance(existing, list) else [])
     if "audio_output" in data:
         client.audio_output_mode = str(data["audio_output"])
     if "hdr_mode" in data:

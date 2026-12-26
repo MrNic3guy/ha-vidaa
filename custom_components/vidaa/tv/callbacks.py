@@ -240,12 +240,10 @@ class CallbackRegistryMixin(_ClientAttrBase):
 
     def _dispatch_channellist_info_update(self, data: Any) -> None:
         lists = parse_channellist_info_payload(data)
-        if not lists:
+        if not lists or not hasattr(self, "async_get_channel_list"):
             return
-        loop = getattr(self, "_loop", None)
-        if loop and not loop.is_closed() and hasattr(self, "async_get_channel_list"):
-            for item in lists:
-                loop.create_task(self.async_get_channel_list(item["list_para"], item["list_name"]))
+        for item in lists:
+            self._spawn_or_create_task(self.async_get_channel_list(item["list_para"], item["list_name"]))
 
     def _dispatch_channellist_update(self, data: Any) -> None:
         tv_channels = parse_channellist_payload(data)
@@ -254,18 +252,24 @@ class CallbackRegistryMixin(_ClientAttrBase):
         observed = getattr(self, "_observed_channels", {})
         self.channels = merge_tv_channels(observed if isinstance(observed, dict) else {}, tv_channels)
 
-    def _schedule_list_refresh(self, kind: str) -> None:
-        loop = getattr(self, "_loop", None)
-        if not loop or loop.is_closed():
+    def _spawn_or_create_task(self, coro: Any) -> None:
+        spawn = getattr(self, "_spawn", None)
+        if callable(spawn):
+            spawn(coro)
             return
+        loop = getattr(self, "_loop", None)
+        if loop and not loop.is_closed():
+            loop.create_task(coro)
+
+    def _schedule_list_refresh(self, kind: str) -> None:
         if kind == "sourcelist":
-            loop.create_task(self.async_publish(f"{self.topics.ui}actions/sourcelist", ""))
+            self._spawn_or_create_task(self.async_publish(f"{self.topics.ui}actions/sourcelist", ""))
         elif kind == "applist":
-            loop.create_task(self.async_publish(f"{self.topics.ui}actions/applist", ""))
+            self._spawn_or_create_task(self.async_publish(f"{self.topics.ui}actions/applist", ""))
         elif kind == "vidaaapplist":
-            loop.create_task(self.async_publish(f"{self.topics.ui}actions/vidaaapplist", ""))
+            self._spawn_or_create_task(self.async_publish(f"{self.topics.ui}actions/vidaaapplist", ""))
         elif kind == "channellist" and hasattr(self, "async_get_channel_list_info"):
-            loop.create_task(self.async_get_channel_list_info())
+            self._spawn_or_create_task(self.async_get_channel_list_info())
 
     def _dispatch_token_refreshed(self) -> None:
         self._dispatch("token_refreshed", self)

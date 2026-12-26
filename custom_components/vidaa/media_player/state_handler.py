@@ -9,7 +9,7 @@ from typing import Any
 from homeassistant.components.media_player import MediaPlayerState
 
 from ..const import CONF_PLAYBACK_DEBOUNCE, DEFAULT_PLAYBACK_DEBOUNCE
-from ..tv.channels import channel_infos_to_client_channels, record_observed_channel
+from ..tv.channels import merge_tv_channels, record_observed_channel
 from ..tv.media import (
     parse_applist_data,
     parse_media_state_broadcast,
@@ -66,7 +66,11 @@ class MediaPlayerStateHandlerMixin(_MediaPlayerAttrBase):
                     )
                     and self._client
                 ):
-                    self._client.channels = channel_infos_to_client_channels(self._channel_infos)
+                    existing = getattr(self._client, "channels", []) or []
+                    self._client.channels = merge_tv_channels(
+                        self._channel_infos,
+                        list(existing) if isinstance(existing, list) else [],
+                    )
             elif statetype in ("launcher", "remote_launcher"):
                 self._paused = False
                 self._source = parsed.get("source") or "Home Launcher"

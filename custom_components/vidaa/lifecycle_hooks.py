@@ -137,7 +137,8 @@ def register_device_info_enrichment(hass: HomeAssistant, entry: VidaaConfigEntry
                 new_data[CONF_MAC_ADDRESS] = active_dr.format_mac(client.mac_wifi or client.mac_ethernet)
                 data_changed = True
 
-            primary_mac = new_data.get(CONF_MAC_ADDRESS)
+            raw_primary = new_data.get(CONF_MAC_ADDRESS)
+            primary_mac = active_dr.format_mac(raw_primary) if isinstance(raw_primary, str) and raw_primary else None
             detected_sec = None
             if client.mac_wifi and client.mac_ethernet and client.mac_wifi != client.mac_ethernet:
                 if primary_mac == client.mac_wifi:

@@ -156,8 +156,10 @@ async def async_execute_mqtt_json_commands(
                     results.append(("power", True, None))
                 except (HomeAssistantError, ValueError, TypeError) as wake_err:
                     results.append(("power", False, str(wake_err)))
+                    break
                 except Exception as wake_err:
                     results.append(("power", False, str(wake_err)))
+                    break
                 continue
         ok, err = await async_execute_mqtt_command(hass, entry, client, cmd, normalized[cmd])
         results.append((cmd, ok, err))

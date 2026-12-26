@@ -153,7 +153,7 @@ def resolve_certificates(
         for d in search_dirs:
             for name in cert_names:
                 candidate = os.path.join(d, name)
-                if os.path.exists(candidate):
+                if os.path.isfile(candidate):
                     resolved_cert = candidate
                     break
             if resolved_cert:
@@ -173,7 +173,7 @@ def resolve_certificates(
         for d in search_dirs:
             for name in key_names:
                 candidate = os.path.join(d, name)
-                if os.path.exists(candidate):
+                if os.path.isfile(candidate):
                     resolved_key = candidate
                     break
             if resolved_key:
