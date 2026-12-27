@@ -71,7 +71,7 @@ async def async_force_reconnect_client(hass: Any, entry_id: str, client: Any) ->
     if token_mgr is not None:
         token_mgr.rejected_refresh_failures = 0
         token_mgr.broker_rejection_failures = 0
-        token_mgr.last_refresh_attempt = 0.0
+        token_mgr.last_refresh_attempt = float("-inf")
         token_mgr.last_refresh_connect_rc = None
         token_mgr.handling_auth_rejection = False
 

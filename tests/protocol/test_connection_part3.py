@@ -107,8 +107,8 @@ async def test_auth_lifecycle_and_dispatcher_branches() -> None:
     with patch("custom_components.vidaa.protocol.auth_lifecycle.is_token_expired", return_value=True):
         await mgr.async_maybe_refresh_while_awake()
 
-    mgr.last_awake_refresh_attempt = 0.0
-    mgr.last_refresh_attempt = 0.0
+    mgr.last_awake_refresh_attempt = float("-inf")
+    mgr.last_refresh_attempt = float("-inf")
     with (
         patch("custom_components.vidaa.protocol.auth_lifecycle.is_token_expired", return_value=True),
         patch.object(client, "async_refresh_tokens", AsyncMock(side_effect=RuntimeError("boom"))),

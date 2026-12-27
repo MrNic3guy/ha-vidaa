@@ -101,6 +101,8 @@ async def test_reauth_confirm_disconnects_existing_running_client_before_start_a
         CONF_MAC_ADDRESS: "e8:51:77:aa:bb:cc",
         CONF_AUTH_PROFILE: "auto",
         CONF_USE_SSL: True,
+        "certfile": "/tmp/cert.pem",
+        "keyfile": "/tmp/key.pem",
     }
 
     running_client = MagicMock()
@@ -154,6 +156,8 @@ async def test_reauth_preserves_oem_brand(monkeypatch: pytest.MonkeyPatch) -> No
         CONF_MAC_ADDRESS: "00:11:22:33:44:55",
         CONF_BRAND: "tos",
         CONF_AUTH_PROFILE: "modern",
+        "certfile": "/tmp/cert.pem",
+        "keyfile": "/tmp/key.pem",
     }
     flow = _reauth_flow(hass, mock_entry, "test_entry_toshiba")
 
@@ -207,6 +211,8 @@ async def test_reauth_wake_tv_when_standby(monkeypatch: pytest.MonkeyPatch) -> N
         CONF_IP_ADDRESS: "192.168.1.100",
         CONF_MAC_ADDRESS: "e8:51:77:aa:bb:cc",
         "secondary_mac_address": "e4:3b:c9:aa:bb:cc",
+        "certfile": "/tmp/cert.pem",
+        "keyfile": "/tmp/key.pem",
     }
     mock_entry.options = {}
     flow = _reauth_flow(hass, mock_entry, "test_entry_wake")

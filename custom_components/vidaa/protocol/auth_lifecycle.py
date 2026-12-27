@@ -30,11 +30,11 @@ class TokenLifecycleManager(AuthRetryMixin):
         self.refresh_lock = asyncio.Lock()
         self.refreshing_token: bool = False
         self.handling_auth_rejection: bool = False
-        self.last_refresh_attempt: float = 0.0
+        self.last_refresh_attempt: float = float("-inf")
         self.token_watch_task: asyncio.Task[Any] | None = None
         self.token_watch_closed: bool = False
         self.awake_refresh_failures: int = 0
-        self.last_awake_refresh_attempt: float = 0.0
+        self.last_awake_refresh_attempt: float = float("-inf")
         self.rejected_refresh_failures: int = 0
         self.rejected_retry_task: asyncio.Task[Any] | None = None
         self.auth_refresh_task: asyncio.Task[Any] | None = None

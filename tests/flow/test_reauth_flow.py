@@ -43,6 +43,8 @@ async def test_reauth_flow_success(monkeypatch: pytest.MonkeyPatch) -> None:
     mock_entry.data = {
         CONF_IP_ADDRESS: "192.168.1.100",
         CONF_MAC_ADDRESS: "e8:51:77:aa:bb:cc",
+        CONF_CERTFILE: "/tmp/cert.pem",
+        CONF_KEYFILE: "/tmp/key.pem",
         "auth_profile": "modern",
     }
     hass.config_entries.async_get_entry = MagicMock(return_value=mock_entry)
@@ -59,27 +61,19 @@ async def test_reauth_flow_success(monkeypatch: pytest.MonkeyPatch) -> None:
     assert result_init["step_id"] == "reauth_confirm"
 
     # Confirm reauth
+    monkeypatch.setattr("custom_components.vidaa.client.VidaaClient.async_start_auth", AsyncMock(return_value=None))
     monkeypatch.setattr(
-        "custom_components.vidaa.client.VidaaClient.async_start_auth",
-        AsyncMock(return_value=None),
+        "custom_components.vidaa.protocol.upnp.VidaaUpnpClient.async_get_device_fingerprint", AsyncMock(return_value={})
     )
     monkeypatch.setattr(
-        "custom_components.vidaa.protocol.upnp.VidaaUpnpClient.async_get_device_fingerprint",
-        AsyncMock(return_value={}),
-    )
-    monkeypatch.setattr(
-        "custom_components.vidaa.flow.reauth.ReauthFlowMixin._async_port_open",
-        AsyncMock(return_value=True),
+        "custom_components.vidaa.flow.reauth.ReauthFlowMixin._async_port_open", AsyncMock(return_value=True)
     )
     result_confirm = await flow.async_step_reauth_confirm(user_input={})
     assert result_confirm["type"] == "form"
     assert result_confirm["step_id"] == "auth"
 
     # Submit PIN
-    monkeypatch.setattr(
-        "custom_components.vidaa.client.VidaaClient.async_submit_pin",
-        AsyncMock(return_value=None),
-    )
+    monkeypatch.setattr("custom_components.vidaa.client.VidaaClient.async_submit_pin", AsyncMock(return_value=None))
     flow.client.access_token = "new_access_token"
     flow.client.refresh_token = "new_refresh_token"
 

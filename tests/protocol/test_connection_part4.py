@@ -75,7 +75,7 @@ async def test_auth_rejection_resets_refreshing_token_on_none_spawn_and_prestart
     assert mgr.refreshing_token is False
 
     # 2. Task is cancelled before its coroutine body executes
-    mgr.last_refresh_attempt = 0.0
+    mgr.last_refresh_attempt = float("-inf")
     with patch.object(client, "async_sync_clock", AsyncMock(return_value=0)):
         await mgr.async_handle_auth_rejection(5)
         task = mgr.auth_refresh_task

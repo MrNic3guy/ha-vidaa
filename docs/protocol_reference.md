@@ -46,6 +46,7 @@ openssl verify -CAfile remote_ca.pem client_cert.pem   # => OK
 ```python
 # Inspect BKS truststore in Python (requires pyjks)
 import jks
+
 ks = jks.bks.BksKeyStore.load("res/dM.bks", "multiscreen123")  # entry alias: "mykey"
 ```
 Note that TVs present a self-signed/private-CA leaf without matching IP SANs, so clients disable hostname verification (`CERT_NONE` or custom CA without hostname check).

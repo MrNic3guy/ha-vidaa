@@ -19,7 +19,6 @@
   "quality_scale": "bronze",
   "requirements": [
     "aiomqtt>=2.3.0",
-    "cryptography>=41.0.0",
     "defusedxml>=0.7.1"
   ],
   "ssdp": [

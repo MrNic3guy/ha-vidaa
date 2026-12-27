@@ -126,7 +126,10 @@ async def test_discovery_user_and_reauth_flow_branches() -> None:
     reauth_client = MagicMock()
     reauth_client.brand = "his"
     reauth_client.async_start_auth = AsyncMock(side_effect=OSError("unreachable"))
-    with patch("custom_components.vidaa.flow.reauth.VidaaClient", return_value=reauth_client):
+    with (
+        patch.object(flow, "_async_resolve_ssl_certs", AsyncMock(return_value=True)),
+        patch("custom_components.vidaa.flow.reauth.VidaaClient", return_value=reauth_client),
+    ):
         res_reauth_err = await flow.async_step_reauth_confirm(user_input={})
     assert res_reauth_err["errors"]["base"] == "cannot_connect"
 
