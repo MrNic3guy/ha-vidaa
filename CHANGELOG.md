@@ -63,14 +63,14 @@ Hi everyone! **v3.7.1** is a major reliability, security, and compatibility rele
 - **New Translations & Multi-Language Documentation Portal**:
   - Added full UI and entity translations for **Arabic (`ar`)**, **Czech (`cs`)**, **Japanese (`ja`)**, **Dutch (`nl`)**, and **Turkish (`tr`)**, plus Portuguese (`pt`) and Serbian (`sr`) READMEs and a multi-language documentation portal.
 - **More Reliable Waking, Pairing & Reconnect Stability**:
-  - Added automatic Wake-on-LAN fallback when a TV stays in connected standby after `KEY_POWER` (fixing Loewe Antares / VIDAA 9 wake failures, [#92](https://github.com/stevene1919/vidaa/issues/92)) and added the vendor 108-byte Wake-on-LAN packet on UDP port `33129` alongside standard ports `9`/`7`.
-  - Fixed `vidaa.launch_app` so it can wake a TV from deep standby instead of rejecting disconnected TVs up front.
-  - Fixed rapid disconnect/reconnect races, pairing PIN acceptance races, token refresh cancellation locks, and `media_player` debounce timers so entities never get stuck in a stale `on` state when the TV powers off or drops off Wi-Fi.
-  - Fixed `auth_recovery` so re-authentication notices and repair issues are only cleared once the TV actually accepts the refreshed connection.
+  - Added automatic Wake-on-LAN fallback when a TV stays in standby after a power-on command (fixing intermittent wake failures on Loewe / VIDAA 9 models, [#92](https://github.com/stevene1919/vidaa/issues/92)) and added VIDAA's vendor Wake-on-LAN packet (port `33129`) alongside standard ports (`9`/`7`).
+  - Fixed the `Launch App` action so it can wake a TV from deep standby instead of rejecting disconnected TVs up front.
+  - Fixed rapid disconnect/reconnect races, pairing PIN acceptance races, token refresh locks, and media player state debounce timers so entities never get stuck in a stale `on` state when the TV powers off or drops off Wi-Fi.
+  - Fixed authentication recovery so re-authentication notices and repair issues are only cleared once the TV actually accepts the refreshed connection.
   - Improved international app matching (preserving Cyrillic, CJK, and accented characters) and added support for VIDAA `1.08.01` keyboard-close, DLNA stop, init-ready, and on-demand app icon topics.
 - **Multi-TV & Home Assistant Lifecycle Fixes**:
   - Fixed multi-TV certificate isolation so re-uploading or removing certificates on one TV cannot delete certificates shared with another TV.
-  - Fixed `setup_helpers` so newly ARP-resolved MAC addresses are preserved during setup, and fixed secondary-MAC DHCP IP updates in discovery to reload the TV client automatically.
+  - Fixed setup and discovery so newly resolved MAC addresses are preserved and secondary-MAC DHCP IP changes reload the TV client automatically.
   - Fixed device triggers failing validation while Home Assistant is booting or retrying setup, and suppressed spurious boot-time app/source trigger events.
   - Fixed entry deletion to properly clear retained MQTT Auto-Discovery topics from your broker, and added a future-version guard on config entry migrations.
   - Added TV names to repair issue titles for clearer multi-TV disambiguation.
