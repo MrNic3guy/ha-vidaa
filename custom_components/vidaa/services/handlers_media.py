@@ -75,6 +75,13 @@ async def handle_change_channel(hass: HomeAssistant, call: ServiceCall) -> dict[
         effective_tokens = (
             [ch for ch in matched_num if ch.isdigit() or ch in (".", "-")] if matched_num and not digits else tokens
         )
+        if not effective_tokens:
+            raise HomeAssistantError(
+                f"Channel {raw_channel} is not available on TV at {getattr(client, 'ip', 'unknown')}.",
+                translation_domain=DOMAIN,
+                translation_key="invalid_channel_digits",
+                translation_placeholders={"channel": raw_channel},
+            )
         for i, token in enumerate(effective_tokens):
             if i > 0 and delay > 0:
                 await asyncio.sleep(delay)

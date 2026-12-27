@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import sys
 from datetime import timedelta
@@ -115,6 +116,7 @@ def register_device_info_enrichment(hass: HomeAssistant, entry: VidaaConfigEntry
                 updates["manufacturer"] = client.manufacturer
             if client.firmware_version and client.firmware_version != device.sw_version:
                 updates["sw_version"] = client.firmware_version
+            merge_connections = None
             if client.mac_wifi or client.mac_ethernet:
                 new_connections = (
                     set(device.connections)
@@ -125,10 +127,13 @@ def register_device_info_enrichment(hass: HomeAssistant, entry: VidaaConfigEntry
                     if mac_candidate:
                         new_connections.add((active_dr.CONNECTION_NETWORK_MAC, active_dr.format_mac(mac_candidate)))
                 if isinstance(getattr(device, "connections", None), set) and new_connections != device.connections:
-                    updates["merge_connections"] = new_connections
+                    merge_connections = new_connections
 
             if updates:
                 dev_reg.async_update_device(device.id, **updates)
+            if merge_connections is not None:
+                with contextlib.suppress(Exception):
+                    dev_reg.async_update_device(device.id, merge_connections=merge_connections)
 
             new_data = dict(entry.data)
             data_changed = False

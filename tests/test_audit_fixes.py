@@ -20,7 +20,6 @@ from custom_components.vidaa.media_player.state_handler import MediaPlayerStateH
 from custom_components.vidaa.mqtt.command_handlers import handle_channel as mqtt_handle_channel
 from custom_components.vidaa.mqtt.commands import async_execute_mqtt_json_commands
 from custom_components.vidaa.protocol.cert_profiles import resolve_certificates
-from custom_components.vidaa.protocol.ping import async_ping_tv
 from custom_components.vidaa.services.handlers_media import handle_change_channel
 from custom_components.vidaa.tv.actions_media import async_request_app_icon, async_stop_dlna
 from custom_components.vidaa.tv.media_actions import async_execute_play_media
@@ -166,27 +165,6 @@ def test_channel_tuning_supports_names_subchannels_and_rejects_empty() -> None:
         "KEY_OK",
     ]
     assert asyncio.run(async_execute_play_media(client, {}, "channel", "NonExistent")) is False  # type: ignore[arg-type]
-
-
-def test_ping_skips_tls_when_use_ssl_false() -> None:
-    """async_ping_tv skips TLS handshake and forwards use_ssl=False when use_ssl is False."""
-    writer = MagicMock()
-    writer.wait_closed = AsyncMock()
-    with (
-        patch("asyncio.open_connection", AsyncMock(return_value=(MagicMock(), writer))),
-        patch("custom_components.vidaa.protocol.ping.async_test_tv_ssl_connection", AsyncMock()) as mock_tls,
-        patch(
-            "custom_components.vidaa.protocol.ping.async_probe_tv_auth_methods",
-            AsyncMock(return_value={"legacy_static": {"supported": True}}),
-        ) as mock_probe,
-    ):
-        res = asyncio.run(async_ping_tv("192.168.1.50", use_ssl=False))
-
-    mock_tls.assert_not_awaited()
-    assert mock_probe.await_args is not None
-    assert mock_probe.await_args.kwargs["use_ssl"] is False
-    assert res["tcp_port_open"] is True
-    assert res["tls_handshake"] is False
 
 
 def test_device_info_enrichment_normalizes_mac_before_secondary_check() -> None:

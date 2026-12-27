@@ -114,11 +114,13 @@ class ConnectionLifecycleMixin(_ClientAttrBase):
             try:
                 await self.async_check_and_refresh_token()
             finally:
-                if claimed_refresh and token_mgr is not None and refresh_lock is not None:
-                    async with refresh_lock:
-                        if getattr(token_mgr, "_refresh_generation", 0) == refresh_gen:
-                            token_mgr.refreshing_token = False
-            await self.async_connect_and_run()
+                if (
+                    claimed_refresh
+                    and token_mgr is not None
+                    and getattr(token_mgr, "_refresh_generation", 0) == refresh_gen
+                ):
+                    token_mgr.refreshing_token = False
+            await self.async_connect_and_run(_internal=True)
             return True
         except Exception as e:
             _LOGGER.error("[%s] Error during ensure_connected: %s", self.ip, e)
@@ -182,7 +184,9 @@ class ConnectionLifecycleMixin(_ClientAttrBase):
 
                 loop = asyncio.new_event_loop()
                 self._loop = loop
+                setattr(self, "_owned_loop", loop)
                 t = threading.Thread(target=loop.run_forever, daemon=True, name=f"hisense_loop_{self.ip}")
+                setattr(self, "_owned_thread", t)
                 t.start()
         if loop.is_running():
             asyncio.run_coroutine_threadsafe(self.async_connect_and_run(), loop).result(timeout=10)
@@ -192,17 +196,37 @@ class ConnectionLifecycleMixin(_ClientAttrBase):
     def disconnect(self) -> None:
         """Non-blocking disconnect: schedules teardown on the client's loop."""
         loop = self._loop
+        owned_loop: asyncio.AbstractEventLoop | None = getattr(self, "_owned_loop", None)
+        owned_thread: Any = getattr(self, "_owned_thread", None)
         if loop is None or loop.is_closed():
             self.mqtt_client = None
             self.connected = False
+            setattr(self, "_owned_loop", None)
+            setattr(self, "_owned_thread", None)
             return
         try:
             running = asyncio.get_running_loop()
         except RuntimeError:
             running = None
         if running is loop:
-            loop.create_task(self.async_disconnect())
+            self._spawn(self.async_disconnect())
         elif loop.is_running():
-            asyncio.run_coroutine_threadsafe(self.async_disconnect(), loop).result(timeout=10)
+            with contextlib.suppress(Exception):
+                asyncio.run_coroutine_threadsafe(self.async_disconnect(), loop).result(timeout=10)
+            if owned_loop is loop:
+                loop.call_soon_threadsafe(loop.stop)
+                if owned_thread is not None and owned_thread.is_alive():
+                    owned_thread.join(timeout=2.0)
+                with contextlib.suppress(Exception):
+                    loop.close()
+                setattr(self, "_owned_loop", None)
+                setattr(self, "_owned_thread", None)
+                self._loop = None
         else:
             loop.run_until_complete(self.async_disconnect())
+            if owned_loop is loop:
+                with contextlib.suppress(Exception):
+                    loop.close()
+                setattr(self, "_owned_loop", None)
+                setattr(self, "_owned_thread", None)
+                self._loop = None

@@ -98,7 +98,7 @@ async def test_lifecycle_coverage() -> None:
 
     with patch("custom_components.vidaa.lifecycle.dr.async_get", return_value=dev_reg_full):
         cb2({})
-    dev_reg_full.async_update_device.assert_called_once()
+    assert dev_reg_full.async_update_device.call_count == 2
     assert CONF_MAC_ADDRESS in hass_enr.config_entries.async_update_entry.call_args.kwargs["data"]
 
     # primary == mac_ethernet -> secondary == mac_wifi

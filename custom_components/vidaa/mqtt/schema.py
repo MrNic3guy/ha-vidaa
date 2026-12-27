@@ -82,7 +82,7 @@ def validate_topic_prefix(raw: str | None) -> str | None:
     if not isinstance(raw, str):
         return None
     cleaned = raw.strip().strip("/")
-    if not cleaned:
+    if not cleaned or cleaned.startswith("$"):
         return None
     if "//" in cleaned or "+" in cleaned or "#" in cleaned:
         return None

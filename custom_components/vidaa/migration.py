@@ -50,6 +50,9 @@ async def async_migrate_entry(hass: HomeAssistant, entry: VidaaConfigEntry) -> b
         entry.minor_version,
     )
 
+    if entry.version > 2:
+        return False
+
     if entry.version == 1:
         # Migrate entity registry if needed
         try:

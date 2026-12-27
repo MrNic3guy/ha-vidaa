@@ -192,9 +192,8 @@ class AuthRetryMixin:
                 self.cancel_rejected_retry()
                 client._dispatch_auth_failed()
         finally:
-            async with self.refresh_lock:
-                if getattr(self, "_refresh_generation", 0) == refresh_gen:
-                    self.refreshing_token = False
+            if getattr(self, "_refresh_generation", 0) == refresh_gen:
+                self.refreshing_token = False
             if self.auth_refresh_task is _get_current_task():
                 self.auth_refresh_task = None
 

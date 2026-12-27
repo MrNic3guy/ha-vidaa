@@ -4,17 +4,28 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import hashlib
 import inspect
-import ipaddress
 import logging
 import os
 import tempfile
 from typing import Any
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urljoin
 
 import aiohttp
 
+from .artwork_url import (
+    _BLOCKED_HOSTNAMES,
+    _CONTENT_TYPE_TO_EXT,
+    _has_valid_image_magic,
+    _is_public_ip,
+    _is_safe_artwork_url,
+    _is_safe_artwork_url_async,
+    artwork_cache_filename,
+    artwork_url_hash,
+    extract_all_artwork_urls,
+    extract_http_icon_url,
+    extract_sample_artwork_url,
+)
 from .const import DOMAIN
 
 try:
@@ -27,101 +38,34 @@ _LOGGER = logging.getLogger(__name__)
 ARTWORK_STATIC_URL_PATH = "/vidaa_artwork"
 ARTWORK_STATIC_REGISTERED_KEY = f"{DOMAIN}_artwork_static_registered"
 ARTWORK_MAX_BYTES = 512 * 1024
+ARTWORK_MAX_CACHED_FILES = 200
 ARTWORK_DOWNLOAD_CONCURRENCY = 4
 _ARTWORK_MAX_REDIRECTS = 3
 _CANDIDATE_EXTENSIONS = (".png", ".jpg", ".webp", ".gif")
-_CONTENT_TYPE_TO_EXT = {
-    "image/png": ".png",
-    "image/jpeg": ".jpg",
-    "image/jpg": ".jpg",
-    "image/webp": ".webp",
-    "image/gif": ".gif",
-}
-_BLOCKED_HOSTNAMES = {"localhost", "localhost.localdomain", "metadata.google.internal"}
 
-
-def extract_http_icon_url(raw_icon: Any) -> str | None:
-    """Extract a clean HTTP(S) URL from a raw VIDAA httpIcon string."""
-    if not isinstance(raw_icon, str) or "http" not in raw_icon:
-        return None
-    cleaned = "http" + raw_icon.split("http", 1)[1].strip()
-    if cleaned.startswith(("http://", "https://")):
-        return cleaned
-    return None
-
-
-def extract_sample_artwork_url(apps: Any) -> str | None:
-    """Return the first valid artwork URL from a TV applist payload."""
-    if not isinstance(apps, list):
-        return None
-    for app in apps:
-        if isinstance(app, dict) and (url := extract_http_icon_url(app.get("httpIcon"))):
-            return url
-    return None
-
-
-def extract_all_artwork_urls(apps: Any) -> list[str]:
-    """Return deduplicated valid artwork URLs from a TV applist payload."""
-    if not isinstance(apps, list):
-        return []
-    urls: list[str] = []
-    seen: set[str] = set()
-    for app in apps:
-        if isinstance(app, dict) and (url := extract_http_icon_url(app.get("httpIcon"))) and url not in seen:
-            seen.add(url)
-            urls.append(url)
-    return urls
-
-
-def artwork_url_hash(url: str) -> str:
-    """Return a stable short hash stem for an app artwork URL."""
-    return hashlib.sha256(url.encode("utf-8")).hexdigest()[:16]
-
-
-def artwork_cache_filename(url: str, content_type: str = "") -> str:
-    """Return deterministic cache filename for an artwork URL and MIME type."""
-    stem = artwork_url_hash(url)
-    ext = _CONTENT_TYPE_TO_EXT.get(content_type.split(";", 1)[0].strip().lower())
-    if not ext:
-        path = url.split("?", 1)[0].lower()
-        for candidate in (".png", ".jpg", ".jpeg", ".webp", ".gif"):
-            if path.endswith(candidate):
-                ext = ".jpg" if candidate == ".jpeg" else candidate
-                break
-    return f"{stem}{ext or '.png'}"
-
-
-def _is_safe_artwork_url(url: str) -> bool:
-    """Return True if url is an HTTP(S) URL not targeting local/private/link-local hosts."""
-    try:
-        parsed = urlsplit(url)
-    except ValueError:
-        return False
-    if parsed.scheme not in ("http", "https"):
-        return False
-    host = (parsed.hostname or "").strip().lower().rstrip(".")
-    if not host or host in _BLOCKED_HOSTNAMES or host.endswith((".local", ".localhost", ".internal")):
-        return False
-    try:
-        ip = ipaddress.ip_address(host)
-    except ValueError:
-        return True
-    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
-        ip = ip.ipv4_mapped
-    return not (
-        ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved or ip.is_unspecified
-    )
-
-
-def _has_valid_image_magic(data: bytes) -> bool:
-    """Return True if data begins with a supported raster image file signature."""
-    if data.startswith(b"\x89PNG\r\n\x1a\n"):
-        return True
-    if data.startswith(b"\xff\xd8\xff"):
-        return True
-    if data.startswith((b"GIF87a", b"GIF89a")):
-        return True
-    return len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+__all__ = [
+    "ARTWORK_DOWNLOAD_CONCURRENCY",
+    "ARTWORK_MAX_BYTES",
+    "ARTWORK_MAX_CACHED_FILES",
+    "ARTWORK_STATIC_REGISTERED_KEY",
+    "ARTWORK_STATIC_URL_PATH",
+    "_BLOCKED_HOSTNAMES",
+    "_CONTENT_TYPE_TO_EXT",
+    "_has_valid_image_magic",
+    "_is_public_ip",
+    "_is_safe_artwork_url",
+    "_is_safe_artwork_url_async",
+    "artwork_cache_filename",
+    "artwork_url_hash",
+    "async_cache_artwork_urls",
+    "async_register_artwork_static_path",
+    "extract_all_artwork_urls",
+    "extract_http_icon_url",
+    "extract_sample_artwork_url",
+    "resolve_artwork_cache_dir",
+    "scan_cached_artwork",
+    "write_cached_artwork",
+]
 
 
 async def _read_bounded_body(resp: Any, max_bytes: int = ARTWORK_MAX_BYTES) -> bytes | None:
@@ -198,6 +142,13 @@ def write_cached_artwork(cache_dir: str, filename: str, data: bytes) -> str:
         with os.fdopen(fd, "wb") as fh:
             fh.write(data)
         os.replace(tmp_path, target)
+        with contextlib.suppress(OSError):
+            entries = [os.path.join(cache_dir, f) for f in os.listdir(cache_dir) if not f.startswith(".")]
+            if len(entries) > ARTWORK_MAX_CACHED_FILES:
+                entries.sort(key=os.path.getmtime)
+                for old in entries[: len(entries) - ARTWORK_MAX_CACHED_FILES]:
+                    with contextlib.suppress(OSError):
+                        os.unlink(old)
     except BaseException:
         with contextlib.suppress(OSError):
             os.unlink(tmp_path)
@@ -259,7 +210,7 @@ async def async_cache_artwork_urls(
             try:
                 current_url = url
                 for _ in range(_ARTWORK_MAX_REDIRECTS + 1):
-                    if not _is_safe_artwork_url(current_url):
+                    if not await _is_safe_artwork_url_async(current_url):
                         return None
                     async with session.get(current_url, timeout=timeout, allow_redirects=False) as resp:
                         status = getattr(resp, "status", 0)

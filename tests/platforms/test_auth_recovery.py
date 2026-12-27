@@ -156,8 +156,11 @@ async def test_passive_discovery_probes_auth_recovery_and_respects_cooldown() ->
         refreshing_during_call = client._token_manager.refreshing_token
         return True
 
+    async def _connect_and_run() -> None:
+        client.connected = True
+
     client.async_check_and_refresh_token = AsyncMock(side_effect=_check_refresh)
-    client.async_connect_and_run = AsyncMock()
+    client.async_connect_and_run = AsyncMock(side_effect=_connect_and_run)
 
     entry = SimpleNamespace(
         entry_id="entry_1",

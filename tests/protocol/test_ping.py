@@ -72,6 +72,7 @@ async def test_async_ping_tv_mqtt_success_and_failures():
         patch("aiomqtt.Client", MockClientSuccess),
         patch("custom_components.vidaa.protocol.ping.async_probe_tv_auth_methods", return_value={}),
         patch("custom_components.vidaa.protocol.upnp.VidaaUpnpClient.async_get_device_fingerprint", return_value={}),
+        patch("custom_components.vidaa.protocol.upnp.VidaaUpnpClient.async_get_tv_timestamp", return_value=None),
         patch("custom_components.vidaa.protocol.upnp.VidaaUpnpClient.close", AsyncMock()),
     ):
         res = await async_ping_tv(
@@ -108,6 +109,7 @@ async def test_async_ping_tv_mqtt_success_and_failures():
         patch("custom_components.vidaa.protocol.ping.extract_connect_rc", return_value=5),
         patch("custom_components.vidaa.protocol.ping.async_probe_tv_auth_methods", return_value={}),
         patch("custom_components.vidaa.protocol.upnp.VidaaUpnpClient.async_get_device_fingerprint", return_value={}),
+        patch("custom_components.vidaa.protocol.upnp.VidaaUpnpClient.async_get_tv_timestamp", return_value=None),
         patch("custom_components.vidaa.protocol.upnp.VidaaUpnpClient.close", AsyncMock()),
     ):
         res = await async_ping_tv("192.168.1.50", client_id="cid", username="user", password="pwd")
@@ -133,3 +135,33 @@ def test_ping_tv_sync_wrapper():
     with patch("custom_components.vidaa.protocol.ping.async_ping_tv", AsyncMock(return_value={"tcp_port_open": True})):
         res = ping_tv("192.168.1.50")
         assert res["tcp_port_open"] is True
+
+
+@pytest.mark.anyio
+async def test_ping_skips_tls_when_use_ssl_false() -> None:
+    """async_ping_tv skips TLS handshake and forwards use_ssl=False when use_ssl is False."""
+    writer = MagicMock()
+    writer.wait_closed = AsyncMock()
+    with (
+        patch("asyncio.open_connection", AsyncMock(return_value=(MagicMock(), writer))),
+        patch("custom_components.vidaa.protocol.ping.async_test_tv_ssl_connection", AsyncMock()) as mock_tls,
+        patch(
+            "custom_components.vidaa.protocol.upnp.VidaaUpnpClient.async_get_device_fingerprint",
+            AsyncMock(return_value={}),
+        ),
+        patch(
+            "custom_components.vidaa.protocol.upnp.VidaaUpnpClient.async_get_tv_timestamp",
+            AsyncMock(return_value=None),
+        ),
+        patch(
+            "custom_components.vidaa.protocol.ping.async_probe_tv_auth_methods",
+            AsyncMock(return_value={"legacy_static": {"supported": True}}),
+        ) as mock_probe,
+    ):
+        res = await async_ping_tv("192.168.1.50", use_ssl=False)
+
+    mock_tls.assert_not_awaited()
+    assert mock_probe.await_args is not None
+    assert mock_probe.await_args.kwargs["use_ssl"] is False
+    assert res["tcp_port_open"] is True
+    assert res["tls_handshake"] is False

@@ -9,7 +9,7 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant.core import HomeAssistant, ServiceCall
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from ..const import ATTR_APP, ATTR_APP_ID, DOMAIN
 from ..flow.isolation import entry_mac_addresses, normalize_mac_str
@@ -224,7 +224,12 @@ def _get_target_clients(hass: HomeAssistant, call: ServiceCall) -> list[Any]:
     return []
 
 
-def _resolve_service_targets(hass: HomeAssistant, call: ServiceCall) -> list[Any]:
+def _resolve_service_targets(
+    hass: HomeAssistant,
+    call: ServiceCall,
+    *,
+    require_connected: bool = True,
+) -> list[Any]:
     """Resolve the clients addressed by a service call, or fail loudly."""
     clients = _get_target_clients(hass, call)
     if not clients:
@@ -233,14 +238,14 @@ def _resolve_service_targets(hass: HomeAssistant, call: ServiceCall) -> list[Any
             translation_domain=DOMAIN,
             translation_key="no_target_device",
         )
-    if not any(getattr(client, "connected", False) for client in clients):
+    if require_connected and not any(getattr(client, "connected", False) for client in clients):
         if any(getattr(client, "auth_failed", False) is True for client in clients):
-            raise ServiceValidationError(
+            raise HomeAssistantError(
                 "Authentication required: Re-pair TV in Settings > Integrations.",
                 translation_domain=DOMAIN,
                 translation_key="auth_required",
             )
-        raise ServiceValidationError(
+        raise HomeAssistantError(
             "TV offline: Device unreachable.",
             translation_domain=DOMAIN,
             translation_key="not_connected",

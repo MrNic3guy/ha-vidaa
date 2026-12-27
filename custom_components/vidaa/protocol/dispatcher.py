@@ -219,11 +219,7 @@ def dispatch_incoming_mqtt_message(client: _ClientAttrBase, topic: str, payload:
         return
 
     if topic == f"{client.topics.mobile}ui_service/data/sourcelist":
-        try:
-            data = json.loads(payload)
-            client._dispatch_sourcelist_update(data)
-        except Exception as e:
-            _LOGGER.debug("[%s] Error parsing sourcelist payload: %s", ip, e)
+        _dispatch_json_payload(client, payload, ip, "sourcelist", "_dispatch_sourcelist_update")
         return
 
     if topic in (
@@ -263,9 +259,14 @@ def dispatch_incoming_mqtt_message(client: _ClientAttrBase, topic: str, payload:
         f"{client.topics.broadcast}ui_service/actions/vkbinvoke",
         f"{client.topics.broadcast}platform_service/actions/vkbinvoke",
         f"{client.topics.mobile}ui_service/actions/vkbinvoke",
-    ):
-        if hasattr(client, "_dispatch_keyboard_update"):
-            client._dispatch_keyboard_update("1" in str(payload))
+    ) and hasattr(client, "_dispatch_keyboard_update"):
+        raw = str(payload or "").strip()
+        active = raw == "1"
+        if raw.startswith("{"):
+            with contextlib.suppress(Exception):
+                if isinstance(vkb := json.loads(raw), dict):
+                    active = vkb.get("vkbstatus") in (1, "1", True) or vkb.get("status") in (1, "1", True)
+        client._dispatch_keyboard_update(active)
         return
 
     if topic in (
@@ -283,18 +284,17 @@ def dispatch_incoming_mqtt_message(client: _ClientAttrBase, topic: str, payload:
     if topic in (
         f"{client.topics.broadcast}ui_service/data/closeinput",
         f"{client.topics.mobile}ui_service/data/closeinput",
-    ):
-        if hasattr(client, "_dispatch_keyboard_update"):
-            client._dispatch_keyboard_update(False)
+    ) and hasattr(client, "_dispatch_keyboard_update"):
+        client._dispatch_keyboard_update(False)
         return
-    if topic == f"{client.topics.broadcast}ui_service/actions/initsuccess":
-        if hasattr(client, "_schedule_list_refresh"):
-            client._schedule_list_refresh("sourcelist")
-            client._schedule_list_refresh("applist")
+    if topic == f"{client.topics.broadcast}ui_service/actions/initsuccess" and hasattr(
+        client, "_schedule_list_refresh"
+    ):
+        client._schedule_list_refresh("sourcelist")
+        client._schedule_list_refresh("applist")
         return
 
     for suffix, refresh_kind in _LIST_REFRESH_SUFFIXES.items():
-        if topic == f"{client.topics.broadcast}{suffix}":
-            if hasattr(client, "_schedule_list_refresh"):
-                client._schedule_list_refresh(refresh_kind)
+        if topic == f"{client.topics.broadcast}{suffix}" and hasattr(client, "_schedule_list_refresh"):
+            client._schedule_list_refresh(refresh_kind)
             return

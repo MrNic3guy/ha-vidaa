@@ -55,7 +55,7 @@ class MediaPlayerEntityFeature:
     PLAY = 16384
     SELECT_SOUND_MODE = 65536
     BROWSE_MEDIA = 131072
-    SEARCH_MEDIA = 2097152
+    SEARCH_MEDIA = 4194304
 
 
 class MediaClass:
@@ -249,6 +249,10 @@ diagnostics = types.ModuleType("homeassistant.components.diagnostics")
 def async_redact_data(data, to_redact):
     if isinstance(data, dict):
         return {k: ("**REDACTED**" if k in to_redact else async_redact_data(v, to_redact)) for k, v in data.items()}
+    if isinstance(data, list):
+        return [async_redact_data(item, to_redact) for item in data]
+    if isinstance(data, tuple):
+        return tuple(async_redact_data(item, to_redact) for item in data)
     return data
 
 

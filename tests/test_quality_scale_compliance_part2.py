@@ -127,6 +127,11 @@ def test_platinum_quality_scale_compliance() -> None:
         *(INTEGRATION_DIR / "sensor").glob("*.py"),
         *(INTEGRATION_DIR / "services").glob("*.py"),
         *(INTEGRATION_DIR / "triggers").glob("*.py"),
+        *(
+            p
+            for p in (INTEGRATION_DIR / "tv").glob("*.py")
+            if p.name not in {"probe.py", "fingerprint.py", "fingerprint_upnp.py"}
+        ),
     ]
     for py_path in sorted(ha_runtime_files):
         tree = ast.parse(py_path.read_text(encoding="utf-8"))

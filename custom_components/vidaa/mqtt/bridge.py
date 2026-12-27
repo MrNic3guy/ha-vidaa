@@ -139,7 +139,6 @@ class VidaaMqttBridge(MqttPublishMixin):
             await self._async_publish_availability(online=is_online)
             await self._async_publish_state()
             await self._async_publish_info()
-            await self._async_publish_discovery()
             if not self._active or self._generation != gen:
                 return False
 

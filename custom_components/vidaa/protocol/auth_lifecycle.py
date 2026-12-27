@@ -44,6 +44,11 @@ class TokenLifecycleManager(AuthRetryMixin):
         self._auth_refresh_entered: bool = False
         self._tracked_tasks: set[asyncio.Task[Any]] = set()
 
+    def _on_tracked_task_done(self, task: asyncio.Task[Any]) -> None:
+        self._tracked_tasks.discard(task)
+        if not task.cancelled() and (exc := task.exception()) is not None:
+            _LOGGER.debug("[%s] Token task %s failed: %s", self.client.ip, task.get_name(), exc)
+
     def _spawn_task(self, coro: Any) -> asyncio.Task[Any] | None:
         """Helper to spawn and track an internal background asyncio task."""
         if hasattr(self.client, "_spawn"):
@@ -60,7 +65,7 @@ class TokenLifecycleManager(AuthRetryMixin):
             return None
         task = loop.create_task(coro)
         self._tracked_tasks.add(task)
-        task.add_done_callback(self._tracked_tasks.discard)
+        task.add_done_callback(self._on_tracked_task_done)
         return task
 
     def start_token_watch(self) -> None:
@@ -148,11 +153,8 @@ class TokenLifecycleManager(AuthRetryMixin):
         except Exception as e:
             _LOGGER.warning("[%s] Token refresh while awake failed: %s", client.ip, e)
         finally:
-            async with self.refresh_lock:
-                if self._refresh_generation == refresh_gen:
-                    self.refreshing_token = False
-            if self.auth_refresh_task is _get_current_task():
-                self.auth_refresh_task = None
+            if self._refresh_generation == refresh_gen:
+                self.refreshing_token = False
 
         if ok:
             self.awake_refresh_failures = 0
@@ -210,9 +212,8 @@ class TokenLifecycleManager(AuthRetryMixin):
         except Exception as e:
             _LOGGER.debug("[%s] Proactive token refresh check error: %s", client.ip, e)
         finally:
-            async with self.refresh_lock:
-                if should_refresh and self._refresh_generation == refresh_gen:
-                    self.refreshing_token = False
+            if should_refresh and self._refresh_generation == refresh_gen:
+                self.refreshing_token = False
 
     def proactive_token_refresh(self) -> None:
         """Synchronous wrapper for async_proactive_token_refresh."""
@@ -266,9 +267,8 @@ class TokenLifecycleManager(AuthRetryMixin):
                     if task is None:
                         if asyncio.iscoroutine(coro):
                             coro.close()
-                        async with self.refresh_lock:
-                            if self._refresh_generation == refresh_gen:
-                                self.refreshing_token = False
+                        if self._refresh_generation == refresh_gen:
+                            self.refreshing_token = False
                     else:
 
                         def _on_auth_refresh_done(done_task: asyncio.Task[Any]) -> None:

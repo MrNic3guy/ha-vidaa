@@ -126,6 +126,14 @@ async def test_reauth_confirm_disconnects_existing_running_client_before_start_a
         "custom_components.vidaa.client.VidaaClient.async_start_auth",
         mock_start_auth,
     )
+    monkeypatch.setattr(
+        "custom_components.vidaa.flow.reauth.ReauthFlowMixin._async_port_open",
+        AsyncMock(return_value=True),
+    )
+    monkeypatch.setattr(
+        "custom_components.vidaa.protocol.upnp.VidaaUpnpClient.async_get_device_fingerprint",
+        AsyncMock(return_value={}),
+    )
 
     result = await flow.async_step_reauth_confirm(user_input={})
     assert result["type"] == "form"
@@ -208,6 +216,9 @@ async def test_reauth_wake_tv_when_standby(monkeypatch: pytest.MonkeyPatch) -> N
     mock_wol = MagicMock(return_value=True)
     monkeypatch.setattr("custom_components.vidaa.protocol.wol.send_wake_on_lan", mock_wol)
     monkeypatch.setattr("asyncio.sleep", AsyncMock())
+    monkeypatch.setattr(
+        "custom_components.vidaa.flow.reauth.async_resolve_mac", AsyncMock(return_value="e8:51:77:aa:bb:cc")
+    )
 
     # First check False (closed), second check True (opened after WoL)
     port_checks = [False, True]
@@ -254,6 +265,9 @@ async def test_reauth_wake_tv_times_out(monkeypatch: pytest.MonkeyPatch) -> None
     mock_wol = MagicMock(return_value=True)
     monkeypatch.setattr("custom_components.vidaa.protocol.wol.send_wake_on_lan", mock_wol)
     monkeypatch.setattr("asyncio.sleep", AsyncMock())
+    monkeypatch.setattr(
+        "custom_components.vidaa.flow.reauth.async_resolve_mac", AsyncMock(return_value="e8:51:77:aa:bb:cc")
+    )
     monkeypatch.setattr(
         "custom_components.vidaa.flow.reauth.ReauthFlowMixin._async_port_open",
         AsyncMock(return_value=False),

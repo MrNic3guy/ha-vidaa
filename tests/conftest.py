@@ -169,3 +169,15 @@ def mock_client():
     client.async_get_device_fingerprint.side_effect = lambda *a, **k: client.get_device_fingerprint(*a, **k) or {}
     client.async_check_and_refresh_token.side_effect = lambda *a, **k: client.check_and_refresh_token(*a, **k) or False
     return client
+
+
+@pytest.fixture(autouse=True)
+def _block_slow_getmac_subprocess(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Prevent getmac and probe_report from spawning slow LAN probes in unit tests."""
+    try:
+        import getmac
+
+        monkeypatch.setattr(getmac, "get_mac_address", lambda **_kw: None)
+    except ImportError:
+        pass
+    monkeypatch.setattr("custom_components.vidaa.tv.probe_report.get_tv_timestamp", lambda *_a, **_kw: None)

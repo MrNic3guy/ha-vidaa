@@ -94,13 +94,19 @@ class VidaaClockDriftSensor(VidaaBaseSensor):
             "drift_human": format_drift_human(offset),
         }
 
-        if tv_ts:
-            attrs["tv_time"] = datetime.fromtimestamp(tv_ts, tz=UTC).isoformat()
+        def _safe_utc_iso(ts: float) -> str | None:
+            try:
+                return datetime.fromtimestamp(ts, tz=UTC).isoformat()
+            except (OverflowError, OSError, ValueError):
+                return None
+
+        if tv_ts and (tv_iso := _safe_utc_iso(tv_ts)):
+            attrs["tv_time"] = tv_iso
         attrs["host_time"] = datetime.now(UTC).isoformat()
 
         last_sync = getattr(self._client, "last_clock_sync", 0.0)
-        if last_sync:
-            attrs["last_synced"] = datetime.fromtimestamp(last_sync, tz=UTC).isoformat()
+        if last_sync and (sync_iso := _safe_utc_iso(last_sync)):
+            attrs["last_synced"] = sync_iso
 
         return attrs
 

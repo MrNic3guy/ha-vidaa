@@ -177,6 +177,8 @@ async def async_turn_on_tv(
             # before deciding whether KEY_POWER is needed, preventing a race where
             # a TV waking from deep sleep via WoL is toggled right back off.
             await asyncio.sleep(1.0)
+            if not bool(getattr(client, "connected", False)):
+                continue
             now = time.monotonic()
             lw_check = getattr(client, "_last_wake_time", 0.0)
             recent_wake = isinstance(lw_check, (int, float)) and (now - lw_check < 3.0)

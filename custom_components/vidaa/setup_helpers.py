@@ -62,7 +62,12 @@ async def async_build_entry_client(
     """Build and configure VidaaClient from a config entry, syncing resolved brand/ID."""
     data: Mapping[str, Any] = entry.data
     mac = await async_ensure_entry_mac(hass, entry)
-    sec_mac = entry.options.get(CONF_SECONDARY_MAC_ADDRESS) or data.get(CONF_SECONDARY_MAC_ADDRESS)
+    data = entry.data
+    sec_mac = (
+        entry.options.get(CONF_SECONDARY_MAC_ADDRESS)
+        if CONF_SECONDARY_MAC_ADDRESS in entry.options
+        else data.get(CONF_SECONDARY_MAC_ADDRESS)
+    )
     auth_profile = entry.options.get(CONF_AUTH_PROFILE, data.get(CONF_AUTH_PROFILE, "auto"))
     use_ssl = entry.options.get(CONF_USE_SSL, data.get(CONF_USE_SSL, DEFAULT_USE_SSL))
     use_ssl, certfile, keyfile, ca_cert = await async_resolve_entry_tls(
@@ -109,7 +114,7 @@ async def async_build_entry_client(
     )
     if client.client_id != data.get(CONF_CLIENT_ID) or brand_changed:
         new_data = {
-            **data,
+            **entry.data,
             CONF_CLIENT_ID: client.client_id,
             CONF_USERNAME: client.username,
             CONF_PASSWORD: client.password,

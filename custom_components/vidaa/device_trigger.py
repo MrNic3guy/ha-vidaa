@@ -9,7 +9,6 @@ from homeassistant.components.device_automation import (
     DEVICE_TRIGGER_BASE_SCHEMA,
     InvalidDeviceAutomationConfig,
 )
-from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_DEVICE_ID, CONF_DEVICE_ID, CONF_PLATFORM, CONF_TYPE
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
@@ -77,12 +76,6 @@ async def async_validate_trigger_config(hass: HomeAssistant, config: ConfigType)
             raise InvalidDeviceAutomationConfig(
                 translation_domain=DOMAIN,
                 translation_key="device_not_valid",
-                translation_placeholders={"device_id": device.id},
-            )
-        if config_entry.state is not ConfigEntryState.LOADED:
-            raise InvalidDeviceAutomationConfig(
-                translation_domain=DOMAIN,
-                translation_key="device_config_entry_not_loaded",
                 translation_placeholders={"device_id": device.id},
             )
 

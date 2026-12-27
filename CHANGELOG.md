@@ -42,7 +42,7 @@ You MUST adhere strictly to the following semantic structure for any new release
 Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues)!
 -->
 
-## [3.7.1] - 2026-12-22
+## [3.7.1] - 2026-12-27
 
 ### ☕ Support the Project
 
@@ -50,7 +50,7 @@ Please report any issues or feedback on [GitHub Issues](https://github.com/steve
 
 ---
 
-Hi everyone! **v3.7.1** is a maintenance and compatibility release that removes unsupported MQTT picture setting controls ([#82](https://github.com/stevene1919/vidaa/issues/82)), improves app list and text-input compatibility across newer VIDAA TVs, and cleans up device metadata and CLI pairing.
+Hi everyone! **v3.7.1** is a major reliability, security, and compatibility release that removes unsupported MQTT picture setting controls ([#82](https://github.com/stevene1919/vidaa/issues/82)), adds **5 new interface translations** (`ar`, `cs`, `ja`, `nl`, `tr`) and **multi-language documentation**, hardens **multi-TV certificate isolation**, **artwork caching**, and **MQTT reconnect/teardown stability**, and fixes **launch_app wake-on-standby**, **device trigger startup validation**, and **MQTT discovery cleanup**.
 
 ---
 
@@ -60,13 +60,25 @@ Hi everyone! **v3.7.1** is a maintenance and compatibility release that removes 
   - Removed the `Picture mode`, `Backlight`, `Brightness`, `Contrast`, `Color`, and `Sharpness` entities, the `vidaa.set_picture_setting` action, and picture keys from the MQTT bridge after confirming modern VIDAA TVs and companion apps no longer expose MQTT picture controls ([#82](https://github.com/stevene1919/vidaa/issues/82)).
   - Existing retired picture entities are automatically pruned from your Home Assistant entity registry on startup so you won't be left with orphaned `unavailable` entities.
   - **Probe capabilities** and **Sound Mode / Bass / Treble** controls remain available.
-- **Broader App List & On-Screen Text Input Compatibility**:
-  - Added automatic fallback support for TVs that report installed apps via the newer `vidaaapplist` endpoint when the standard app list returns empty.
-  - Added fallback support for TVs that use the `Lit_` virtual keyboard text-input payload format, plus platform capability telemetry (`getplatformcapbility`) for diagnostics.
-- **Cleaned Up Device Info Link**:
+- **New Translations & Multi-Language Documentation Portal**:
+  - Added full UI and entity translations for **Arabic (`ar`)**, **Czech (`cs`)**, **Japanese (`ja`)**, **Dutch (`nl`)**, and **Turkish (`tr`)**, plus Portuguese (`pt`) and Serbian (`sr`) READMEs and a multi-language documentation portal.
+- **More Reliable Waking, Pairing & Reconnect Stability**:
+  - Fixed `vidaa.launch_app` so it can wake a TV from deep standby instead of rejecting disconnected TVs up front.
+  - Fixed rapid disconnect/reconnect races, pairing PIN acceptance races, token refresh cancellation locks, and `media_player` debounce timers so entities never get stuck in a stale `on` state when the TV powers off or drops off Wi-Fi.
+  - Fixed `auth_recovery` so re-authentication notices and repair issues are only cleared once the TV actually accepts the refreshed connection.
+  - Improved international app matching (preserving Cyrillic, CJK, and accented characters) and added support for VIDAA `1.08.01` keyboard-close, DLNA stop, init-ready, and on-demand app icon topics.
+- **Multi-TV & Home Assistant Lifecycle Fixes**:
+  - Fixed multi-TV certificate isolation so re-uploading or removing certificates on one TV cannot delete certificates shared with another TV.
+  - Fixed `setup_helpers` so newly ARP-resolved MAC addresses are preserved during setup, and fixed secondary-MAC DHCP IP updates in discovery to reload the TV client automatically.
+  - Fixed device triggers failing validation while Home Assistant is booting or retrying setup, and suppressed spurious boot-time app/source trigger events.
+  - Fixed entry deletion to properly clear retained MQTT Auto-Discovery topics from your broker, and added a future-version guard on config entry migrations.
+  - Added TV names to repair issue titles for clearer multi-TV disambiguation.
+- **Artwork Cache & Security Hardening**:
+  - Hardened local app artwork caching against unsafe URLs/redirects (including DNS-resolved private IPs and non-standard ports), restricted cached files to verified raster image formats, bounded download sizes, and capped cache directory growth.
+- **Broader App List, Text Input & CLI Improvements**:
+  - Added automatic fallback support for `vidaaapplist`, `Lit_` virtual keyboard text-input payloads, and `getplatformcapbility` telemetry.
   - Removed the unused "Visit" / configuration URL from the Home Assistant device page since VIDAA TVs do not host a web configuration UI.
-- **Safer Standalone CLI Pairing**:
-  - `scripts/test_client.py auth` now autogenerates a synthetic `client_id` when `--mac` is omitted so you can pair and test from the CLI alongside a live Home Assistant connection without kicking each other off the TV broker.
+  - `scripts/test_client.py auth` now autogenerates a synthetic `client_id` when `--mac` is omitted, and `state` now uses native async connections.
 
 ---
 
@@ -74,8 +86,14 @@ Hi everyone! **v3.7.1** is a maintenance and compatibility release that removes 
 <summary>🛠️ <b>Full Technical Details & Refactoring</b> (Click to expand)</summary>
 
 - **Picture Settings Removal**: Removed `VidaaPictureModeSelect`, `VidaaBacklightNumber`, `VidaaBrightnessNumber`, `VidaaContrastNumber`, `VidaaColorNumber`, `VidaaSharpnessNumber`, `CONF_ENABLE_PICTURE_CONTROLS`, `SERVICE_SET_PICTURE_SETTING`, `picturesetting` MQTT subscriptions/dispatcher/actions, and corresponding translations, icons, docs, and CLI `set-picture` subcommand; updated `prune_retired_entities`, `select.py`, and `number.py` to prune retired picture entities from `entity_registry`.
-- **Protocol & Telemetry (`protocol/`, `tv/`)**: Added `Lit_` text-input fallback, `getvidaaapplist` / `vidaaapplist` fallback, and `getplatformcapbility` telemetry + diagnostic report integration.
-- **Entity & CLI (`entity.py`, `scripts/test_client.py`, `docs/cli_tools.md`)**: Omitted `configuration_url` from `DeviceInfo`; updated `do_auth` to let `VidaaClient` autogenerate a random synthetic MAC when `--mac` is not provided while still recording `get_arp_mac(ip)` for WoL `mac_address`.
+- **Protocol, Concurrency & Security (`protocol/`, `tv/`, `artwork_cache.py`, `artwork_url.py`)**:
+  - Preserved pending `_disconnect_debounce_handle` across rapid failed reconnects; coordinated `_closing` inside `_reconnect_lock`; removed `async with refresh_lock` from `finally:` blocks; added task exception retrieval and `MqttSessionAdapter._enqueue_on_loop` close guard; prioritized `_auth_code_future` over `_pairing_event_future` and failed active pairing futures on disconnect.
+  - Wired `dlnastop`, `closeinput`, `applisticon`, `initsuccess`, `Lit_` text-input, `vidaaapplist`, and `getplatformcapbility`; fixed `vkbinvoke` JSON parsing, `async_query` fast-fail, `pairing_cascade` non-auth loop exit & brand restore, `cert_extract` encrypted PEM keys, `upnp.py` custom port & bounded SOAP reads, `wol.py` socket reuse, and Unicode `normalize_string()`.
+  - Split `artwork_url.py` for DNS-resolved SSRF checks, raster magic-byte validation, bounded streaming, and 200-file cache eviction; moved `_last_probe` out of `finally:` in `artwork.py`.
+- **HA Lifecycle, Flows, Services & MQTT (`__init__.py`, `flow/`, `services/`, `mqtt/`, `triggers/`)**:
+  - Fixed `flow/isolation.py` `MappingProxyType` check, `async_remove_entry` `async_clear_entry_discovery`, `setup_helpers` stale `entry.data` overwrite, `services/target.py` `HomeAssistantError` & `require_connected=False`, `device_trigger.py` startup validation, `migration.py` `version > 2` guard, `flow/discovery.py` secondary-MAC reload & `probe_client` cleanup, `flow/reconfigure.py` `SSLError` handling, `services/handlers_media.py` multi-TV channel guard, `mqtt/schema.py` `$` prefix rejection, and `lifecycle_hooks.py` `merge_connections` isolation.
+- **Verification & CI (`tests/`, `pyproject.toml`, `scripts/verify.sh`, `.github/workflows/`)**:
+  - Targeted Python 3.14 / HA 2026.11+, enabled branch coverage (`--cov-fail-under=85`), tightened architectural layering & Platinum blocking-I/O guards, and added `pytest-xdist` (`-n auto`) + LAN probe test guards (737 passing tests in ~29s).
 
 </details>
 

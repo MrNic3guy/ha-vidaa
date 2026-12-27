@@ -18,7 +18,7 @@ except ImportError:
 
 from .artwork_cache import (
     _ARTWORK_MAX_REDIRECTS,
-    _is_safe_artwork_url,
+    _is_safe_artwork_url_async,
     async_cache_artwork_urls,
     extract_all_artwork_urls,
     extract_http_icon_url,
@@ -179,7 +179,7 @@ class ArtworkReachabilityTracker:
         try:
             current_url = url
             for _ in range(_ARTWORK_MAX_REDIRECTS + 1):
-                if not _is_safe_artwork_url(current_url):
+                if not await _is_safe_artwork_url_async(current_url):
                     is_reachable = False
                     break
                 async with session.head(current_url, timeout=timeout, allow_redirects=False) as resp:
@@ -205,8 +205,10 @@ class ArtworkReachabilityTracker:
                     "App artwork CDN unreachable (%s); falling back to Material Design Icons",
                     url,
                 )
+            self._last_probe = time.monotonic()
         except (aiohttp.ClientError, TimeoutError, OSError) as err:
             is_reachable = False
+            self._last_probe = time.monotonic()
             if self.reachable:
                 _LOGGER.info(
                     "App artwork CDN unreachable (%s: %s); falling back to Material Design Icons",
@@ -214,7 +216,6 @@ class ArtworkReachabilityTracker:
                     str(err) or type(err).__name__,
                 )
         finally:
-            self._last_probe = time.monotonic()
             self._probing = False
 
         self._failure_count = 0 if is_reachable else self._failure_count + 1
@@ -229,9 +230,7 @@ def should_use_app_artwork(entry: Any) -> bool:
         return False
     rt_data = getattr(entry, "runtime_data", None)
     tracker = getattr(rt_data, "artwork_tracker", None)
-    if isinstance(tracker, ArtworkReachabilityTracker):
-        return tracker.allow_artwork
-    return True
+    return tracker.allow_artwork if isinstance(tracker, ArtworkReachabilityTracker) else True
 
 
 def resolve_artwork_url(entry: Any, remote_url: str | None) -> str | None:

@@ -63,6 +63,7 @@ from .migration import (
     _check_and_manage_legacy_repair,
     async_migrate_entry,
 )
+from .mqtt.discovery import async_clear_entry_discovery
 from .protocol import resolve_ca_certificate, resolve_certificates
 from .services import async_setup_services
 from .setup_helpers import async_build_entry_client, register_client_auth_callbacks, update_entry_tokens
@@ -270,6 +271,9 @@ async def async_remove_entry(hass: HomeAssistant, entry: VidaaConfigEntry) -> No
     if mqtt_bridge is not None and hasattr(mqtt_bridge, "async_clear_discovery"):
         with contextlib.suppress(Exception):
             await mqtt_bridge.async_clear_discovery()
+    else:
+        with contextlib.suppress(Exception):
+            await async_clear_entry_discovery(hass, entry)
 
 
 async def update_listener(hass: HomeAssistant, entry: VidaaConfigEntry) -> None:

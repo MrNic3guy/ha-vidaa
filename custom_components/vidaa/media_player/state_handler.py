@@ -89,8 +89,15 @@ class MediaPlayerStateHandlerMixin(_MediaPlayerAttrBase):
             self._channel_num = None
 
         if parsed["is_on"] and (was_off or not self._source_dict or not self._app_dict) and self.hass:
+
+            async def _safe_query_initial_state() -> None:
+                try:
+                    await self._client.async_query_initial_state()
+                except Exception as err:
+                    _LOGGER.debug("Initial state query failed: %s", err)
+
             task = self.hass.async_create_background_task(
-                self._client.async_query_initial_state(),
+                _safe_query_initial_state(),
                 "vidaa_media_player_initial_state",
             )
             bg_tasks = getattr(self, "_background_tasks", None)
@@ -135,6 +142,8 @@ class MediaPlayerStateHandlerMixin(_MediaPlayerAttrBase):
 
         def _timed_apply() -> None:
             self._debounce_handle = None
+            if self._client and not getattr(self._client, "connected", True):
+                return
             self._apply_state_payload(parsed)
 
         self._debounce_handle = loop.call_later(debounce, _timed_apply)
@@ -172,7 +181,13 @@ class MediaPlayerStateHandlerMixin(_MediaPlayerAttrBase):
         self._state = MediaPlayerState.ON if (self._client and self._client.is_on) else MediaPlayerState.OFF
         self._schedule_ha_update()
 
+    def _cancel_debounce(self) -> None:
+        if self._debounce_handle:
+            self._debounce_handle.cancel()
+            self._debounce_handle = None
+
     def _handle_disconnected(self) -> None:
+        self._cancel_debounce()
         if self._client:
             self._client.is_on = False
         self._paused = False
@@ -180,6 +195,7 @@ class MediaPlayerStateHandlerMixin(_MediaPlayerAttrBase):
         self._schedule_ha_update()
 
     def _handle_auth_failed(self, *args: Any) -> None:
+        self._cancel_debounce()
         if self._client:
             self._client.is_on = False
         self._paused = False

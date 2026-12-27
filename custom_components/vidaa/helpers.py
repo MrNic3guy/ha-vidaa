@@ -117,14 +117,20 @@ def resolve_wol_mac_targets(
     primary = fallback_mac or data_dict.get(CONF_MAC_ADDRESS) or (client_mac if isinstance(client_mac, str) else None)
     secondary = (
         options_dict.get(CONF_SECONDARY_MAC_ADDRESS)
-        or data_dict.get(CONF_SECONDARY_MAC_ADDRESS)
-        or (client_sec_mac if isinstance(client_sec_mac, str) else None)
+        if CONF_SECONDARY_MAC_ADDRESS in options_dict
+        else (
+            data_dict.get(CONF_SECONDARY_MAC_ADDRESS) or (client_sec_mac if isinstance(client_sec_mac, str) else None)
+        )
     )
 
     targets: list[str] = []
+    seen_norm: set[str] = set()
     for candidate in (primary, secondary):
-        if isinstance(candidate, str) and candidate and candidate not in targets:
-            targets.append(candidate)
+        if isinstance(candidate, str) and candidate:
+            norm = candidate.replace("-", ":").replace(".", "").strip().lower()
+            if norm not in seen_norm:
+                seen_norm.add(norm)
+                targets.append(candidate)
     return targets
 
 
@@ -169,6 +175,16 @@ def async_get_device_entry_by_device_id(hass: HomeAssistant, device_id: str) -> 
     device_reg = dr.async_get(hass)
     device: Any = device_reg.async_get(device_id) if hasattr(device_reg, "async_get") else None
     if device is None:
+        raise ValueError(f"Device {device_id} is not a valid {DOMAIN} device.")
+    identifiers = getattr(device, "identifiers", None)
+    if (
+        isinstance(identifiers, (set, list, tuple, frozenset))
+        and identifiers
+        and not any(
+            isinstance(ident, tuple) and len(ident) >= 1 and ident[0] in (DOMAIN, "hisense_vidaa")
+            for ident in identifiers
+        )
+    ):
         raise ValueError(f"Device {device_id} is not a valid {DOMAIN} device.")
 
     return cast(DeviceEntry, device)

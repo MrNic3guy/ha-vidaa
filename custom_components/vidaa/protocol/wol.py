@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import ipaddress
 import logging
 import socket
@@ -34,52 +35,51 @@ def send_wake_on_lan(
             mac_bytes = bytes.fromhex(cleaned_mac)
             magic_packet = b"\xff" * 6 + mac_bytes * 16
 
-            broadcast_targets = set()
+            broadcast_targets: list[str] = []
             if broadcast_ip:
-                broadcast_targets.add(broadcast_ip)
+                broadcast_targets.append(broadcast_ip)
             else:
-                broadcast_targets.add("255.255.255.255")
+                broadcast_targets.append("255.255.255.255")
                 if ip:
-                    try:
+                    with contextlib.suppress(ValueError):
                         ip_obj = ipaddress.ip_address(ip)
                         if isinstance(ip_obj, ipaddress.IPv4Address):
-                            subnet_broadcast = f"{ip.rsplit('.', 1)[0]}.255"
-                            broadcast_targets.add(subnet_broadcast)
-                            broadcast_targets.add(ip)
-                    except ValueError:
-                        pass
+                            ip_str = str(ip_obj)
+                            broadcast_targets.append(f"{ip_str.rsplit('.', 1)[0]}.255")
+                            broadcast_targets.append(ip_str)
+            broadcast_targets = list(dict.fromkeys(broadcast_targets))
 
             mac_sent = False
             last_error: Exception | None = None
-            for p in ports:
-                for target in broadcast_targets:
-                    try:
-                        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-                            sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+                for p in ports:
+                    for target in broadcast_targets:
+                        try:
                             for _ in range(num_packets):
                                 sock.sendto(magic_packet, (target, p))
-                        _LOGGER.debug(
-                            "Sent Wake-on-LAN packet burst (%dx) for MAC %s to %s:%d",
-                            num_packets,
-                            cleaned_mac,
-                            target,
-                            p,
-                        )
-                        mac_sent = True
-                    except Exception as target_err:
-                        last_error = target_err
-                        _LOGGER.debug(
-                            "Wake-on-LAN send failed for MAC %s to %s:%d: %s",
-                            single_mac,
-                            target,
-                            p,
-                            target_err,
-                        )
+                            _LOGGER.debug(
+                                "Sent Wake-on-LAN packet burst (%dx) for MAC %s to %s:%d",
+                                num_packets,
+                                cleaned_mac,
+                                target,
+                                p,
+                            )
+                            mac_sent = True
+                        except OSError as target_err:
+                            last_error = target_err
+                            _LOGGER.debug(
+                                "Wake-on-LAN send failed for MAC %s to %s:%d: %s",
+                                single_mac,
+                                target,
+                                p,
+                                target_err,
+                            )
             if mac_sent:
                 success = True
             elif last_error is not None:
                 _LOGGER.error("Failed to send Wake-on-LAN packet for MAC %s: %s", single_mac, last_error)
-        except Exception as e:
+        except (ValueError, OSError) as e:
             _LOGGER.error("Failed to send Wake-on-LAN packet for MAC %s: %s", single_mac, e)
 
     return success

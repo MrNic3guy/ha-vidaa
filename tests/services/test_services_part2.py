@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 import voluptuous as vol
 from homeassistant.core import HomeAssistant, ServiceCall
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from custom_components.vidaa import async_setup
 from custom_components.vidaa.const import (
@@ -130,7 +130,7 @@ async def test_call_against_disconnected_tvs_raises_not_connected():
 
     call = ServiceCall(domain=DOMAIN, service=SERVICE_SEND_KEY, data={ATTR_KEY: "KEY_HOME", "entity_id": "all"})
 
-    with pytest.raises(ServiceValidationError) as err:
+    with pytest.raises(HomeAssistantError) as err:
         await handlers[SERVICE_SEND_KEY](call)
 
     assert err.value.translation_key == "not_connected"
@@ -149,7 +149,7 @@ async def test_call_against_auth_failed_tvs_raises_auth_required():
 
     call = ServiceCall(domain=DOMAIN, service=SERVICE_SEND_KEY, data={ATTR_KEY: "KEY_HOME", "entity_id": "all"})
 
-    with pytest.raises(ServiceValidationError) as err:
+    with pytest.raises(HomeAssistantError) as err:
         await handlers[SERVICE_SEND_KEY](call)
 
     assert err.value.translation_key == "auth_required"

@@ -7,7 +7,7 @@ import re
 import unicodedata
 from typing import Any
 
-from ..artwork import get_app_icon, get_source_icon
+from ..icons import get_app_icon, get_source_icon
 from .aliases import KEY_ALIASES
 
 _LOGGER = logging.getLogger(__name__)

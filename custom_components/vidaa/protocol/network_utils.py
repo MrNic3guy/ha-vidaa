@@ -1,4 +1,8 @@
-"""Non-blocking network and clock-drift formatting utilities for VIDAA Smart TV."""
+"""Network and clock-drift formatting utilities for VIDAA Smart TV.
+
+Note: ``get_arp_mac`` performs synchronous ARP/procfs I/O and must be called via
+``hass.async_add_executor_job`` or ``asyncio.to_thread`` from async code.
+"""
 
 from __future__ import annotations
 

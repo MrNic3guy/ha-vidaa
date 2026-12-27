@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections import defaultdict
 from collections.abc import Callable
@@ -259,7 +260,13 @@ class CallbackRegistryMixin(_ClientAttrBase):
             return
         loop = getattr(self, "_loop", None)
         if loop and not loop.is_closed():
-            loop.create_task(coro)
+            task = loop.create_task(coro)
+            tasks = getattr(self, "_background_tasks", None)
+            if isinstance(tasks, set):
+                tasks.add(task)
+                task.add_done_callback(tasks.discard)
+        elif asyncio.iscoroutine(coro):
+            coro.close()
 
     def _schedule_list_refresh(self, kind: str) -> None:
         if kind == "sourcelist":

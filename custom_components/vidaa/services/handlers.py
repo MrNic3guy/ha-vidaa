@@ -140,7 +140,7 @@ async def handle_launch_app(hass: HomeAssistant, call: ServiceCall) -> dict[str,
     """Handle launch_app service call."""
     app = str(call.data.get(ATTR_APP) or "")
     requested_app_id = str(call.data.get(ATTR_APP_ID) or "")
-    target_clients = _resolve_service_targets(hass, call)
+    target_clients = _resolve_service_targets(hass, call, require_connected=False)
     lookup_ids = {value.lower() for value in (app, requested_app_id) if value}
 
     async def _run(client: Any) -> dict[str, Any]:

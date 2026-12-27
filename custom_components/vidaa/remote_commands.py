@@ -67,8 +67,8 @@ async def async_execute_remote_commands(
     except (ValueError, TypeError):
         hold_secs = 0.0
 
-    for _ in range(num_repeats):
-        for single_cmd in commands:
+    for repeat_idx in range(num_repeats):
+        for cmd_idx, single_cmd in enumerate(commands):
             if hold_secs and hold_secs > 0:
                 cmd_lower = single_cmd.strip().lower()
                 if cmd_lower in ("ok", "enter", "select", "key_ok"):
@@ -83,6 +83,7 @@ async def async_execute_remote_commands(
                         step_res = await client.async_send_command(single_cmd)
                         if step_res is False:
                             res = False
+                            break
                         await asyncio.sleep(0.1)
             else:
                 res = await client.async_send_command(single_cmd)
@@ -95,5 +96,5 @@ async def async_execute_remote_commands(
                     translation_placeholders={"key": str(single_cmd), "error": "command delivery failed"},
                 )
 
-            if delay_secs > 0:
+            if delay_secs > 0 and not (repeat_idx == num_repeats - 1 and cmd_idx == len(commands) - 1):
                 await asyncio.sleep(delay_secs)

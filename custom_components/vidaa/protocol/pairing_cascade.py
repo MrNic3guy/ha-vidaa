@@ -5,8 +5,10 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import re
 import sys
-from typing import TYPE_CHECKING
+from collections.abc import Coroutine
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from ..client import VidaaClient
@@ -14,10 +16,16 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 
-def _pairing_sleep(delay: float) -> object:
+def _pairing_sleep(delay: float) -> Coroutine[Any, Any, None]:
     mod = sys.modules.get("custom_components.vidaa.protocol.pairing")
     aio = getattr(mod, "asyncio", asyncio)
-    return aio.sleep(delay)
+    coro: Coroutine[Any, Any, None] = aio.sleep(delay)
+    return coro
+
+
+def _is_auth_rejection_error(error: Exception) -> bool:
+    msg = str(error)
+    return bool(re.search(r"\bcode (?:4|5|134|135)\b", msg)) or "Not authorized" in msg
 
 
 class PairingStatusError(Exception):
@@ -51,7 +59,7 @@ async def async_probe_pairing_challenge(client: VidaaClient, timeout: float = 8.
     loop = asyncio.get_running_loop()
     client._loop = loop
     await client.async_disconnect()
-    await _pairing_sleep(0.1)  # type: ignore[misc]
+    await _pairing_sleep(0.1)
 
     client._auth_future = loop.create_future()
     client._pairing_event_future = loop.create_future()
@@ -73,7 +81,7 @@ async def async_probe_pairing_challenge(client: VidaaClient, timeout: float = 8.
                 (f"{client.topics.mobile}ui_service/data/authenticationcodetoast", 0),
             ]
         )
-        await _pairing_sleep(0.3)  # type: ignore[misc]
+        await _pairing_sleep(0.3)
 
         deadline = loop.time() + timeout
         next_trigger = 0.0
@@ -85,9 +93,12 @@ async def async_probe_pairing_challenge(client: VidaaClient, timeout: float = 8.
             if loop.time() >= next_trigger:
                 await client.async_publish(f"{client.topics.ui}actions/gettvstate", "")
                 next_trigger = loop.time() + timeout / 2
-            await _pairing_sleep(0.2)  # type: ignore[misc]
+            await _pairing_sleep(0.2)
         return False
     finally:
+        for fut in (client._auth_future, client._pairing_event_future):
+            if fut is not None and fut.done() and not fut.cancelled():
+                fut.exception()
         client._auth_future = None
         client._pairing_event_future = None
 
@@ -117,11 +128,7 @@ async def async_start_pairing_handshake(client: VidaaClient) -> None:
             await client._async_start_auth_internal(profile=target_profile)
             return
         except Exception as error:
-            error_message = str(error)
-            is_auth_reject = any(
-                code in error_message for code in ("code 5", "code 4", "code 134", "code 135", "Not authorized")
-            )
-            if client.brand == "his" and is_auth_reject:
+            if client.brand == "his" and _is_auth_rejection_error(error):
                 _LOGGER.info(
                     "[%s] Default brand 'his' rejected with auth error (%s); probing candidate OEM brands...",
                     client.ip,
@@ -149,6 +156,7 @@ async def async_start_pairing_handshake(client: VidaaClient) -> None:
                 client.brand = "his"
             raise
     else:  # auto
+        original_brand = getattr(client, "brand", "his") or "his"
         profiles_to_try = ["modern", "middle", "remotenow"]
         if getattr(client, "ip", None):
             try:
@@ -186,35 +194,31 @@ async def async_start_pairing_handshake(client: VidaaClient) -> None:
                 return
             except Exception as error:
                 last_error = error
-                error_message = str(error)
-                if (
-                    "code 5" in error_message
-                    or "code 4" in error_message
-                    or "code 134" in error_message
-                    or "code 135" in error_message
-                    or "Not authorized" in error_message
-                ):
+                if _is_auth_rejection_error(error):
                     _LOGGER.info(
                         "[%s] Auth profile %s rejected by TV (%s), falling back...",
                         client.ip,
                         candidate_profile,
-                        error_message,
+                        error,
                     )
                     continue
                 raise
         if last_error:
-            error_message = str(last_error)
-            is_auth_reject = any(
-                code in error_message for code in ("code 5", "code 4", "code 134", "code 135", "Not authorized")
-            )
-            if client.brand == "his" and is_auth_reject:
+            if (original_brand == "his" or client.brand == "his") and _is_auth_rejection_error(last_error):
                 _LOGGER.info(
-                    "[%s] Default brand 'his' rejected with auth error (%s); probing candidate OEM brands...",
+                    "[%s] Default brand '%s' rejected with auth error (%s); probing candidate OEM brands...",
                     client.ip,
+                    client.brand,
                     last_error,
                 )
                 candidate_profiles = [p for p in profiles_to_try if p != "remotenow"]
-                for candidate_brand in ("tos", "loe", "tpv", "shp", "jvc", "tpo"):
+                candidate_brands: tuple[str, ...] = ("tos", "loe", "tpv", "shp", "jvc", "tpo")
+                if client.brand != "his":
+                    candidate_brands = ("his", *candidate_brands)
+                abort_cascade = False
+                for candidate_brand in candidate_brands:
+                    if abort_cascade:
+                        break
                     client.brand = candidate_brand
                     for candidate_profile in candidate_profiles:
                         try:
@@ -234,14 +238,11 @@ async def async_start_pairing_handshake(client: VidaaClient) -> None:
                             )
                             return
                         except Exception as brand_err:
-                            err_msg = str(brand_err)
-                            if any(
-                                code in err_msg
-                                for code in ("code 5", "code 4", "code 134", "code 135", "Not authorized")
-                            ):
+                            if _is_auth_rejection_error(brand_err):
                                 continue
+                            abort_cascade = True
                             break
-                client.brand = "his"
+                client.brand = original_brand
             raise Exception(
                 f"{last_error}; pairing brand={getattr(client, 'brand', 'his')}, profiles={','.join(profiles_to_try)}"
             ) from last_error
