@@ -131,14 +131,12 @@
         "title": "Entiteti i daljinski upravljač",
         "description": "Konfigurišite prekidače entiteta, kalibraciju slike, podešavanja zvuka i tajminge tastera daljinskog upravljača.",
         "data": {
-          "enable_picture_controls": "Omogući kontrole režima i kalibracije slike",
           "enable_sound_controls": "Omogući birač režima zvuka",
           "enable_audio_only": "Omogući prekidač Samo zvuk (isključen ekran)",
           "key_delay": "Odlaganje između pritisaka tastera (sekunde)",
           "key_repeat": "Broj ponavljanja tastera"
         },
         "data_description": {
-          "enable_picture_controls": "Kreira birač režima slike i klizače za pozadinsko osvetljenje, osvetljenost i kontrast. Podrazumevano je onemogućeno; podržano samo na određenim modelima TV-a sa MQTT menijima slike. Prvo pokrenite „Proveri mogućnosti“.",
           "enable_sound_controls": "Kreira entitet za izbor zvučnih profila ekvilajzera (Standard, Bioskop, Muzika, Govor, Kasno uveče, Sport). Podrazumevano je onemogućeno; zavisi od modela.",
           "enable_audio_only": "Kreira prekidač za isključivanje ekrana dok reprodukcija zvuka ostaje aktivna (idealno za muziku, radio i podkaste).",
           "key_delay": "Pauza između uzastopnih pritisaka tastera prilikom slanja sekvenci komandi ili automatizacija.",
@@ -183,7 +181,7 @@
           "enable_mqtt": "Objavljuje dostupnost TV-a, normalizovani JSON status i mogućnosti uređaja na vaš Home Assistant MQTT broker.",
           "mqtt_topic_prefix": "Osnovna putanja teme za ovaj TV (npr. vidaa/living_room_tv). Ne sme sadržati MQTT džokere (+ ili #).",
           "mqtt_allow_commands": "Pretplaćuje se na teme prefix/set i prefix/set/action kako bi spoljni alati (kao što su Node-RED ili skripte) mogli da upravljaju TV-om.",
-          "mqtt_individual_topics": "Pored JSON teme stanja, objavljuje pojedinačne sačuvane teme za power, volume, muted, source, app, channel, picture_mode i sound_mode.",
+          "mqtt_individual_topics": "Pored JSON teme stanja, objavljuje pojedinačne sačuvane teme za power, volume, muted, source, app, channel i sound_mode.",
           "mqtt_discovery": "Objavljuje zadržane MQTT Discovery konfiguracije pod homeassistant/component/node_id/config kako bi druge Home Assistant instance ili kompatibilni habovi automatski otkrili TV."
         }
       }
@@ -253,29 +251,11 @@
       }
     },
     "select": {
-      "picture_mode": {
-        "name": "Režim slike"
-      },
       "sound_mode": {
         "name": "Režim zvuka"
       }
     },
     "number": {
-      "backlight": {
-        "name": "Pozadinsko osvetljenje"
-      },
-      "brightness": {
-        "name": "Osvetljenost"
-      },
-      "contrast": {
-        "name": "Kontrast"
-      },
-      "color": {
-        "name": "Boja slike"
-      },
-      "sharpness": {
-        "name": "Oštrina slike"
-      },
       "bass": {
         "name": "Duboki tonovi"
       },
@@ -365,20 +345,6 @@
         }
       }
     },
-    "set_picture_setting": {
-      "name": "Postavi podešavanje slike",
-      "description": "Promenite određenu stavku menija za sliku ili parametar kalibracije televizora.",
-      "fields": {
-        "menu_id": {
-          "name": "ID menija",
-          "description": "Brojčani ID menija (npr. 91 za režim slike, 92 za pozadinsko osvetljenje, 93 za svetlinu, 94 za kontrast)."
-        },
-        "menu_value": {
-          "name": "Vrednost menija",
-          "description": "Vrednost podešavanja ili naziv unapred podešenog režima."
-        }
-      }
-    },
     "set_sound_setting": {
       "name": "Postavi podešavanje zvuka",
       "description": "Promenite određenu stavku menija za zvuk ili unapred podešeni režim ekvilajzera televizora.",
@@ -447,9 +413,6 @@
     },
     "launch_app_failed": {
       "message": "Pokretanje aplikacije {app_name} nije uspelo: {error}"
-    },
-    "set_picture_setting_failed": {
-      "message": "Postavljanje podešavanja slike (menu_id={menu_id}) nije uspelo: {error}"
     },
     "set_sound_setting_failed": {
       "message": "Postavljanje podešavanja zvuka (menu_id={menu_id}) nije uspelo: {error}"
@@ -549,7 +512,7 @@
       }
     },
     "auth_token_invalidated": {
-      "title": "VIDAA TV: Potrebna je ponovna autentifikacija",
+      "title": "VIDAA TV: Potrebna je ponovna autentifikacija ({name})",
       "fix_flow": {
         "step": {
           "confirm": {

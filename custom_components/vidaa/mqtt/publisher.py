@@ -213,18 +213,26 @@ class MqttPublishMixin:
     async def _on_get_message(self, msg: mqtt.ReceiveMessage) -> None:
         if not self._active or getattr(msg, "retain", False):
             return
-        raw_payload = msg.payload
-        payload_str = (
-            raw_payload.decode("utf-8", errors="replace") if isinstance(raw_payload, bytes) else str(raw_payload)
-        )
-        if (
-            payload_str.strip().lower() in ("poll", "refresh")
-            and getattr(self.client, "connected", False)
-            and hasattr(self.client, "async_query_initial_state")
-        ):
-            with contextlib.suppress(Exception):
-                await self.client.async_query_initial_state(min_interval=0.0)
-        await self._async_republish_all()
+        task = asyncio.current_task()
+        if isinstance(task, asyncio.Future):
+            self._background_tasks.add(task)
+        try:
+            raw_payload = msg.payload
+            payload_str = (
+                raw_payload.decode("utf-8", errors="replace") if isinstance(raw_payload, bytes) else str(raw_payload)
+            )
+            if (
+                payload_str.strip().lower() in ("poll", "refresh")
+                and getattr(self.client, "connected", False)
+                and hasattr(self.client, "async_query_initial_state")
+            ):
+                with contextlib.suppress(Exception):
+                    await self.client.async_query_initial_state(min_interval=0.0)
+            if getattr(self, "_active", False):
+                await self._async_republish_all()
+        finally:
+            if isinstance(task, asyncio.Future):
+                self._background_tasks.discard(task)
 
     async def _async_publish_command_result(self, command: str, ok: bool, error: str | None) -> None:
         result: dict[str, Any] = {"command": command, "status": "ok" if ok else "error"}

@@ -74,7 +74,7 @@ async def test_rejected_connection_schedules_delayed_reconnect():
         refresh_token_time=int(time.time()),
         refresh_token_duration=30,
     )
-    client._last_refresh_attempt = time.time()  # a refresh was attempted seconds ago
+    client._last_refresh_attempt = time.monotonic()  # a refresh was attempted seconds ago
     client._rejected_refresh_failures = 1
 
     with patch.object(client, "_schedule_rejected_retry") as mock_schedule, patch.object(client, "async_sync_clock"):
@@ -83,7 +83,7 @@ async def test_rejected_connection_schedules_delayed_reconnect():
         assert mock_schedule.call_args[0][0] >= 5.0
 
     # After the backoff has passed a refresh task is started instead
-    client._last_refresh_attempt = time.time() - 10_000
+    client._last_refresh_attempt = time.monotonic() - 10_000
     with (
         patch.object(client._token_manager, "async_refresh_token_and_update_creds") as mock_refresh_task,
         patch.object(client, "_schedule_rejected_retry") as mock_schedule,

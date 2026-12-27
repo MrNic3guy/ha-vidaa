@@ -5,6 +5,8 @@ from __future__ import annotations
 import contextlib
 from typing import Any
 
+from .state_updates import _parse_bool_flag
+
 
 def parse_media_state_broadcast(
     data: dict[str, Any],
@@ -79,14 +81,14 @@ def parse_volume_broadcast(
 
     if vol_type in (2, "2"):
         if "volume_value" in data:
-            muted = data["volume_value"] in (1, "1", True)
+            muted = _parse_bool_flag(data["volume_value"])
         elif "is_mute" in data:
-            muted = data["is_mute"] in (1, "1", True)
+            muted = _parse_bool_flag(data["is_mute"])
         elif "muted" in data:
-            muted = bool(data["muted"])
+            muted = _parse_bool_flag(data["muted"])
     elif "is_mute" in data:
-        muted = data["is_mute"] in (1, "1", True)
+        muted = _parse_bool_flag(data["is_mute"])
     elif "muted" in data:
-        muted = bool(data["muted"])
+        muted = _parse_bool_flag(data["muted"])
 
     return volume, volume_type, muted

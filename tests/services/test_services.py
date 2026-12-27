@@ -18,14 +18,12 @@ from custom_components.vidaa.const import (
     SERVICE_SEND_KEY,
     SERVICE_SEND_KEY_SEQUENCE,
     SERVICE_SEND_TEXT_INPUT,
-    SERVICE_SET_PICTURE_SETTING,
     SERVICE_SET_SOUND_SETTING,
 )
 
 ALL_SERVICE_NAMES = [
     SERVICE_SEND_KEY,
     SERVICE_LAUNCH_APP,
-    SERVICE_SET_PICTURE_SETTING,
     SERVICE_SET_SOUND_SETTING,
     SERVICE_SEND_TEXT_INPUT,
     SERVICE_SEND_KEY_SEQUENCE,
@@ -115,7 +113,6 @@ async def test_services_registration_and_send_key():
     # Ensure all services registered
     assert f"{DOMAIN}.{SERVICE_SEND_KEY}" in registered_services
     assert f"{DOMAIN}.{SERVICE_LAUNCH_APP}" in registered_services
-    assert f"{DOMAIN}.{SERVICE_SET_PICTURE_SETTING}" in registered_services
     assert f"{DOMAIN}.{SERVICE_SET_SOUND_SETTING}" in registered_services
     assert f"{DOMAIN}.{SERVICE_SEND_TEXT_INPUT}" in registered_services
 

@@ -25,13 +25,7 @@ from .actions_power import (
 )
 from .actions_settings import TvSettingsActionsMixin
 from .settings import (
-    async_get_picture_settings,
     async_get_sound_settings,
-    async_set_backlight,
-    async_set_brightness,
-    async_set_contrast,
-    async_set_picture_mode,
-    async_set_picture_setting,
     async_set_sound_mode,
     async_set_sound_setting,
 )
@@ -45,7 +39,6 @@ __all__ = [
     "async_change_source",
     "async_change_source_by_name_or_id",
     "async_cycle_source",
-    "async_get_picture_settings",
     "async_get_sound_settings",
     "async_launch_app",
     "async_launch_app_by_name",
@@ -53,11 +46,6 @@ __all__ = [
     "async_send_command",
     "async_send_key",
     "async_send_text_input",
-    "async_set_backlight",
-    "async_set_brightness",
-    "async_set_contrast",
-    "async_set_picture_mode",
-    "async_set_picture_setting",
     "async_set_sound_mode",
     "async_set_sound_setting",
     "async_set_volume",

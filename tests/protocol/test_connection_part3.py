@@ -189,17 +189,14 @@ async def test_auth_lifecycle_and_dispatcher_branches() -> None:
     client._dispatch_state_update = MagicMock()
     client._dispatch_volume_update = MagicMock()
     client._dispatch_hotel_mode_update = MagicMock()
-    client._dispatch_picture_update = MagicMock()
     client._dispatch_sound_update = MagicMock()
     dispatch_incoming_mqtt_message(
         client, f"{client.topics.broadcast}platform_service/actions/volumechange", '{"volume_value": 10}'
     )
     dispatch_incoming_mqtt_message(client, f"{client.topics.broadcast}platform_service/actions/tvwake", "")
     dispatch_incoming_mqtt_message(client, f"{client.topics.broadcast}ui_service/data/hotelmodechange", "true")
-    dispatch_incoming_mqtt_message(client, f"{client.topics.mobile}platform_service/data/picturesetting", "[]")
     dispatch_incoming_mqtt_message(client, f"{client.topics.mobile}platform_service/data/soundsetting", "[]")
     client._dispatch_hotel_mode_update.assert_called_with(True)
-    client._dispatch_picture_update.assert_called_with([])
     client._dispatch_sound_update.assert_called_with([])
 
     # Invalid JSON paths on all topic handlers
@@ -209,7 +206,6 @@ async def test_auth_lifecycle_and_dispatcher_branches() -> None:
         f"{client.topics.broadcast}ui_service/data/hotelmodechange",
         f"{client.topics.mobile}ui_service/data/sourcelist",
         f"{client.topics.mobile}ui_service/data/applist",
-        f"{client.topics.mobile}platform_service/data/picturesetting",
         f"{client.topics.mobile}platform_service/data/soundsetting",
         f"{client.topics.mobile}platform_service/data/getdeviceinfo",
     ):

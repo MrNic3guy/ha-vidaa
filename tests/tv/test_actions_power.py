@@ -97,7 +97,7 @@ async def test_async_turn_on_tv():
 
     # 2. Connected, standby, recent wake (< 3s)
     client.is_on = False
-    client._last_wake_time = time.time()
+    client._last_wake_time = time.monotonic()
     assert await async_turn_on_tv(client, settle_delay=0) is True
     client.async_send_key.assert_not_awaited()
     assert client.is_on is True
@@ -105,7 +105,7 @@ async def test_async_turn_on_tv():
     # 3. Connected, standby, recent toggle cooldown
     client.is_on = False
     client._last_wake_time = 0.0
-    client._last_power_toggle_time = time.time()
+    client._last_power_toggle_time = time.monotonic()
     assert await async_turn_on_tv(client, settle_delay=0) is True
     client.async_send_key.assert_not_awaited()
 
@@ -114,15 +114,21 @@ async def test_async_turn_on_tv():
     client._last_power_toggle_time = 0.0
 
     async def _mock_sleep(delay):
-        client._last_wake_time = time.time()
+        client._last_wake_time = time.monotonic()
 
     with patch("asyncio.sleep", side_effect=_mock_sleep):
         assert await async_turn_on_tv(client, settle_delay=0.1) is True
     client.async_send_key.assert_not_awaited()
 
-    # 5. Connected in standby -> sends KEY_POWER
+    # 5. Connected in standby -> sends KEY_POWER and confirms wake without WoL
     client.is_on = False
     client._last_wake_time = 0.0
+
+    async def _wake_tv(_key: str) -> bool:
+        client.is_on = True
+        return True
+
+    client.async_send_key = AsyncMock(side_effect=_wake_tv)
     assert await async_turn_on_tv(client, settle_delay=0) is True
     client.async_send_key.assert_awaited_with("KEY_POWER")
     assert client.is_on is True
@@ -136,7 +142,7 @@ async def test_async_turn_on_tv():
     client.nudge_reconnect = MagicMock()
     client.async_ensure_connected = AsyncMock()
 
-    now = time.time()
+    now = time.monotonic()
     client._connected_time = now
     client._last_standby_time = now + 10
 
@@ -173,7 +179,7 @@ async def test_async_turn_off_tv():
 async def test_tv_power_actions_mixin():
     client = DummyPowerClient()
     await client.async_query_initial_state()
-    assert await client.async_turn_on(settle_delay=0) is True
+    assert await client.async_turn_on(settle_delay=0, wake_confirm_timeout=0) is True
     assert await client.async_turn_off() is True
 
 
@@ -218,11 +224,16 @@ async def test_async_turn_off_tv_sets_standby_guard_timestamp() -> None:
 
 @pytest.mark.anyio
 async def test_async_turn_on_tv_skips_wol_when_connected_in_standby() -> None:
-    """Connected standby/fake_sleep sends KEY_POWER without WoL to prevent double-toggle (#89)."""
+    """Connected standby/fake_sleep sends KEY_POWER without WoL when TV wakes (#89)."""
     client = DummyPowerClient()
     client.connected = True
     client.is_on = False
 
+    async def _wake_on_key(_key: str) -> bool:
+        client.is_on = True
+        return True
+
+    client.async_send_key = AsyncMock(side_effect=_wake_on_key)
     assert await async_turn_on_tv(client, mac_targets=["aa:bb:cc:dd:ee:ff"], settle_delay=0) is True
     client.async_send_key.assert_awaited_once_with("KEY_POWER")
     client.send_wake_on_lan.assert_not_called()
@@ -267,27 +278,3 @@ async def test_async_turn_on_tv_connected_key_failure_without_disconnect_returns
     client.send_wake_on_lan.assert_not_called()
     assert client._last_power_toggle_time == 0.0
     assert client.is_on is False
-
-
-@pytest.mark.anyio
-async def test_async_turn_on_tv_reconnect_suppresses_key_power_within_cooldown() -> None:
-    """Reconnect loop skips KEY_POWER when within POWER_TOGGLE_COOLDOWN even if standby confirmed."""
-    client = DummyPowerClient()
-    client.connected = False
-    client.is_on = False
-    client.nudge_reconnect = MagicMock()
-    client.async_ensure_connected = AsyncMock()
-    client._last_power_toggle_time = time.time()
-
-    async def _reconnect_standby(_delay: float) -> None:
-        client.connected = True
-        now = time.time()
-        client._connected_time = now
-        client._last_standby_time = now + 1
-
-    with patch("asyncio.sleep", side_effect=_reconnect_standby):
-        assert await async_turn_on_tv(client, mac_targets=["aa:bb:cc:dd:ee:ff"], timeout=0.5, settle_delay=0) is True
-
-    client.send_wake_on_lan.assert_called_once()
-    client.async_send_key.assert_not_awaited()
-    assert client.is_on is True

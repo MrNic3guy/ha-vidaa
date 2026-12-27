@@ -72,7 +72,6 @@ async def test_beginner_xapk_upload_partner_brand_early_tokenissuance_journey(tm
 
     assert result["type"] == "create_entry"
     assert result["options"]["enable_wol"] is True
-    assert result["options"]["enable_picture_controls"] is False
     assert result["options"]["enable_sound_controls"] is False
     data = result["data"]
     assert data[CONF_BRAND] == "tos"

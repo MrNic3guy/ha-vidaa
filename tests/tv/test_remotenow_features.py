@@ -16,6 +16,9 @@ from custom_components.vidaa.tv.actions_input import (
     async_change_channel_param,
     async_get_channel_list,
     async_get_channel_list_info,
+    async_get_platform_capability,
+    async_get_vidaa_applist,
+    async_send_text_input,
 )
 from custom_components.vidaa.tv.aliases_keys import KEY_ALIASES
 from custom_components.vidaa.tv.callbacks import CallbackRegistryMixin
@@ -27,7 +30,7 @@ from custom_components.vidaa.tv.channels import (
 from custom_components.vidaa.tv.media_actions import async_execute_play_media
 from custom_components.vidaa.tv.settings import (
     _build_setting_set_payload,
-    async_get_picture_settings,
+    async_get_sound_settings,
 )
 from custom_components.vidaa.tv.state import TvStateMixin, apply_state_update
 
@@ -204,7 +207,7 @@ async def test_callback_mixin_keyboard_channellist_and_refresh() -> None:
 
 @pytest.mark.anyio
 async def test_settings_payload_edge_cases_and_ui_service_query() -> None:
-    """Verify _build_setting_set_payload types and dual-service picture menu query."""
+    """Verify _build_setting_set_payload types and dual-service sound menu query."""
     assert json.loads(_build_setting_set_payload(4, True))["menu_value_type"] == "int"
     assert json.loads(_build_setting_set_payload(4, 50.0))["menu_value"] == 50
     assert json.loads(_build_setting_set_payload(4, "-5")) == {
@@ -213,16 +216,12 @@ async def test_settings_payload_edge_cases_and_ui_service_query() -> None:
         "menu_value": -5,
         "menu_value_type": "int",
     }
-    assert json.loads(_build_setting_set_payload(91, "Cinema Day"))["menu_value_type"] == "string"
+    assert json.loads(_build_setting_set_payload(1, "Theatre"))["menu_value_type"] == "string"
 
     client = _make_mock_client()
-    await async_get_picture_settings(client)
-    client.async_publish.assert_any_await(
-        f"{client.topics.ui}actions/picturesetting",
-        json.dumps({"action": "get_menu_info"}),
-    )
-    client.async_publish.assert_any_await(
-        f"{client.topics.platform}actions/picturesetting",
+    await async_get_sound_settings(client)
+    client.async_publish.assert_awaited_once_with(
+        f"{client.topics.platform}actions/soundsetting",
         json.dumps({"action": "get_menu_info"}),
     )
 
@@ -242,3 +241,44 @@ def test_state_update_channel_param_and_remote_setting() -> None:
         assert client.channel_number == "7"
     finally:
         client._loop.close()
+
+
+@pytest.mark.anyio
+async def test_vidaa_108_text_input_applist_and_platform_capability() -> None:
+    """Verify Lit_ text input fallback, vidaaapplist fallback, and getplatformcapbility."""
+    client = _make_mock_client()
+    assert await async_send_text_input(client, "hello") is True
+    client.async_publish.assert_any_await(f"{client.topics.remote}actions/input", "Lit_hello")
+
+    client.async_publish.reset_mock()
+    assert await async_send_text_input(client, "hello", action="clear") is True
+    for call in client.async_publish.await_args_list:
+        assert not call.args[0].endswith("actions/input")
+
+    assert await async_get_vidaa_applist(client) is True
+    client.async_publish.assert_awaited_with(f"{client.topics.ui}actions/vidaaapplist", "")
+
+    assert await async_get_platform_capability(client) is True
+    client.async_publish.assert_awaited_with(f"{client.topics.platform}actions/getplatformcapbility", "")
+
+    dispatch_incoming_mqtt_message(
+        client,
+        f"{client.topics.mobile}ui_service/data/vidaaapplist",
+        json.dumps([{"appId": "3", "name": "YouTube"}]),
+    )
+    client._dispatch_applist_update.assert_called_once_with([{"appId": "3", "name": "YouTube"}])
+
+    dispatch_incoming_mqtt_message(
+        client,
+        f"{client.topics.mobile}platform_service/data/getplatformcapbility",
+        json.dumps({"chip": "MTK9602"}),
+    )
+    client._dispatch_platform_capability_update.assert_called_once_with({"chip": "MTK9602"})
+
+    loop = asyncio.get_running_loop()
+    cb_client = _DummyCallbackClient(loop)
+    cb_client._dispatch_applist_update([])
+    await asyncio.sleep(0)
+    cb_client.async_publish.assert_any_await(f"{cb_client.topics.ui}actions/vidaaapplist", "")
+    cb_client._dispatch_platform_capability_update({"chip": "MTK9602"})
+    assert cb_client.platform_capability == {"chip": "MTK9602"}

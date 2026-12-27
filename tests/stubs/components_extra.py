@@ -69,7 +69,7 @@ def register_extra_components(components: types.ModuleType) -> None:
 
         @property
         def is_on(self):
-            return getattr(self, "_attr_is_on", False)
+            return getattr(self, "_attr_is_on", None)
 
     class SwitchDeviceClass:
         SWITCH = "switch"

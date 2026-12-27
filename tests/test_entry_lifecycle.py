@@ -25,14 +25,12 @@ from custom_components.vidaa.const import (
     SERVICE_SEND_KEY,
     SERVICE_SEND_KEY_SEQUENCE,
     SERVICE_SEND_TEXT_INPUT,
-    SERVICE_SET_PICTURE_SETTING,
     SERVICE_SET_SOUND_SETTING,
 )
 
 ALL_SERVICES = [
     SERVICE_SEND_KEY,
     SERVICE_LAUNCH_APP,
-    SERVICE_SET_PICTURE_SETTING,
     SERVICE_SET_SOUND_SETTING,
     SERVICE_SEND_TEXT_INPUT,
     SERVICE_SEND_KEY_SEQUENCE,
@@ -225,6 +223,7 @@ async def test_remove_entry_deletes_persistent_issues(mock_entry, monkeypatch):
     assert deleted == [
         (DOMAIN, f"certificate_missing_{mock_entry.entry_id}"),
         (DOMAIN, f"auth_token_invalidated_{mock_entry.entry_id}"),
+        (DOMAIN, f"hostname_not_supported_{mock_entry.entry_id}"),
     ]
 
 

@@ -134,14 +134,7 @@ async def test_source_app_channel_key_text_and_settings(mock_client, mock_entry)
     ) == (True, None)
     mock_client.async_send_text_input.assert_awaited_once_with("search", action="replace")
 
-    assert (await async_execute_mqtt_command(hass, mock_entry, mock_client, "picture_mode", "Cinema Day")) == (
-        True,
-        None,
-    )
     assert (await async_execute_mqtt_command(hass, mock_entry, mock_client, "sound_mode", "Theatre")) == (True, None)
-    assert (await async_execute_mqtt_command(hass, mock_entry, mock_client, "backlight", 75)) == (True, None)
-    assert (await async_execute_mqtt_command(hass, mock_entry, mock_client, "brightness", 50)) == (True, None)
-    assert (await async_execute_mqtt_command(hass, mock_entry, mock_client, "contrast", 60)) == (True, None)
 
 
 @pytest.mark.anyio
@@ -297,4 +290,4 @@ async def test_individual_topic_json_and_sequence_limits(mock_client, mock_entry
         assert ok is False and "Invalid volume payload" in (err or "")
 
     ok, err = await async_execute_mqtt_command(hass, mock_entry, mock_client, "brightness", "")
-    assert ok is False and "Invalid brightness payload" in (err or "")
+    assert ok is False and "Unsupported command" in (err or "")

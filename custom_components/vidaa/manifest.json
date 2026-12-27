@@ -19,6 +19,7 @@
   "quality_scale": "bronze",
   "requirements": [
     "aiomqtt>=2.3.0",
+    "cryptography>=41.0.0",
     "defusedxml>=0.7.1"
   ],
   "ssdp": [
@@ -26,7 +27,7 @@
       "st": "urn:schemas-upnp-org:device:MediaRenderer:1"
     }
   ],
-  "version": "3.7.0",
+  "version": "3.7.1",
   "zeroconf": [
     {
       "type": "_airplay._tcp.local.",

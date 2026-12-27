@@ -4,13 +4,28 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import hashlib
+import inspect
 import logging
 import os
+import tempfile
 from typing import Any
+from urllib.parse import urljoin
 
 import aiohttp
 
+from .artwork_url import (
+    _BLOCKED_HOSTNAMES,
+    _CONTENT_TYPE_TO_EXT,
+    _has_valid_image_magic,
+    _is_public_ip,
+    _is_safe_artwork_url,
+    _is_safe_artwork_url_async,
+    artwork_cache_filename,
+    artwork_url_hash,
+    extract_all_artwork_urls,
+    extract_http_icon_url,
+    extract_sample_artwork_url,
+)
 from .const import DOMAIN
 
 try:
@@ -21,68 +36,64 @@ except ImportError:
 _LOGGER = logging.getLogger(__name__)
 
 ARTWORK_STATIC_URL_PATH = "/vidaa_artwork"
+ARTWORK_STATIC_REGISTERED_KEY = f"{DOMAIN}_artwork_static_registered"
 ARTWORK_MAX_BYTES = 512 * 1024
+ARTWORK_MAX_CACHED_FILES = 200
 ARTWORK_DOWNLOAD_CONCURRENCY = 4
-_CANDIDATE_EXTENSIONS = (".png", ".jpg", ".webp", ".gif", ".svg")
-_CONTENT_TYPE_TO_EXT = {
-    "image/png": ".png",
-    "image/jpeg": ".jpg",
-    "image/jpg": ".jpg",
-    "image/webp": ".webp",
-    "image/gif": ".gif",
-    "image/svg+xml": ".svg",
-}
+_ARTWORK_MAX_REDIRECTS = 3
+_CANDIDATE_EXTENSIONS = (".png", ".jpg", ".webp", ".gif")
+
+__all__ = [
+    "ARTWORK_DOWNLOAD_CONCURRENCY",
+    "ARTWORK_MAX_BYTES",
+    "ARTWORK_MAX_CACHED_FILES",
+    "ARTWORK_STATIC_REGISTERED_KEY",
+    "ARTWORK_STATIC_URL_PATH",
+    "_BLOCKED_HOSTNAMES",
+    "_CONTENT_TYPE_TO_EXT",
+    "_has_valid_image_magic",
+    "_is_public_ip",
+    "_is_safe_artwork_url",
+    "_is_safe_artwork_url_async",
+    "artwork_cache_filename",
+    "artwork_url_hash",
+    "async_cache_artwork_urls",
+    "async_register_artwork_static_path",
+    "extract_all_artwork_urls",
+    "extract_http_icon_url",
+    "extract_sample_artwork_url",
+    "resolve_artwork_cache_dir",
+    "scan_cached_artwork",
+    "write_cached_artwork",
+]
 
 
-def extract_http_icon_url(raw_icon: Any) -> str | None:
-    """Extract a clean HTTP(S) URL from a raw VIDAA httpIcon string."""
-    if not isinstance(raw_icon, str) or "http" not in raw_icon:
+async def _read_bounded_body(resp: Any, max_bytes: int = ARTWORK_MAX_BYTES) -> bytes | None:
+    """Read response body up to max_bytes, streaming chunks when supported."""
+    headers = getattr(resp, "headers", None)
+    if headers and hasattr(headers, "get"):
+        raw_len = headers.get("Content-Length") or headers.get("content-length")
+        if raw_len is not None:
+            with contextlib.suppress(ValueError, TypeError):
+                if int(raw_len) > max_bytes:
+                    return None
+
+    content = getattr(resp, "content", None)
+    iter_fn = getattr(content, "iter_chunked", None)
+    if callable(iter_fn):
+        chunk_iter = iter_fn(16384)
+        if isinstance(content, aiohttp.StreamReader) or inspect.isasyncgen(chunk_iter):
+            buf = bytearray()
+            async for chunk in chunk_iter:
+                buf.extend(chunk)
+                if len(buf) > max_bytes:
+                    return None
+            return bytes(buf) if buf else None
+
+    body = await resp.read()
+    if not isinstance(body, (bytes, bytearray)) or not body or len(body) > max_bytes:
         return None
-    cleaned = "http" + raw_icon.split("http", 1)[1].strip()
-    if cleaned.startswith(("http://", "https://")):
-        return cleaned
-    return None
-
-
-def extract_sample_artwork_url(apps: Any) -> str | None:
-    """Return the first valid artwork URL from a TV applist payload."""
-    if not isinstance(apps, list):
-        return None
-    for app in apps:
-        if isinstance(app, dict) and (url := extract_http_icon_url(app.get("httpIcon"))):
-            return url
-    return None
-
-
-def extract_all_artwork_urls(apps: Any) -> list[str]:
-    """Return deduplicated valid artwork URLs from a TV applist payload."""
-    if not isinstance(apps, list):
-        return []
-    urls: list[str] = []
-    seen: set[str] = set()
-    for app in apps:
-        if isinstance(app, dict) and (url := extract_http_icon_url(app.get("httpIcon"))) and url not in seen:
-            seen.add(url)
-            urls.append(url)
-    return urls
-
-
-def artwork_url_hash(url: str) -> str:
-    """Return a stable short hash stem for an app artwork URL."""
-    return hashlib.sha256(url.encode("utf-8")).hexdigest()[:16]
-
-
-def artwork_cache_filename(url: str, content_type: str = "") -> str:
-    """Return deterministic cache filename for an artwork URL and MIME type."""
-    stem = artwork_url_hash(url)
-    ext = _CONTENT_TYPE_TO_EXT.get(content_type.split(";", 1)[0].strip().lower())
-    if not ext:
-        path = url.split("?", 1)[0].lower()
-        for candidate in (".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"):
-            if path.endswith(candidate):
-                ext = ".jpg" if candidate == ".jpeg" else candidate
-                break
-    return f"{stem}{ext or '.png'}"
+    return bytes(body)
 
 
 def resolve_artwork_cache_dir(hass: Any) -> str | None:
@@ -126,10 +137,22 @@ def write_cached_artwork(cache_dir: str, filename: str, data: bytes) -> str:
     """Atomically write artwork bytes to cache_dir and return the file path."""
     os.makedirs(cache_dir, exist_ok=True)
     target = os.path.join(cache_dir, filename)
-    tmp_path = f"{target}.tmp"
-    with open(tmp_path, "wb") as fh:
-        fh.write(data)
-    os.replace(tmp_path, target)
+    fd, tmp_path = tempfile.mkstemp(dir=cache_dir, prefix=f".{filename}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+        os.replace(tmp_path, target)
+        with contextlib.suppress(OSError):
+            entries = [os.path.join(cache_dir, f) for f in os.listdir(cache_dir) if not f.startswith(".")]
+            if len(entries) > ARTWORK_MAX_CACHED_FILES:
+                entries.sort(key=os.path.getmtime)
+                for old in entries[: len(entries) - ARTWORK_MAX_CACHED_FILES]:
+                    with contextlib.suppress(OSError):
+                        os.unlink(old)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp_path)
+        raise
     return target
 
 
@@ -142,15 +165,12 @@ async def async_register_artwork_static_path(hass: Any, cache_dir: str) -> None:
     if not callable(register_fn):
         return
     data = getattr(hass, "data", None)
-    if not isinstance(data, dict):
+    if not isinstance(data, dict) or data.get(ARTWORK_STATIC_REGISTERED_KEY):
         return
-    domain_data = data.setdefault(DOMAIN, {})
-    if not isinstance(domain_data, dict) or domain_data.get("artwork_static_registered"):
-        return
-    domain_data["artwork_static_registered"] = True
     with contextlib.suppress(Exception):
         await hass.async_add_executor_job(os.makedirs, cache_dir, 0o755, True)
         await register_fn([StaticPathConfig(ARTWORK_STATIC_URL_PATH, cache_dir, cache_headers=True)])
+        data[ARTWORK_STATIC_REGISTERED_KEY] = True
 
 
 async def async_cache_artwork_urls(
@@ -188,25 +208,37 @@ async def async_cache_artwork_urls(
     async def _fetch_one(url: str) -> tuple[str, str] | None:
         async with sem:
             try:
-                async with session.get(url, timeout=timeout, allow_redirects=True) as resp:
-                    if not (200 <= getattr(resp, "status", 0) < 400):
+                current_url = url
+                for _ in range(_ARTWORK_MAX_REDIRECTS + 1):
+                    if not await _is_safe_artwork_url_async(current_url):
                         return None
-                    headers = getattr(resp, "headers", None)
-                    ct = ""
-                    if headers and hasattr(headers, "get"):
-                        ct = str(headers.get("Content-Type") or headers.get("content-type") or "")
-                    ct_clean = ct.split(";", 1)[0].strip().lower()
-                    if ct_clean and not ct_clean.startswith("image/"):
-                        return None
-                    body = await resp.read()
-                    if not body or len(body) > ARTWORK_MAX_BYTES:
-                        return None
-                    filename = artwork_cache_filename(url, ct_clean)
-                    if hasattr(hass, "async_add_executor_job"):
-                        await hass.async_add_executor_job(write_cached_artwork, cache_dir, filename, body)
-                    else:
-                        write_cached_artwork(cache_dir, filename, body)
-                    return url, f"{ARTWORK_STATIC_URL_PATH}/{filename}"
+                    async with session.get(current_url, timeout=timeout, allow_redirects=False) as resp:
+                        status = getattr(resp, "status", 0)
+                        headers = getattr(resp, "headers", None)
+                        if status in (301, 302, 303, 307, 308) and headers and hasattr(headers, "get"):
+                            location = headers.get("Location") or headers.get("location")
+                            if not isinstance(location, str) or not location.strip():
+                                return None
+                            current_url = urljoin(current_url, location.strip())
+                            continue
+                        if not (200 <= status < 300):
+                            return None
+                        ct = ""
+                        if headers and hasattr(headers, "get"):
+                            ct = str(headers.get("Content-Type") or headers.get("content-type") or "")
+                        ct_clean = ct.split(";", 1)[0].strip().lower()
+                        if ct_clean and ct_clean not in _CONTENT_TYPE_TO_EXT:
+                            return None
+                        body = await _read_bounded_body(resp, ARTWORK_MAX_BYTES)
+                        if not body or not _has_valid_image_magic(body):
+                            return None
+                        filename = artwork_cache_filename(url, ct_clean)
+                        if hasattr(hass, "async_add_executor_job"):
+                            await hass.async_add_executor_job(write_cached_artwork, cache_dir, filename, body)
+                        else:
+                            write_cached_artwork(cache_dir, filename, body)
+                        return url, f"{ARTWORK_STATIC_URL_PATH}/{filename}"
+                return None
             except Exception as err:
                 _LOGGER.debug("Failed to cache artwork %s: %s", url, err)
                 return None

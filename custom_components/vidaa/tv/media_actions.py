@@ -112,6 +112,9 @@ async def async_execute_play_media(
             if res:
                 return True
 
+        if not any(ch.isdigit() for ch in clean_id):
+            return False
+
         all_ok = True
         for char in clean_id:
             if char.isdigit():

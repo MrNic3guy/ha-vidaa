@@ -1,0 +1,554 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "إعداد تلفاز VIDAA Smart TV",
+        "description": "أدخل عنوان IP الخاص بتلفاز VIDAA.",
+        "data": {
+          "ip_address": "عنوان IP",
+          "auth_profile": "ملف المصادقة / الشهادة",
+          "brand": "العلامة التجارية للتلفاز (نظام VIDAA OS)"
+        },
+        "sections": {
+          "advanced_options": {
+            "name": "خيارات الاتصال المتقدمة والعلامة التجارية",
+            "description": "اختياري: تجاوز التفاوض التلقائي للملف الشخصي واكتشاف الشركة المصنعة."
+          }
+        }
+      },
+      "discovery_confirm": {
+        "title": "تم اكتشاف تلفاز VIDAA Smart TV",
+        "description": "هل تريد إعداد {name} على العنوان {ip_address}؟"
+      },
+      "auth": {
+        "title": "أدخل رمز PIN الخاص بالتلفاز",
+        "description": "يجب أن يظهر الآن رمز PIN مكون من 4 أرقام على {name} ({ip_address}). يرجى إدخاله أدناه.",
+        "data": {
+          "pin_code": "رمز PIN"
+        }
+      },
+      "reauth_confirm": {
+        "title": "إعادة مصادقة تلفاز VIDAA TV",
+        "description": "يحتاج Home Assistant إلى الاقتران بتلفاز VIDAA ({ip_address}) مرة أخرى. اضغط على إرسال: إذا كان التلفاز في وضع الاستعداد، فسيحاول Home Assistant إيقاظه، ثم سيظهر رمز PIN على شاشة التلفاز."
+      },
+      "reconfigure": {
+        "title": "إعادة تكوين تلفاز VIDAA Smart TV",
+        "description": "حدّث إعدادات الاتصال أو أعد الاقتران بتلفاز VIDAA.",
+        "data": {
+          "ip_address": "عنوان IP",
+          "auth_profile": "ملف المصادقة / الشهادة",
+          "brand": "العلامة التجارية للتلفاز (نظام VIDAA OS)"
+        }
+      },
+      "upload": {
+        "title": "رفع شهادة العميل أو التطبيق",
+        "description": "تتطلب أجهزة تلفاز VIDAA شهادات عميل TLS للاتصال الآمن. ارفع حزمة تطبيق VIDAA / RemoteNOW الرسمية لنظام Android (.apk / .xapk) أو مخزن مفاتيح مستخرج (.p12 / .pfx / .pem / .crt). سيقوم Home Assistant باستخراج الشهادات وتأمينها تلقائياً.",
+        "data": {
+          "cert_file": "حزمة التطبيق أو ملف مخزن المفاتيح",
+          "manual_paths": "إدخال مسارات الملفات يدوياً بدلاً من ذلك"
+        }
+      },
+      "certs": {
+        "title": "شهادات العميل",
+        "description": "قم بتكوين شهادات عميل TLS/SSL للتواصل مع تلفاز VIDAA Smart TV. ضع شهاداتك في {cert_dir} ({cert_file} و {key_file}).",
+        "data": {
+          "use_ssl": "استخدام اتصال SSL/TLS مشفر",
+          "certfile": "مسار ملف الشهادة (.crt / .pem)",
+          "keyfile": "مسار ملف المفتاح الخاص (.key / .pem)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "فشل الاتصال بالتلفاز.",
+      "invalid_ip": "أدخل عنوان IP صالحاً (أسماء مضيفي DNS غير مدعومة).",
+      "tv_not_awake": "لم يستجب التلفاز. قم بتشغيله بجهاز التحكم عن بُعد، وانتظر حتى تظهر الصورة، ثم اضغط على إرسال مرة أخرى.",
+      "invalid_auth": "رمز PIN غير صالح. يرجى المحاولة مرة أخرى.",
+      "certs_not_found": "لم يتم العثور على ملف الشهادة أو المفتاح الخاص في المسار المحدد. يرجى التحقق من موقع الملف والأذونات.",
+      "unknown": "حدث خطأ غير معروف.",
+      "invalid_ssl_cert": "فشل التحقق من شهادة SSL أو المفتاح الخاص. تأكد من أن الملفات بصيغة PEM غير مشفرة صالحة أو PKCS#12 مدعومة ومتطابقة مع بعضها.",
+      "invalid_cert_archive": "تعذر استخراج مخزن شهادات VIDAA صالح من الملف المرفوع. يرجى التحقق من ملف APK أو P12.",
+      "file_too_large": "يتجاوز الملف المرفوع حد الحجم البالغ 150 ميجابايت.",
+      "no_p12_found": "لم يتم العثور على مخزن مفاتيح VIDAA PKCS#12 متوافق داخل الأرشيف المرفوع.",
+      "p12_decrypt_failed": "فشل فك تشفير مخزن الشهادات. تعذر التحقق من كلمة مرور الأرشيف.",
+      "invalid_pem_bundle": "يجب أن يحتوي ملف PEM/CRT المرفوع على كل من الشهادة والمفتاح الخاص غير المشفر."
+    },
+    "abort": {
+      "reauth_successful": "تمت إعادة المصادقة بنجاح.",
+      "reconfigure_successful": "تمت إعادة التكوين بنجاح.",
+      "already_configured": "هذا الجهاز مكوّن بالفعل.",
+      "not_vidaa_tv": "الجهاز المكتشف ليس تلفاز VIDAA Smart TV متوافقاً.",
+      "unique_id_mismatch": "التلفاز الموجود على عنوان IP هذا لا يطابق الجهاز المكوّن لهذا الإدخال."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "خيارات تلفاز VIDAA Smart TV",
+        "description": "اختر فئة خيارات لتكوينها:",
+        "menu_options": {
+          "power_network": "⚡ الطاقة والشبكة",
+          "playback_sources": "📺 التشغيل والمصادر",
+          "features_remote": "🎛️ الكيانات وجهاز التحكم",
+          "security": "🔒 الاتصال والأمان",
+          "mqtt": "📡 جسر MQTT"
+        }
+      },
+      "power_network": {
+        "title": "خيارات الطاقة والشبكة",
+        "description": "كوّن التشغيل عبر Wake-on-LAN وواجهة الشبكة الثانوية (Wi-Fi أو Ethernet). عنوان MAC الأساسي النشط: {primary_mac}.",
+        "data": {
+          "enable_wol": "تفعيل Wake-on-LAN (WoL)",
+          "secondary_mac_address": "عنوان MAC الثانوي (Wi-Fi أو Ethernet)"
+        },
+        "data_description": {
+          "enable_wol": "يبث حزم التنبيه السحرية لإيقاظ التلفاز من السكون العميق أو وضع الاستعداد عند إيقاف واجهات الشبكة.",
+          "secondary_mac_address": "أدخل عنوان MAC الثاني الفعلي للتلفاز (مثل MAC الإيثرنت عند الاتصال عبر Wi-Fi أو العكس). سيتم بث حزم WoL إلى كلا العنوانين في وقت واحد."
+        }
+      },
+      "playback_sources": {
+        "title": "التشغيل والمصادر",
+        "description": "كوّن مصادر الإدخال وقائمة التطبيقات وعناصر التحكم في تشغيل الوسائط.",
+        "data": {
+          "include_apps_in_sources": "تضمين تطبيقات البث في قائمة المصادر",
+          "sources": "المصادر والتطبيقات المفعلة",
+          "enable_media_controls": "تفعيل عناصر تحكم تشغيل الوسائط",
+          "enable_cec_names": "إظهار أسماء أجهزة HDMI-CEC المتصلة",
+          "enable_app_icons": "إظهار أيقونات التطبيقات عبر الإنترنت (img.vidaahub.com)",
+          "playback_debounce": "نافذة استقرار حالة التشغيل / التأخير (بالثواني)",
+          "channel_presets": "إعدادات القنوات المسبقة للبث المباشر (متصفح الوسائط)"
+        },
+        "data_description": {
+          "include_apps_in_sources": "يعرض تطبيقات البث المثبتة (Netflix وYouTube وPrime Video وغيرها) جنباً إلى جنب مع مداخل HDMI الفعلية في قائمة مصادر مشغل الوسائط.",
+          "sources": "اختر المداخل والتطبيقات التي تظهر في منتقي المصادر. اتركه فارغاً أو حدد الكل لعرض جميع المصادر المكتشفة.",
+          "enable_media_controls": "يعرض أزرار التحكم في الوسائط (تشغيل، إيقاف مؤقت، إيقاف، السابق، التالي) على بطاقة مشغل الوسائط للتطبيقات والوسائط المدعومة.",
+          "enable_cec_names": "يستبدل تسميات المداخل العامة مثل 'HDMI 2' بأسماء الأجهزة النشطة عبر HDMI-CEC (مثل 'PlayStation 5' أو 'Apple TV').",
+          "enable_app_icons": "يعرض شعارات التطبيقات من شبكة VIDAA على مشغل الوسائط ومستشعر التطبيق النشط ومتصفح الوسائط. يعود تلقائياً إلى أيقونات Material Design إذا تعذر الوصول؛ عطّله للبقاء محلياً بنسبة 100%.",
+          "playback_debounce": "المدة بالثواني لتصفية تقلبات الحالة العابرة السريعة عند تشغيل تطبيقات البث أو التخزين المؤقت.",
+          "channel_presets": "قائمة اختيارية لقنوات التلفاز المباشر (قناة واحدة في كل سطر، مثل '7: Seven HD' أو '10.1 = Ten HD') لعرضها في متصفح الوسائط مع القنوات التي تمت مشاهدتها مؤخراً."
+        }
+      },
+      "features_remote": {
+        "title": "الكيانات وجهاز التحكم",
+        "description": "كوّن مفاتيح الكيانات وإعدادات الصوت المسبقة وتوقيت أزرار جهاز التحكم.",
+        "data": {
+          "enable_sound_controls": "تفعيل منتقي وضع الصوت",
+          "enable_audio_only": "تفعيل مفتاح الصوت فقط (إيقاف الشاشة)",
+          "key_delay": "تأخير الضغط على أزرار التحكم (بالثواني)",
+          "key_repeat": "عدد مرات تكرار زر التحكم"
+        },
+        "data_description": {
+          "enable_sound_controls": "ينشئ كيان منتقي إعدادات المعادل الصوتي (قياسي، مسرح، موسيقى، كلام، ليلي، رياضة). معطل افتراضياً؛ يعتمد على الطراز.",
+          "enable_audio_only": "ينشئ مفتاحاً لإيقاف لوحة الشاشة مع إبقاء بث الصوت نشطاً (مثالي للموسيقى والراديو والبودكاست).",
+          "key_delay": "التأخير بين الضربات المتتالية عند إرسال تسلسلات أزرار التحكم أو الأوامر المؤتمتة.",
+          "key_repeat": "عدد مرات إرسال ضغطة الزر لكل أمر عندما لا يتم تحديد عدد تكرار صريح."
+        }
+      },
+      "security": {
+        "title": "الاتصال والأمان",
+        "description": "اختر العلامة التجارية للتلفاز وملف المصادقة والتشفير وشهادات العميل الاختيارية.",
+        "data": {
+          "auth_profile": "ملف المصادقة والشهادة",
+          "brand": "الشركة المصنعة / العلامة التجارية للتلفاز",
+          "use_ssl": "استخدام اتصال SSL/TLS مشفر",
+          "cert_file": "رفع شهادة أو تطبيق جديد (.apk / .p12 / .pem)",
+          "certfile": "مسار ملف الشهادة (.crt / .pem / .p12)",
+          "keyfile": "مسار ملف المفتاح الخاص (.key / .pem)"
+        },
+        "data_description": {
+          "auth_profile": "اختر بروتوكول التشفير والاقتران. يتفاوض خيار 'اكتشاف تلقائي' تلقائياً بناءً على طراز التلفاز وإصدار البرنامج الثابت.",
+          "brand": "اختر العلامة التجارية المصنعة للتلفاز لتحميل مواضيع MQTT ومعرفات العميل الخاصة بها. استخدم 'اكتشاف تلقائي' ما لم يفشل الاقتران.",
+          "use_ssl": "يفعّل تشفير TLS/SSL على المنفذ 36669. مطلوب لجميع أجهزة تلفاز VIDAA الحديثة (VIDAA U4+). عطّله فقط للبرامج الثابتة القديمة قبل عام 2022 (بروتوكول 3160).",
+          "cert_file": "ارفع ملف VIDAA APK أو XAPK أو .p12 محدّثاً لاستخراج الشهادات الجديدة وتثبيتها في مساحة تخزين Home Assistant."
+        },
+        "sections": {
+          "manual_certificates": {
+            "name": "مسارات الشهادات اليدوية (متقدم)",
+            "description": "أدخل مسارات نظام الملفات المخصصة لملفات شهادة العميل والمفتاح الخاص."
+          }
+        }
+      },
+      "mqtt": {
+        "title": "جسر Home Assistant MQTT",
+        "description": "اختيارياً، انشر حالة التلفاز الموحدة إلى وسيط MQTT في Home Assistant واقبل أوامر التحكم عبر MQTT. {mqtt_status}",
+        "data": {
+          "enable_mqtt": "تفعيل جسر MQTT",
+          "mqtt_topic_prefix": "بادئة الموضوع الأساسية",
+          "mqtt_allow_commands": "السماح بالتحكم عن بُعد عبر MQTT",
+          "mqtt_individual_topics": "نشر مواضيع الحالة الفردية",
+          "mqtt_discovery": "نشر اكتشاف Home Assistant MQTT Discovery"
+        },
+        "data_description": {
+          "enable_mqtt": "ينشر توفر التلفاز وحالة JSON الموحدة وقدرات الجهاز إلى وسيط MQTT في Home Assistant.",
+          "mqtt_topic_prefix": "مسار الموضوع الأساسي لهذا التلفاز (مثل vidaa/living_room_tv). يجب ألا يحتوي على أحرف البدل في MQTT (+ أو #).",
+          "mqtt_allow_commands": "يشترك في مواضيع prefix/set و prefix/set/action لتتمكن الأدوات الخارجية (مثل Node-RED أو البرامج النصية) من التحكم في التلفاز.",
+          "mqtt_individual_topics": "بالإضافة إلى موضوع حالة JSON، ينشر أيضاً مواضيع فردية محفوظة لـ power وvolume وmuted وsource وapp وchannel وsound_mode.",
+          "mqtt_discovery": "ينشر إعدادات Home Assistant MQTT Discovery المحفوظة تحت homeassistant/component/node_id/config لتتمكن المثيلات الأخرى من اكتشاف التلفاز تلقائياً."
+        }
+      }
+    },
+    "error": {
+      "invalid_mqtt_topic": "بادئة موضوع MQTT غير صالحة. استخدم مسار موضوع غير فارغ بدون مسافات أو '//' أو أحرف بدل (+ أو #).",
+      "duplicate_mqtt_topic": "بادئة موضوع MQTT هذه مستخدمة بالفعل من قبل إدخال تلفاز VIDAA آخر. اختر بادئة فريدة لكل تلفاز.",
+      "certs_not_found": "لم يتم العثور على ملف الشهادة أو المفتاح الخاص في المسار المحدد. يرجى التحقق من موقع الملف والأذونات.",
+      "invalid_ssl_cert": "فشل التحقق من شهادة SSL أو المفتاح الخاص. تأكد من أن الملفات بصيغة PEM غير مشفرة صالحة أو PKCS#12 مدعومة ومتطابقة مع بعضها.",
+      "invalid_mac": "عنوان MAC غير صالح. يجب أن يكون عنواناً سداسي عشري من 12 خانة (مثل AA:BB:CC:DD:EE:FF).",
+      "invalid_cert_archive": "تعذر استخراج مخزن شهادات VIDAA صالح من الملف المرفوع. يرجى التحقق من ملف APK أو P12.",
+      "file_too_large": "يتجاوز الملف المرفوع حد الحجم البالغ 150 ميجابايت.",
+      "no_p12_found": "لم يتم العثور على مخزن مفاتيح VIDAA PKCS#12 متوافق داخل الأرشيف المرفوع.",
+      "p12_decrypt_failed": "فشل فك تشفير مخزن الشهادات. تعذر التحقق من كلمة مرور الأرشيف.",
+      "invalid_pem_bundle": "يجب أن يحتوي ملف PEM/CRT المرفوع على كل من الشهادة والمفتاح الخاص غير المشفر."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "session_status": {
+        "name": "حالة الجلسة",
+        "state": {
+          "active": "نشط",
+          "standby": "استعداد",
+          "reauth_required": "مطلوب إعادة المصادقة"
+        }
+      },
+      "active_app": {
+        "name": "التطبيق النشط"
+      },
+      "active_source": {
+        "name": "المصدر النشط"
+      },
+      "reported_name": {
+        "name": "الاسم المبلغ عنه"
+      },
+      "clock_drift": {
+        "name": "انحراف الساعة"
+      }
+    },
+    "binary_sensor": {
+      "mqtt_connected": {
+        "name": "اتصال MQTT"
+      },
+      "in_use": {
+        "name": "قيد الاستخدام"
+      },
+      "auth_problem": {
+        "name": "مشكلة في المصادقة"
+      },
+      "keyboard_active": {
+        "name": "لوحة المفاتيح نشطة"
+      }
+    },
+    "button": {
+      "force_reconnect": {
+        "name": "فرض إعادة الاتصال"
+      },
+      "sync_clock": {
+        "name": "مزامنة الساعة"
+      },
+      "probe_capabilities": {
+        "name": "فحص القدرات"
+      },
+      "trigger_reauth": {
+        "name": "بدء إعادة المصادقة"
+      }
+    },
+    "select": {
+      "sound_mode": {
+        "name": "وضع الصوت"
+      }
+    },
+    "number": {
+      "bass": {
+        "name": "الجهير"
+      },
+      "treble": {
+        "name": "الحدة"
+      }
+    },
+    "switch": {
+      "audio_only": {
+        "name": "صوت فقط"
+      },
+      "debug_logging": {
+        "name": "سجل التصحيح"
+      }
+    }
+  },
+  "services": {
+    "send_key": {
+      "name": "إرسال زر",
+      "description": "إرسال ضغطة زر أو تسلسل ضغطات إلى التلفاز.",
+      "fields": {
+        "key": {
+          "name": "الزر",
+          "description": "رمز الزر المراد إرساله (مثل KEY_POWER أو KEY_HOME أو KEY_VOLUMEUP)."
+        },
+        "repeat": {
+          "name": "التكرار",
+          "description": "عدد مرات تكرار ضغطة الزر."
+        },
+        "delay": {
+          "name": "التأخير",
+          "description": "التأخير بالثواني بين ضغطات الأزرار المتكررة."
+        }
+      }
+    },
+    "send_key_sequence": {
+      "name": "إرسال تسلسل أزرار",
+      "description": "إرسال تسلسل من أوامر أزرار جهاز التحكم مع تأخير قابل للتكوين بين الأزرار.",
+      "fields": {
+        "sequence": {
+          "name": "تسلسل الأزرار",
+          "description": "قائمة رموز الأزرار أو أزرار مفصولة بفواصل لإرسالها بالتتابع (مثل [\"home\", \"down\", \"ok\"])."
+        },
+        "delay": {
+          "name": "التأخير",
+          "description": "التأخير بالثواني بين كل ضغطة زر متتالية."
+        }
+      }
+    },
+    "change_channel": {
+      "name": "تغيير القناة",
+      "description": "الضبط المباشر على قناة تلفاز رقمية عن طريق إرسال أزرار الأرقام بالتتابع.",
+      "fields": {
+        "channel": {
+          "name": "رقم القناة",
+          "description": "رقم القناة المراد ضبطها (مثل 701، 10، 7)."
+        },
+        "confirm": {
+          "name": "تأكيد",
+          "description": "إرسال OK/Enter مباشرة بعد الأرقام للتبديل دون انتظار مهلة التلفاز."
+        },
+        "delay": {
+          "name": "التأخير",
+          "description": "التأخير بالثواني بين الأرقام."
+        }
+      }
+    },
+    "launch_app": {
+      "name": "تشغيل تطبيق",
+      "description": "تشغيل تطبيق Smart TV بالاسم أو بعنوان URL مباشر.",
+      "fields": {
+        "app": {
+          "name": "اسم التطبيق أو URL",
+          "description": "اسم التطبيق أو رابط عميق. اختياري عند توفير معرف التطبيق."
+        },
+        "app_id": {
+          "name": "معرف التطبيق",
+          "description": "معرف تطبيق تلفاز اختياري لاستخدامه بدلاً من المعرف من قائمة التطبيقات."
+        },
+        "app_name": {
+          "name": "تجاوز اسم التطبيق",
+          "description": "اسم تطبيق اختياري لتضمينه في طلب التشغيل."
+        },
+        "url": {
+          "name": "عنوان URL للتشغيل",
+          "description": "عنوان URL اختياري أو رابط عميق لتمريره إلى التطبيق."
+        }
+      }
+    },
+    "set_sound_setting": {
+      "name": "ضبط إعداد الصوت",
+      "description": "تغيير إعداد معين في قائمة صوت التلفاز أو إعداد مسبق للمعادل.",
+      "fields": {
+        "menu_id": {
+          "name": "معرف القائمة",
+          "description": "معرف القائمة الرقمي (مثل 1 لوضع الصوت)."
+        },
+        "menu_value": {
+          "name": "قيمة القائمة",
+          "description": "اسم وضع الصوت أو قيمته."
+        }
+      }
+    },
+    "send_text_input": {
+      "name": "إرسال إدخال نصي",
+      "description": "إرسال نص لوحة المفاتيح الافتراضية إلى حقل إدخال نشط على الشاشة أو شريط بحث المتصفح.",
+      "fields": {
+        "text": {
+          "name": "النص",
+          "description": "النص المراد إدخاله."
+        },
+        "action": {
+          "name": "الإجراء",
+          "description": "نوع إجراء الإدخال (insert أو replace أو clear)."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "ambiguous_target": {
+      "message": "تم تكوين عدة أجهزة تلفاز VIDAA Smart TV. يرجى تحديد تلفاز مستهدف أو استخدام 'all' لاستهداف جميع الأجهزة."
+    },
+    "no_target_device": {
+      "message": "لم يتم العثور على تلفاز VIDAA Smart TV مطابق لهدف استدعاء الخدمة المحدد."
+    },
+    "auth_required": {
+      "message": "المصادقة مطلوبة: أعد إقران التلفاز من الإعدادات > التكاملات."
+    },
+    "token_refresh_in_progress": {
+      "message": "رفض التلفاز رمز الجلسة؛ يتم تحديث بيانات الاعتماد في الخلفية (قد تكون إعادة المصادقة مطلوبة إذا تم فصل الطاقة عن التلفاز)."
+    },
+    "turn_on_failed": {
+      "message": "فشل تشغيل التلفاز: لم يستيقظ الجهاز."
+    },
+    "not_connected": {
+      "message": "التلفاز غير متصل: تعذر الوصول إلى الجهاز."
+    },
+    "send_key_failed": {
+      "message": "فشل إرسال الزر {key}: {error}"
+    },
+    "empty_key_sequence": {
+      "message": "يجب أن يحتوي التسلسل على زر واحد على الأقل."
+    },
+    "send_key_sequence_failed": {
+      "message": "فشل إرسال زر التسلسل {key}: {error}"
+    },
+    "invalid_channel_digits": {
+      "message": "لا تحتوي القناة {channel} على أرقام صالحة."
+    },
+    "change_channel_digit_failed": {
+      "message": "فشل إرسال رقم القناة {digit}: {error}"
+    },
+    "change_channel_confirm_failed": {
+      "message": "فشل إرسال زر تأكيد القناة: {error}"
+    },
+    "launch_app_failed": {
+      "message": "فشل تشغيل التطبيق {app_name}: {error}"
+    },
+    "set_sound_setting_failed": {
+      "message": "فشل ضبط إعداد الصوت (menu_id={menu_id}): {error}"
+    },
+    "send_text_input_failed": {
+      "message": "فشل إرسال الإدخال النصي: {error}"
+    },
+    "device_config_entry_not_loaded": {
+      "message": "تكامل VIDAA للجهاز {device_id} غير محمّل."
+    },
+    "device_not_valid": {
+      "message": "الجهاز {device_id} ليس جهاز VIDAA صالحاً."
+    },
+    "invalid_entity_id": {
+      "message": "الكيان {entity_id} ليس كيان VIDAA صالحاً."
+    },
+    "unhandled_trigger_type": {
+      "message": "نوع المشغّل {trigger_type} غير معالج."
+    },
+    "device_off": {
+      "message": "لا يمكن تنفيذ الإجراء: التلفاز متوقف عن التشغيل حالياً."
+    },
+    "cannot_connect": {
+      "message": "تعذر الاتصال بتلفاز VIDAA على {ip}: {error}"
+    },
+    "missing_credentials": {
+      "message": "بيانات اعتماد المصادقة أو الرموز مفقودة. يرجى إعادة مصادقة التلفاز."
+    }
+  },
+  "selector": {
+    "auth_profile": {
+      "options": {
+        "auto": "اكتشاف تلقائي (موصى به)",
+        "modern": "VIDAA 2.0 / 2024+ (حديث — vidaa_2024)",
+        "middle": "VIDAA 1.5 / متوسط (3000–3285)",
+        "remotenow": "RemoteNOW / 2018–2023 (قياسي)",
+        "legacy": "ثابت قديم (قبل 2022 / بيانات اعتماد ثابتة)"
+      }
+    },
+    "brand": {
+      "options": {
+        "auto": "اكتشاف تلقائي (موصى به)",
+        "his": "Hisense",
+        "tos": "Toshiba",
+        "loe": "Loewe",
+        "tpv": "TPV / Philips / AOC",
+        "shp": "Sharp",
+        "jvc": "JVC",
+        "sch": "Schneider",
+        "aka": "Akai",
+        "bek": "Beko",
+        "tel": "Telefunken",
+        "bus": "Bush",
+        "vic": "Vizio",
+        "phi": "Philco",
+        "nob": "Noblex",
+        "san": "Sansei",
+        "rca": "RCA",
+        "sin": "Sinotec",
+        "ves": "Vestel",
+        "bra": "Brandt",
+        "met": "Metz",
+        "lei": "Leica",
+        "tpo": "TOPTRO"
+      }
+    }
+  },
+  "issues": {
+    "legacy_folder_detected": {
+      "title": "تم اكتشاف مجلد تكامل قديم",
+      "description": "تمت ترقية التكامل بنجاح إلى VIDAA Smart TV (`{new_domain}`). لا يزال المجلد القديم `custom_components/{legacy_domain}` موجوداً في مساحة التخزين لديك. يرجى إزالة `custom_components/{legacy_domain}` وإعادة تشغيل Home Assistant لتجنب تعارض المكونات."
+    },
+    "hostname_not_supported": {
+      "title": "تم تكوين اسم مضيف بدلاً من عنوان IP ({name})",
+      "description": "تم تكوين إدخال VIDAA Smart TV `{name}` باستخدام `{ip_address}`، وهو ليس عنوان IP. أسماء مضيفي DNS غير مدعومة وقد تعطل اكتشاف ARP MAC وWake-on-LAN ومطابقة الاكتشاف التلقائي. استخدم **إعادة التكوين** في هذا الإدخال للتبديل إلى عنوان IP الخاص بالتلفاز."
+    },
+    "certificate_missing": {
+      "title": "شهادات عميل VIDAA مفقودة ({name})",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "التحقق من شهادات العميل",
+            "description": "ارفع شهادات العميل أو تحقق منها لـ {name} ({ip_address}). بمجرد تثبيت الشهادات، أرسل هذا النموذج للتحقق.",
+            "data": {
+              "cert_file": "حزمة التطبيق أو ملف مخزن المفاتيح (.apk / .p12 / .pem)"
+            }
+          }
+        },
+        "error": {
+          "certificates_still_missing": "الشهادات لا تزال مفقودة. يرجى التأكد من وجود hisense.crt وhisense.key.",
+          "file_too_large": "يتجاوز الملف المرفوع حد الحجم البالغ 150 ميجابايت.",
+          "invalid_cert_archive": "تعذر استخراج مخزن شهادات VIDAA صالح من الملف المرفوع.",
+          "no_p12_found": "لم يتم العثور على مخزن مفاتيح VIDAA PKCS#12 متوافق داخل الأرشيف المرفوع.",
+          "p12_decrypt_failed": "فشل فك تشفير مخزن الشهادات. تعذر التحقق من كلمة مرور الأرشيف.",
+          "invalid_pem_bundle": "يجب أن يحتوي ملف PEM/CRT المرفوع على كل من الشهادة والمفتاح الخاص غير المشفر."
+        }
+      }
+    },
+    "auth_token_invalidated": {
+      "title": "تلفاز VIDAA: إعادة المصادقة مطلوبة ({name})",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "إعادة الاقتران مع تلفاز VIDAA",
+            "description": "لم يعد بإمكان Home Assistant المصادقة مع تلفاز VIDAA ({ip_address}). رفض وسيط التلفاز رموز الوصول والتحديث المخزنة (يحدث هذا عادةً بعد تحديث البرنامج الثابت أو فصل الطاقة بالكامل).\n\nانقر فوق **إرسال** لبدء تدفق الاقتران. تأكد من أن التلفاز **قيد التشغيل** (وليس في وضع الاستعداد) — سيظهر رمز PIN على الشاشة."
+          }
+        }
+      }
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "vidaa.turn_on": "طُلب تشغيل الجهاز",
+      "active_app_changed": "تغيّر التطبيق النشط",
+      "input_source_changed": "تغيّر مصدر الإدخال",
+      "mqtt_connection_lost": "فُقد اتصال MQTT",
+      "mqtt_connection_restored": "تمت استعادة اتصال MQTT"
+    },
+    "extra_fields": {
+      "to": "التطبيق أو المصدر المستهدف (اختياري)"
+    }
+  },
+  "triggers": {
+    "turn_on": {
+      "description": "يُشغّل عند طلب تشغيل واحد أو أكثر من أجهزة تلفاز VIDAA Smart TV.",
+      "fields": {
+        "device_id": {
+          "description": "أجهزة التلفاز المراد الاستماع إليها. يلزم وجود جهاز واحد أو كيان واحد على الأقل.",
+          "name": "الأجهزة"
+        },
+        "entity_id": {
+          "description": "مشغلات وسائط التلفاز المراد الاستماع إليها. يلزم وجود جهاز واحد أو كيان واحد على الأقل.",
+          "name": "الكيانات"
+        }
+      },
+      "name": "تشغيل"
+    }
+  }
+}

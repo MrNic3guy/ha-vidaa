@@ -148,21 +148,7 @@ def generate_markdown_report(
     if probe_result and probe_result.connected:
         lines.append("\n### 🎛️ Feature & Control Capabilities")
 
-        lines.append("#### 🖼️ Dynamic Calibration & Menu Trees")
-        if probe_result.picture_settings:
-            lines.append(
-                "<details><summary><b>✅ Dynamic Picture Settings Discovered</b> (Click to expand)</summary>\n"
-            )
-            for item in probe_result.picture_settings:
-                opts = f" (Options: {', '.join(item.options)})" if item.options else ""
-                val = f" [Current: {item.value}]" if item.value is not None else ""
-                lines.append(f"- **{item.name}** (ID: `{item.menu_id}`){val}{opts}")
-            lines.append("\n</details>")
-        else:
-            lines.append(
-                "- **Picture Settings:** ⚠️ Not exposed over MQTT (Firmware uses internal OSD; dynamic picture mode/sliders not instantiated)"
-            )
-
+        lines.append("#### 🔊 Dynamic Sound Menu Tree")
         if probe_result.sound_settings:
             lines.append("<details><summary><b>✅ Dynamic Sound Settings Discovered</b> (Click to expand)</summary>\n")
             for item in probe_result.sound_settings:

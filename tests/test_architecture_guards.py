@@ -7,30 +7,8 @@ from pathlib import Path
 
 INTEGRATION_DIR = Path(__file__).resolve().parent.parent / "custom_components" / "vidaa"
 
-_FORBIDDEN_TV_TARGETS = frozenset(
-    {
-        "flow",
-        "mqtt",
-        "media_player",
-        "sensor",
-        "services",
-        "triggers",
-        "entity",
-        "lifecycle",
-        "lifecycle_hooks",
-        "migration",
-        "repairs",
-        "diagnostics",
-        "helpers",
-        "binary_sensor",
-        "button",
-        "number",
-        "remote",
-        "select",
-        "switch",
-        "config_flow",
-    }
-)
+_ALLOWED_TV_TARGETS = frozenset({"tv", "protocol", "icons"})
+_ALLOWED_CLIENT_TARGETS = frozenset({"tv", "protocol", "client", "client_helpers"})
 
 
 def _iter_runtime_internal_imports(py_path: Path) -> list[tuple[int, str]]:
@@ -79,12 +57,23 @@ def test_unidirectional_layering_compliance() -> None:
     tv_violations: list[str] = []
     for py_path in sorted((INTEGRATION_DIR / "tv").rglob("*.py")):
         for lineno, target in _iter_runtime_internal_imports(py_path):
-            if target in _FORBIDDEN_TV_TARGETS:
+            if py_path.name == "probe.py" and target == "client":
+                continue
+            if target not in _ALLOWED_TV_TARGETS and not target.startswith("const"):
                 rel = py_path.relative_to(INTEGRATION_DIR)
                 tv_violations.append(f"{rel}:{lineno} -> {target}")
 
+    client_violations: list[str] = []
+    for name in ("client.py", "client_helpers.py"):
+        py_path = INTEGRATION_DIR / name
+        if py_path.exists():
+            for lineno, target in _iter_runtime_internal_imports(py_path):
+                if target not in _ALLOWED_CLIENT_TARGETS and not target.startswith("const"):
+                    client_violations.append(f"{name}:{lineno} -> {target}")
+
     assert not protocol_violations, f"Layer 0 protocol/ upward imports: {protocol_violations}"
     assert not tv_violations, f"Layer 1 tv/ upward imports: {tv_violations}"
+    assert not client_violations, f"Layer 2 client upward imports: {client_violations}"
 
 
 def test_tv_fingerprint_compatibility_shims() -> None:

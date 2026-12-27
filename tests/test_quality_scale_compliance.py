@@ -117,16 +117,15 @@ async def test_all_platforms_register_and_unregister_auth_failed(mock_entry) -> 
     from custom_components.vidaa.binary_sensor import VidaaMqttConnectedBinarySensor
     from custom_components.vidaa.client import VidaaClient
     from custom_components.vidaa.media_player import VidaaMediaPlayer
-    from custom_components.vidaa.number import VidaaBrightnessNumber
-    from custom_components.vidaa.select import VidaaPictureModeSelect, VidaaSoundModeSelect
+    from custom_components.vidaa.number import VidaaBassNumber
+    from custom_components.vidaa.select import VidaaSoundModeSelect
     from custom_components.vidaa.switch import VidaaAudioOnlySwitch
 
     client = VidaaClient(ip="192.168.1.100", mac="e8:51:77:aa:bb:cc", client_id="cid")
     entities = [
         VidaaMediaPlayer(client, mock_entry),
-        VidaaPictureModeSelect(client, mock_entry),
         VidaaSoundModeSelect(client, mock_entry),
-        VidaaBrightnessNumber(client, mock_entry),
+        VidaaBassNumber(client, mock_entry),
         VidaaAudioOnlySwitch(client, mock_entry),
         VidaaMqttConnectedBinarySensor(client, mock_entry),
     ]

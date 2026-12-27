@@ -208,7 +208,6 @@ def prune_retired_entities(
     hass: HomeAssistant,
     entry: VidaaConfigEntry,
     *,
-    enable_picture_controls: bool,
     enable_sound_controls: bool = True,
 ) -> None:
     """Remove retired or disabled entity registry entries for a config entry."""
@@ -217,9 +216,8 @@ def prune_retired_entities(
     for suffix in ("brand_profile", "auth_profile"):
         _remove_legacy_entity_if_present(entity_reg, "sensor", f"{entry.entry_id}_{suffix}")
 
-    if not enable_picture_controls:
-        for suffix in ("backlight", "brightness", "contrast", "color", "sharpness"):
-            _remove_legacy_entity_if_present(entity_reg, "number", f"{entry.entry_id}_{suffix}")
+    for suffix in ("backlight", "brightness", "contrast", "color", "sharpness"):
+        _remove_legacy_entity_if_present(entity_reg, "number", f"{entry.entry_id}_{suffix}")
 
     if not enable_sound_controls:
         for suffix in ("bass", "treble"):
@@ -227,3 +225,4 @@ def prune_retired_entities(
 
     _remove_legacy_entity_if_present(entity_reg, "notify", f"{entry.entry_id}_notify")
     _remove_legacy_entity_if_present(entity_reg, "select", f"{entry.entry_id}_audio_output_select")
+    _remove_legacy_entity_if_present(entity_reg, "select", f"{entry.entry_id}_picture_mode")

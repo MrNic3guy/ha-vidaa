@@ -131,14 +131,12 @@
         "title": "实体与遥控控制",
         "description": "配置实体开关、图像校准、声音预设以及遥控按键延迟。",
         "data": {
-          "enable_picture_controls": "启用图像模式选择与校准滑块 (背光、亮度、对比度)",
           "enable_sound_controls": "启用声音模式均衡器预设选择器",
           "enable_audio_only": "启用“仅音频/关闭屏幕”切换开关",
           "key_delay": "默认按键延迟时间 (秒)",
           "key_repeat": "默认按键重复次数"
         },
         "data_description": {
-          "enable_picture_controls": "Creates picture mode selector and backlight, brightness, and contrast slider entities. Disabling removes these entities from Home Assistant.",
           "enable_sound_controls": "Creates an equalizer sound preset selector entity (Standard, Theatre, Music, Speech, Late Night, Sports).",
           "enable_audio_only": "创建一个开关实体，用于关闭显示屏面板同时保持音频继续播放（适合音乐、广播和播客）。",
           "key_delay": "发送遥控按键序列或自动化命令时连续按键之间的延迟时间。",
@@ -183,7 +181,7 @@
           "enable_mqtt": "将电视在线状态、规范化的 JSON 状态以及设备功能发布到您的 Home Assistant MQTT 代理。",
           "mqtt_topic_prefix": "此电视的基础主题路径（例如 vidaa/living_room_tv）。不能包含 MQTT 通配符（+ 或 #）。",
           "mqtt_allow_commands": "订阅 prefix/set 和 prefix/set/action 主题，以便外部工具（如 Node-RED 或脚本）控制电视。",
-          "mqtt_individual_topics": "除 JSON 状态主题外，还为 power、volume、muted、source、app、channel、picture_mode 和 sound_mode 发布独立的保留主题。",
+          "mqtt_individual_topics": "除 JSON 状态主题外，还为 power、volume、muted、source、app、channel 和 sound_mode 发布独立的保留主题。",
           "mqtt_discovery": "在 homeassistant/component/node_id/config 下发布保留的 MQTT 自动发现配置，以便其他 Home Assistant 实例或兼容网关自动发现此电视。"
         }
       }
@@ -253,29 +251,11 @@
       }
     },
     "select": {
-      "picture_mode": {
-        "name": "图像模式"
-      },
       "sound_mode": {
         "name": "声音模式"
       }
     },
     "number": {
-      "backlight": {
-        "name": "背光"
-      },
-      "brightness": {
-        "name": "亮度"
-      },
-      "contrast": {
-        "name": "对比度"
-      },
-      "color": {
-        "name": "色彩饱和度"
-      },
-      "sharpness": {
-        "name": "画面锐度"
-      },
       "bass": {
         "name": "低音增益"
       },
@@ -365,20 +345,6 @@
         }
       }
     },
-    "set_picture_setting": {
-      "name": "设置图像参数",
-      "description": "更改特定的电视图像菜单设置或校准参数。",
-      "fields": {
-        "menu_id": {
-          "name": "菜单 ID",
-          "description": "数值菜单 ID (例如 91 为图像模式，92 为背光，93 为亮度，94 为对比度)。"
-        },
-        "menu_value": {
-          "name": "菜单值",
-          "description": "设置数值或预设模式名称。"
-        }
-      }
-    },
     "set_sound_setting": {
       "name": "设置声音参数",
       "description": "更改特定的电视声音菜单设置或均衡器预设。",
@@ -463,9 +429,6 @@
     "launch_app_failed": {
       "message": "启动应用 {app_name} 失败：{error}"
     },
-    "set_picture_setting_failed": {
-      "message": "设置图像参数失败 (menu_id={menu_id})：{error}"
-    },
     "set_sound_setting_failed": {
       "message": "设置声音参数失败 (menu_id={menu_id})：{error}"
     },
@@ -541,7 +504,7 @@
       }
     },
     "auth_token_invalidated": {
-      "title": "海信电视：需要重新认证",
+      "title": "海信电视：需要重新认证 ({name})",
       "fix_flow": {
         "step": {
           "confirm": {

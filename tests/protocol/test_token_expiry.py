@@ -74,7 +74,7 @@ async def test_awake_refresh_guards_and_exponential_backoff() -> None:
     # Near expiry: failure 1 (False) and failure 2 (exception) increment backoff; suppressed inside window
     client.access_token_time = int(fixed_now - 40 * 3600)
     with (
-        patch("custom_components.vidaa.protocol.auth_lifecycle.time.time", return_value=fixed_now),
+        patch("custom_components.vidaa.protocol.auth_lifecycle.time.monotonic", return_value=fixed_now),
         patch.object(client, "async_refresh_tokens", AsyncMock(return_value=False)) as mock_refresh,
     ):
         await mgr.async_maybe_refresh_while_awake()
@@ -82,13 +82,13 @@ async def test_awake_refresh_guards_and_exponential_backoff() -> None:
         assert mgr.awake_refresh_failures == 1
 
         # Within 1200s backoff (600 * 2**1) -> suppressed
-        with patch("custom_components.vidaa.protocol.auth_lifecycle.time.time", return_value=fixed_now + 1199):
+        with patch("custom_components.vidaa.protocol.auth_lifecycle.time.monotonic", return_value=fixed_now + 1199):
             await mgr.async_maybe_refresh_while_awake()
             assert mock_refresh.await_count == 1
 
     # Exception after backoff elapses -> failures == 2
     with (
-        patch("custom_components.vidaa.protocol.auth_lifecycle.time.time", return_value=fixed_now + 1200),
+        patch("custom_components.vidaa.protocol.auth_lifecycle.time.monotonic", return_value=fixed_now + 1200),
         patch.object(client, "async_refresh_tokens", AsyncMock(side_effect=RuntimeError("boom"))),
     ):
         await mgr.async_maybe_refresh_while_awake()
@@ -100,7 +100,7 @@ async def test_awake_refresh_guards_and_exponential_backoff() -> None:
     mgr.last_awake_refresh_attempt = fixed_now
     mgr.last_refresh_attempt = fixed_now
     with (
-        patch("custom_components.vidaa.protocol.auth_lifecycle.time.time", return_value=fixed_now + 21_600),
+        patch("custom_components.vidaa.protocol.auth_lifecycle.time.monotonic", return_value=fixed_now + 21_600),
         patch.object(client, "async_refresh_tokens", AsyncMock(return_value=True)) as mock_refresh,
     ):
         await mgr.async_maybe_refresh_while_awake()
@@ -130,7 +130,7 @@ async def test_proactive_refresh_defers_when_tv_enters_standby_during_settle_and
         client.state = "off"
 
     with (
-        patch("custom_components.vidaa.protocol.auth_lifecycle.time.time", return_value=fixed_now),
+        patch("custom_components.vidaa.protocol.auth_lifecycle.time.monotonic", return_value=fixed_now),
         patch("custom_components.vidaa.protocol.auth_lifecycle.asyncio.sleep", side_effect=_sleep_and_standby),
         patch.object(client, "async_refresh_tokens", AsyncMock()) as mock_refresh,
     ):
@@ -141,7 +141,7 @@ async def test_proactive_refresh_defers_when_tv_enters_standby_during_settle_and
     # When awake and async_refresh_tokens raises, refreshing_token is still cleared in finally
     client.state = "on"
     with (
-        patch("custom_components.vidaa.protocol.auth_lifecycle.time.time", return_value=fixed_now + 120),
+        patch("custom_components.vidaa.protocol.auth_lifecycle.time.monotonic", return_value=fixed_now + 120),
         patch("custom_components.vidaa.protocol.auth_lifecycle.asyncio.sleep", AsyncMock()),
         patch.object(client, "async_refresh_tokens", AsyncMock(side_effect=RuntimeError("net"))),
     ):
@@ -200,7 +200,7 @@ async def test_broker_rejection_escalation_backoff_and_cooldown_scheduling() -> 
     mgr.broker_rejection_failures = 1
     mgr.last_refresh_attempt = fixed_now
     with (
-        patch("custom_components.vidaa.protocol.auth_lifecycle.time.time", return_value=fixed_now + 5.0),
+        patch("custom_components.vidaa.protocol.auth_lifecycle.time.monotonic", return_value=fixed_now + 5.0),
         patch.object(client, "async_sync_clock", AsyncMock(return_value=0)),
         patch.object(mgr, "async_refresh_token_and_update_creds") as mock_bg,
     ):

@@ -20,7 +20,6 @@ from custom_components.vidaa.const import (
     SERVICE_SEND_KEY,
     SERVICE_SEND_KEY_SEQUENCE,
     SERVICE_SEND_TEXT_INPUT,
-    SERVICE_SET_PICTURE_SETTING,
     SERVICE_SET_SOUND_SETTING,
 )
 from tests.services.test_services import (
@@ -51,13 +50,13 @@ async def test_legacy_service_descriptions_registered_without_integration_not_fo
     with patch("custom_components.vidaa.services.async_set_service_schema") as mock_set_schema:
         await async_setup_services(hass)
 
-        # Check all 7 services registered under both DOMAIN and LEGACY_DOMAIN
-        assert hass.services.async_register.call_count == 14
+        # Check all 6 services registered under both DOMAIN and LEGACY_DOMAIN
+        assert hass.services.async_register.call_count == 12
         legacy_calls = [c for c in hass.services.async_register.call_args_list if c[0][0] == LEGACY_DOMAIN]
-        assert len(legacy_calls) == 7
+        assert len(legacy_calls) == 6
 
-        # Check async_set_service_schema was called for all 7 legacy services
-        assert mock_set_schema.call_count == 7
+        # Check async_set_service_schema was called for all 6 legacy services
+        assert mock_set_schema.call_count == 6
         schema_domains = [c[0][1] for c in mock_set_schema.call_args_list]
         schema_names = [c[0][2] for c in mock_set_schema.call_args_list]
         schema_descs = [c[0][3] for c in mock_set_schema.call_args_list]
@@ -68,7 +67,6 @@ async def test_legacy_service_descriptions_registered_without_integration_not_fo
             "send_key_sequence",
             "change_channel",
             "launch_app",
-            "set_picture_setting",
             "set_sound_setting",
             "send_text_input",
         }
@@ -128,18 +126,7 @@ async def test_service_action_exceptions_on_command_failure():
         await handlers[SERVICE_LAUNCH_APP](call_app)
     assert exc_info.value.translation_key == "launch_app_failed"
 
-    # 5. set_picture_setting fails
-    client_living.async_set_picture_setting = AsyncMock(return_value=False)
-    call_pic = ServiceCall(
-        domain=DOMAIN,
-        service=SERVICE_SET_PICTURE_SETTING,
-        data={ATTR_MENU_ID: 91, ATTR_MENU_VALUE: "Standard", "ip_address": "10.0.0.1"},
-    )
-    with pytest.raises(HomeAssistantError) as exc_info:
-        await handlers[SERVICE_SET_PICTURE_SETTING](call_pic)
-    assert exc_info.value.translation_key == "set_picture_setting_failed"
-
-    # 6. set_sound_setting fails
+    # 5. set_sound_setting fails
     client_living.async_set_sound_setting = AsyncMock(return_value=False)
     call_snd = ServiceCall(
         domain=DOMAIN,

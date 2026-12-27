@@ -138,7 +138,6 @@ async def test_probe_capabilities_creates_persistent_notification(mock_client, m
     kwargs = mock_notify.call_args.kwargs
     assert kwargs["title"] == "Living Room TV: Capability Probe Complete"
     assert kwargs["notification_id"] == f"vidaa_probe_{mock_entry.entry_id}"
-    assert "Picture Menu:** Unsupported (0 items)" in kwargs["message"]
     assert "Sound Menu:** Unsupported (0 items)" in kwargs["message"]
 
 
@@ -278,8 +277,7 @@ async def test_probe_capabilities_schedules_reload_only_when_options_change(mock
     b_probe = VidaaProbeCapabilitiesButton(mock_client, mock_entry)
     b_probe.hass = hass
     mock_client.connected = mock_client.is_on = True
-    mock_client.picture_settings, mock_client.sound_settings = {91: MagicMock()}, {}
-    mock_client.async_get_picture_settings = AsyncMock()
+    mock_client.sound_settings = {1: MagicMock()}
     mock_client.async_get_sound_settings = AsyncMock()
 
     mock_entry.options = {}
@@ -290,7 +288,7 @@ async def test_probe_capabilities_schedules_reload_only_when_options_change(mock
 
     hass.config_entries.async_update_entry.reset_mock()
     hass.config_entries.async_schedule_reload.reset_mock()
-    mock_entry.options = {"enable_picture_controls": True, "enable_sound_controls": False}
+    mock_entry.options = {"enable_sound_controls": True}
     with patch("asyncio.sleep", AsyncMock()):
         await b_probe.async_press()
     hass.config_entries.async_update_entry.assert_called_once()

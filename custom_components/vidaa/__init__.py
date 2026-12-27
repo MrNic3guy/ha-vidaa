@@ -42,11 +42,9 @@ from .client import VidaaClient
 from .const import (
     CONF_ENABLE_APP_ICONS,
     CONF_ENABLE_MQTT,
-    CONF_ENABLE_PICTURE_CONTROLS,
     CONF_ENABLE_SOUND_CONTROLS,
     DEFAULT_ENABLE_APP_ICONS,
     DEFAULT_ENABLE_MQTT,
-    DEFAULT_ENABLE_PICTURE_CONTROLS,
     DEFAULT_ENABLE_SOUND_CONTROLS,
     DOMAIN,
     LEGACY_DOMAIN,
@@ -65,6 +63,7 @@ from .migration import (
     _check_and_manage_legacy_repair,
     async_migrate_entry,
 )
+from .mqtt.discovery import async_clear_entry_discovery
 from .protocol import resolve_ca_certificate, resolve_certificates
 from .services import async_setup_services
 from .setup_helpers import async_build_entry_client, register_client_auth_callbacks, update_entry_tokens
@@ -177,15 +176,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: VidaaConfigEntry) -> boo
         update_entry_tokens(hass, entry, client)
 
     platforms_to_setup = [p for p in PLATFORMS if p != "number"]
-    enable_picture = entry.options.get(CONF_ENABLE_PICTURE_CONTROLS, DEFAULT_ENABLE_PICTURE_CONTROLS)
     enable_sound = entry.options.get(CONF_ENABLE_SOUND_CONTROLS, DEFAULT_ENABLE_SOUND_CONTROLS)
     prune_retired_entities(
         hass,
         entry,
-        enable_picture_controls=enable_picture,
         enable_sound_controls=enable_sound,
     )
-    if enable_picture or enable_sound:
+    if enable_sound:
         platforms_to_setup.append("number")
 
     try:
@@ -202,6 +199,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: VidaaConfigEntry) -> boo
 
     mqtt_bridge: VidaaMqttBridge | None = None
     bridge_started = False
+    platforms_forwarded = False
     try:
         artwork_tracker = ArtworkReachabilityTracker(
             enabled=entry.options.get(CONF_ENABLE_APP_ICONS, DEFAULT_ENABLE_APP_ICONS)
@@ -222,6 +220,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: VidaaConfigEntry) -> boo
         )
 
         await hass.config_entries.async_forward_entry_setups(entry, platforms_to_setup)
+        platforms_forwarded = True
         if not hasattr(config_entries, "OptionsFlowWithReload"):
             entry.async_on_unload(entry.add_update_listener(update_listener))
 
@@ -237,6 +236,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: VidaaConfigEntry) -> boo
         if mqtt_bridge is not None and bridge_started:
             with contextlib.suppress(Exception):
                 await mqtt_bridge.async_stop()
+        if platforms_forwarded:
+            with contextlib.suppress(Exception):
+                await hass.config_entries.async_unload_platforms(entry, platforms_to_setup)
         disconnect_fn = getattr(client, "async_disconnect", None)
         if callable(disconnect_fn):
             with contextlib.suppress(Exception):
@@ -259,10 +261,19 @@ async def async_remove_config_entry_device(
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: VidaaConfigEntry) -> None:
-    """Clean up persistent Repairs issues belonging to a removed entry."""
+    """Clean up persistent Repairs issues and retained MQTT discovery on entry removal."""
     ir.async_delete_issue(hass, DOMAIN, f"certificate_missing_{entry.entry_id}")
     ir.async_delete_issue(hass, DOMAIN, f"auth_token_invalidated_{entry.entry_id}")
+    ir.async_delete_issue(hass, DOMAIN, f"hostname_not_supported_{entry.entry_id}")
     persistent_notification.async_dismiss(hass, f"vidaa_reauth_{entry.entry_id}")
+    runtime_data = getattr(entry, "runtime_data", None)
+    mqtt_bridge = getattr(runtime_data, "mqtt_bridge", None) if runtime_data else None
+    if mqtt_bridge is not None and hasattr(mqtt_bridge, "async_clear_discovery"):
+        with contextlib.suppress(Exception):
+            await mqtt_bridge.async_clear_discovery()
+    else:
+        with contextlib.suppress(Exception):
+            await async_clear_entry_discovery(hass, entry)
 
 
 async def update_listener(hass: HomeAssistant, entry: VidaaConfigEntry) -> None:
@@ -280,10 +291,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: VidaaConfigEntry) -> bo
     client = runtime_data.client if runtime_data else None
     mqtt_bridge = getattr(runtime_data, "mqtt_bridge", None) if runtime_data else None
 
-    if mqtt_bridge is not None:
-        await mqtt_bridge.async_stop()
-
     unload_ok = await hass.config_entries.async_unload_platforms(entry, platforms)
-    if unload_ok and client:
-        await client.async_disconnect()
+    if unload_ok:
+        if mqtt_bridge is not None:
+            await mqtt_bridge.async_stop()
+        if client:
+            await client.async_disconnect()
     return unload_ok

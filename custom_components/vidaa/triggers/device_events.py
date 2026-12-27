@@ -107,6 +107,9 @@ def register_device_trigger_hooks(hass: HomeAssistant, entry: VidaaConfigEntry, 
     last_app: list[str | None] = [getattr(client, "current_app", None)]
     last_source: list[str | None] = [getattr(client, "current_source", None)]
     last_connected: list[bool] = [bool(getattr(client, "connected", False))]
+    initialized: list[bool] = [
+        bool(getattr(client, "connected", False)) or last_app[0] is not None or last_source[0] is not None
+    ]
     cached_device_id: list[str | None] = [None]
 
     def _fire(trigger_type: str, **payload: Any) -> None:
@@ -128,14 +131,21 @@ def register_device_trigger_hooks(hass: HomeAssistant, entry: VidaaConfigEntry, 
     def _on_state_change(_data: Any = None) -> None:
         cur_app = getattr(client, "current_app", None)
         cur_source = getattr(client, "current_source", None)
+        if not initialized[0]:
+            last_app[0] = cur_app
+            last_source[0] = cur_source
+            initialized[0] = True
+            return
         if cur_app != last_app[0]:
             prev_app = last_app[0]
             last_app[0] = cur_app
-            _fire(TRIGGER_ACTIVE_APP_CHANGED, from_app=prev_app, to_app=cur_app)
+            if cur_app is not None:
+                _fire(TRIGGER_ACTIVE_APP_CHANGED, from_app=prev_app, to_app=cur_app)
         if cur_source != last_source[0]:
             prev_source = last_source[0]
             last_source[0] = cur_source
-            _fire(TRIGGER_INPUT_SOURCE_CHANGED, from_source=prev_source, to_source=cur_source)
+            if cur_source is not None:
+                _fire(TRIGGER_INPUT_SOURCE_CHANGED, from_source=prev_source, to_source=cur_source)
 
     def _on_connected(*_args: Any) -> None:
         if not last_connected[0]:

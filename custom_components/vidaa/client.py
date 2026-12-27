@@ -165,6 +165,7 @@ class VidaaClient(
 
         self._token_manager = TokenLifecycleManager(self)
         self._reconnect_lock = asyncio.Lock()
+        self._closing: bool = False
         self._last_reconnect_time: float = 0.0
         self._last_initial_query_time: float = 0.0
 

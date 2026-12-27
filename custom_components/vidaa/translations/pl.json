@@ -131,14 +131,12 @@
         "title": "Encje i pilot",
         "description": "Skonfiguruj przełączniki encji, kalibrację obrazu, profile dźwięku i opóźnienia klawiszy pilota.",
         "data": {
-          "enable_picture_controls": "Włącz sterowanie trybem obrazu i kalibracją",
           "enable_sound_controls": "Włącz selektor trybów dźwięku",
           "enable_audio_only": "Włącz przełącznik tylko audio (wyłączony ekran)",
           "key_delay": "Opóźnienie naciśnięcia klawisza pilota (sekundy)",
           "key_repeat": "Liczba powtórzeń naciśnięcia klawisza"
         },
         "data_description": {
-          "enable_picture_controls": "Tworzy encje selektora trybu obrazu oraz suwaków podświetlenia, jasności i kontrastu. Wyłączenie usuwa te encje z Home Assistant.",
           "enable_sound_controls": "Tworzy encję selektora profili korektora dźwięku (Standardowy, Teatr, Muzyka, Mowa, Nocny, Sport).",
           "enable_audio_only": "Tworzy przełącznik wyłączający ekran przy zachowaniu aktywnego dźwięku (idealne do muzyki, radia i podcastów).",
           "key_delay": "Opóźnienie między kolejnymi naciśnięciami klawiszy podczas wysyłania sekwencji przycisków lub poleceń automatyzacji.",
@@ -183,7 +181,7 @@
           "enable_mqtt": "Publikuje dostępność TV, znormalizowany stan JSON oraz możliwości urządzenia do brokera MQTT Home Assistant.",
           "mqtt_topic_prefix": "Bazowa ścieżka tematu dla tego TV (np. vidaa/living_room_tv). Nie może zawierać znaków wieloznacznych MQTT (+ ani #).",
           "mqtt_allow_commands": "Subskrybuje tematy prefix/set oraz prefix/set/action, umożliwiając sterowanie TV z zewnętrznych narzędzi (np. Node-RED lub skryptów).",
-          "mqtt_individual_topics": "Oprócz tematu JSON publikuje osobne zachowane tematy dla power, volume, muted, source, app, channel, picture_mode i sound_mode.",
+          "mqtt_individual_topics": "Oprócz tematu JSON publikuje osobne zachowane tematy dla power, volume, muted, source, app, channel i sound_mode.",
           "mqtt_discovery": "Publikuje trwałe konfiguracje MQTT Discovery w homeassistant/component/node_id/config, aby inne instancje Home Assistant lub zgodne centrale mogły automatycznie wykryć telewizor."
         }
       }
@@ -253,29 +251,11 @@
       }
     },
     "select": {
-      "picture_mode": {
-        "name": "Tryb obrazu"
-      },
       "sound_mode": {
         "name": "Tryb dźwięku"
       }
     },
     "number": {
-      "backlight": {
-        "name": "Podświetlenie"
-      },
-      "brightness": {
-        "name": "Jasność"
-      },
-      "contrast": {
-        "name": "Kontrast"
-      },
-      "color": {
-        "name": "Nasycenie kolorów"
-      },
-      "sharpness": {
-        "name": "Ostrość obrazu"
-      },
       "bass": {
         "name": "Niskie tony"
       },
@@ -365,20 +345,6 @@
         }
       }
     },
-    "set_picture_setting": {
-      "name": "Ustaw parametr obrazu",
-      "description": "Zmień określone ustawienie menu obrazu telewizora lub parametr kalibracji.",
-      "fields": {
-        "menu_id": {
-          "name": "ID menu",
-          "description": "Numeryczny identyfikator menu (np. 91 dla trybu obrazu, 92 dla podświetlenia, 93 dla jasności, 94 dla kontrastu)."
-        },
-        "menu_value": {
-          "name": "Wartość menu",
-          "description": "Wartość ustawienia lub nazwa trybu predefiniowanego."
-        }
-      }
-    },
     "set_sound_setting": {
       "name": "Ustaw parametr dźwięku",
       "description": "Zmień określone ustawienie menu dźwięku telewizora lub profil korektora.",
@@ -447,9 +413,6 @@
     },
     "launch_app_failed": {
       "message": "Nie udało się uruchomić aplikacji {app_name}: {error}"
-    },
-    "set_picture_setting_failed": {
-      "message": "Nie udało się ustawić parametru obrazu (menu_id={menu_id}): {error}"
     },
     "set_sound_setting_failed": {
       "message": "Nie udało się ustawić parametru dźwięku (menu_id={menu_id}): {error}"
@@ -549,7 +512,7 @@
       }
     },
     "auth_token_invalidated": {
-      "title": "VIDAA TV: Wymagane ponowne uwierzytelnienie",
+      "title": "VIDAA TV: Wymagane ponowne uwierzytelnienie ({name})",
       "fix_flow": {
         "step": {
           "confirm": {

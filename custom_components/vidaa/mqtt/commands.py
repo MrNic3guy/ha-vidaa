@@ -17,7 +17,6 @@ from .command_handlers import (
     handle_audio_only,
     handle_channel,
     handle_key_sequence,
-    handle_level_setting,
     handle_media,
     handle_mute,
     handle_power,
@@ -38,11 +37,7 @@ COMMAND_ORDER: tuple[str, ...] = (
     "mute",
     "media",
     "audio_only",
-    "picture_mode",
     "sound_mode",
-    "backlight",
-    "brightness",
-    "contrast",
     "key",
     "key_sequence",
     "text",
@@ -114,14 +109,11 @@ async def _dispatch_command(hass: HomeAssistant, entry: Any, client: Any, cmd: s
         return await handle_channel(client, payload)
     if cmd == "text":
         return await handle_text(client, payload)
-    if cmd in ("picture_mode", "sound_mode"):
-        mode = str(payload).strip()
-        if not mode:
-            raise ValueError(f"Empty {cmd} payload")
-        check_client_command_readiness(client, require_on=True)
-        setter = client.async_set_picture_mode if cmd == "picture_mode" else client.async_set_sound_mode
-        return bool(await setter(mode))
-    return await handle_level_setting(client, cmd, payload)
+    mode = str(payload).strip()
+    if not mode:
+        raise ValueError(f"Empty {cmd} payload")
+    check_client_command_readiness(client, require_on=True)
+    return bool(await client.async_set_sound_mode(mode))
 
 
 async def async_execute_mqtt_json_commands(
@@ -164,8 +156,10 @@ async def async_execute_mqtt_json_commands(
                     results.append(("power", True, None))
                 except (HomeAssistantError, ValueError, TypeError) as wake_err:
                     results.append(("power", False, str(wake_err)))
+                    break
                 except Exception as wake_err:
                     results.append(("power", False, str(wake_err)))
+                    break
                 continue
         ok, err = await async_execute_mqtt_command(hass, entry, client, cmd, normalized[cmd])
         results.append((cmd, ok, err))

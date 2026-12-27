@@ -1,0 +1,554 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Nastavení VIDAA Smart TV",
+        "description": "Zadejte IP adresu vaší televize VIDAA.",
+        "data": {
+          "ip_address": "IP adresa",
+          "auth_profile": "Profil ověřování / certifikátu",
+          "brand": "Značka TV (ekosystém VIDAA OS)"
+        },
+        "sections": {
+          "advanced_options": {
+            "name": "Pokročilé připojení a značka OEM",
+            "description": "Volitelné: přepište automatické vyjednávání profilu a detekci OEM výrobce."
+          }
+        }
+      },
+      "discovery_confirm": {
+        "title": "Nalezena VIDAA Smart TV",
+        "description": "Chcete nastavit {name} na adrese {ip_address}?"
+      },
+      "auth": {
+        "title": "Zadejte PIN kód TV",
+        "description": "Na obrazovce {name} ({ip_address}) by se nyní měl zobrazit 4místný PIN kód. Zadejte jej níže.",
+        "data": {
+          "pin_code": "PIN kód"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Znovu ověřit VIDAA TV",
+        "description": "Home Assistant se potřebuje znovu spárovat s vaší televizí VIDAA ({ip_address}). Klikněte na Odeslat: pokud je TV v pohotovostním režimu, Home Assistant se ji pokusí probudit a poté se na obrazovce zobrazí PIN."
+      },
+      "reconfigure": {
+        "title": "Znovu nakonfigurovat VIDAA Smart TV",
+        "description": "Aktualizujte nastavení připojení nebo znovu spárujte svou televizi VIDAA.",
+        "data": {
+          "ip_address": "IP adresa",
+          "auth_profile": "Profil ověřování / certifikátu",
+          "brand": "Značka TV (ekosystém VIDAA OS)"
+        }
+      },
+      "upload": {
+        "title": "Nahrát klientský certifikát nebo aplikaci",
+        "description": "Televize VIDAA vyžadují pro bezpečnou komunikaci klientské TLS certifikáty. Nahrajte oficiální balíček aplikace VIDAA / RemoteNOW pro Android (.apk / .xapk) nebo extrahované úložiště klíčů (.p12 / .pfx / .pem / .crt). Home Assistant certifikáty automaticky extrahuje a zabezpečí.",
+        "data": {
+          "cert_file": "Balíček aplikace nebo soubor keystore",
+          "manual_paths": "Raději zadat cesty k souborům ručně"
+        }
+      },
+      "certs": {
+        "title": "Klientské certifikáty",
+        "description": "Nakonfigurujte klientské TLS/SSL certifikáty pro komunikaci s vaší VIDAA Smart TV. Umístěte certifikáty do {cert_dir} ({cert_file} a {key_file}).",
+        "data": {
+          "use_ssl": "Použít šifrované připojení SSL/TLS",
+          "certfile": "Cesta k souboru certifikátu (.crt / .pem)",
+          "keyfile": "Cesta k souboru soukromého klíče (.key / .pem)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Nepodařilo se připojit k televizi.",
+      "invalid_ip": "Zadejte platnou IP adresu (názvy hostitelů DNS nejsou podporovány).",
+      "tv_not_awake": "Televize neodpověděla. Zapněte ji dálkovým ovladačem, počkejte, až se objeví obraz, a klikněte znovu na Odeslat.",
+      "invalid_auth": "Neplatný PIN kód. Zkuste to prosím znovu.",
+      "certs_not_found": "Soubor certifikátu nebo soukromého klíče nebyl na zadané cestě nalezen. Zkontrolujte umístění souboru a oprávnění.",
+      "unknown": "Došlo k neznámé chybě.",
+      "invalid_ssl_cert": "Ověření SSL certifikátu nebo soukromého klíče selhalo. Ověřte, že jsou soubory v platném nešifrovaném formátu PEM nebo podporovaném formátu PKCS#12 a odpovídají si.",
+      "invalid_cert_archive": "Z nahraného souboru se nepodařilo extrahovat platné úložiště certifikátů VIDAA. Zkontrolujte prosím soubor APK nebo P12.",
+      "file_too_large": "Nahraný soubor překračuje limit velikosti 150 MB.",
+      "no_p12_found": "V nahraném archivu nebylo nalezeno kompatibilní úložiště klíčů VIDAA PKCS#12.",
+      "p12_decrypt_failed": "Dešifrování úložiště certifikátů selhalo. Heslo archivu se nepodařilo ověřit.",
+      "invalid_pem_bundle": "Nahraný soubor PEM/CRT musí obsahovat jak certifikát, tak nešifrovaný soukromý klíč."
+    },
+    "abort": {
+      "reauth_successful": "Opětovné ověření bylo úspěšné.",
+      "reconfigure_successful": "Opětovná konfigurace byla úspěšná.",
+      "already_configured": "Toto zařízení je již nakonfigurováno.",
+      "not_vidaa_tv": "Nalezené zařízení není kompatibilní VIDAA Smart TV.",
+      "unique_id_mismatch": "Televize na této IP adrese neodpovídá zařízení nakonfigurovanému pro tuto položku."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Možnosti VIDAA Smart TV",
+        "description": "Vyberte kategorii možností ke konfiguraci:",
+        "menu_options": {
+          "power_network": "⚡ Napájení a síť",
+          "playback_sources": "📺 Přehrávání a zdroje",
+          "features_remote": "🎛️ Entity a dálkové ovládání",
+          "security": "🔒 Připojení a zabezpečení",
+          "mqtt": "📡 MQTT můstek"
+        }
+      },
+      "power_network": {
+        "title": "Možnosti napájení a sítě",
+        "description": "Nakonfigurujte probuzení přes Wake-on-LAN a sekundární síťové rozhraní (Wi-Fi nebo Ethernet). Aktivní primární MAC: {primary_mac}.",
+        "data": {
+          "enable_wol": "Povolit Wake-on-LAN (WoL)",
+          "secondary_mac_address": "Sekundární MAC adresa (Wi-Fi nebo Ethernet)"
+        },
+        "data_description": {
+          "enable_wol": "Vysílá magic packety pro probuzení televize z hlubokého spánku nebo pohotovostního režimu, když se síťová rozhraní vypnou.",
+          "secondary_mac_address": "Zadejte druhou fyzickou MAC adresu sítě televize (např. Ethernet MAC při připojení přes Wi-Fi nebo naopak). Pakety WoL budou vysílány na obě MAC adresy současně."
+        }
+      },
+      "playback_sources": {
+        "title": "Přehrávání a zdroje",
+        "description": "Nakonfigurujte vstupní zdroje, seznam aplikací a ovládání přehrávání médií.",
+        "data": {
+          "include_apps_in_sources": "Zahrnout streamovací aplikace do seznamu zdrojů",
+          "sources": "Povolené zdroje a aplikace",
+          "enable_media_controls": "Povolit ovládání přehrávání médií",
+          "enable_cec_names": "Zobrazit názvy připojených zařízení HDMI-CEC",
+          "enable_app_icons": "Zobrazit online grafiku aplikací (img.vidaahub.com)",
+          "playback_debounce": "Okno ustálení stavu přehrávání / prodleva (sekundy)",
+          "channel_presets": "Předvolby kanálů živého TV vysílání (Prohlížeč médií)"
+        },
+        "data_description": {
+          "include_apps_in_sources": "Zobrazí nainstalované streamovací aplikace (Netflix, YouTube, Prime Video atd.) vedle fyzických HDMI vstupů v rozbalovacím seznamu zdrojů přehrávače.",
+          "sources": "Vyberte, které vstupy a aplikace se zobrazí ve výběru zdrojů. Ponechte prázdné nebo vyberte vše pro zobrazení všech zjištěných zdrojů.",
+          "enable_media_controls": "Zobrazí ovládací prvky přehrávání (Přehrát, Pozastavit, Zastavit, Předchozí, Další) na kartě přehrávače médií pro podporované aplikace a média.",
+          "enable_cec_names": "Nahradí obecné popisky vstupů jako 'HDMI 2' aktivními názvy zařízení hlášenými přes HDMI-CEC (např. 'PlayStation 5', 'Apple TV').",
+          "enable_app_icons": "Zobrazí loga aplikací z CDN VIDAA v přehrávači médií, senzoru aktivní aplikace a prohlížeči médií. Při nedostupnosti se automaticky použijí ikony Material Design; vypněte pro 100% lokální provoz.",
+          "playback_debounce": "Doba v sekundách pro odfiltrování rychlých přechodových změn stavu při spouštění nebo načítání streamovacích aplikací.",
+          "channel_presets": "Volitelný seznam kanálů živého TV vysílání (jeden na řádek, např. '7: Seven HD' nebo '10.1 = Ten HD') pro zobrazení v prohlížeči médií vedle naposledy laděných kanálů."
+        }
+      },
+      "features_remote": {
+        "title": "Entity a dálkové ovládání",
+        "description": "Nakonfigurujte přepínače entit, zvukové profily a časování tlačítek dálkového ovládání.",
+        "data": {
+          "enable_sound_controls": "Povolit výběr režimu zvuku",
+          "enable_audio_only": "Povolit přepínač Pouze zvuk (vypnutá obrazovka)",
+          "key_delay": "Prodleva mezi stisky tlačítek (sekundy)",
+          "key_repeat": "Počet opakování stisku tlačítka"
+        },
+        "data_description": {
+          "enable_sound_controls": "Vytvoří entitu výběru předvolby ekvalizéru (Standard, Kino, Hudba, Řeč, Noční, Sport). Ve výchozím nastavení vypnuto; závisí na modelu.",
+          "enable_audio_only": "Vytvoří přepínač pro vypnutí obrazovky při zachování přehrávání zvuku (ideální pro hudbu, rádio a podcasty).",
+          "key_delay": "Prodleva mezi po sobě jdoucími stisky při odesílání sekvencí tlačítek nebo automatizovaných příkazů.",
+          "key_repeat": "Počet odeslání stisku tlačítka na jeden příkaz, pokud není výslovně zadán počet opakování."
+        }
+      },
+      "security": {
+        "title": "Připojení a zabezpečení",
+        "description": "Vyberte OEM značku televize, profil ověřování, šifrování a volitelné klientské certifikáty.",
+        "data": {
+          "auth_profile": "Profil ověřování a certifikátů",
+          "brand": "Výrobce / značka TV",
+          "use_ssl": "Použít šifrované připojení SSL/TLS",
+          "cert_file": "Nahrát nový certifikát nebo aplikaci (.apk / .p12 / .pem)",
+          "certfile": "Cesta k souboru certifikátu (.crt / .pem / .p12)",
+          "keyfile": "Cesta k souboru soukromého klíče (.key / .pem)"
+        },
+        "data_description": {
+          "auth_profile": "Vyberte protokol šifrování a párování. 'Automatická detekce' vyjednává automaticky podle modelu TV a verze firmwaru.",
+          "brand": "Vyberte značku výrobce TV pro načtení OEM MQTT témat a ID klienta. Použijte 'Automatická detekce', pokud párování neselže.",
+          "use_ssl": "Povolí šifrování TLS/SSL na portu 36669. Vyžadováno pro všechny moderní VIDAA TV (VIDAA U4+). Vypněte pouze u staršího firmwaru před rokem 2022 (protokol 3160).",
+          "cert_file": "Nahrajte aktualizovaný soubor VIDAA APK, XAPK nebo .p12 keystore pro extrakci a instalaci nových certifikátů do úložiště Home Assistant."
+        },
+        "sections": {
+          "manual_certificates": {
+            "name": "Ruční cesty k certifikátům (pokročilé)",
+            "description": "Zadejte vlastní cesty v souborovém systému pro soubory klientského certifikátu a soukromého klíče."
+          }
+        }
+      },
+      "mqtt": {
+        "title": "Home Assistant MQTT můstek",
+        "description": "Volitelně publikujte normalizovaný stav TV do MQTT brokeru Home Assistant a přijímejte ovládací příkazy MQTT. {mqtt_status}",
+        "data": {
+          "enable_mqtt": "Povolit MQTT můstek",
+          "mqtt_topic_prefix": "Základní předpona tématu",
+          "mqtt_allow_commands": "Povolit dálkové ovládání přes MQTT",
+          "mqtt_individual_topics": "Publikovat jednotlivá stavová témata",
+          "mqtt_discovery": "Publikovat Home Assistant MQTT Discovery"
+        },
+        "data_description": {
+          "enable_mqtt": "Publikuje dostupnost TV, normalizovaný stav JSON a možnosti zařízení do vašeho MQTT brokeru Home Assistant.",
+          "mqtt_topic_prefix": "Základní cesta tématu pro tuto TV (např. vidaa/living_room_tv). Nesmí obsahovat zástupné znaky MQTT (+ nebo #).",
+          "mqtt_allow_commands": "Přihlásí se k odběru témat prefix/set a prefix/set/action, aby mohly externí nástroje (např. Node-RED nebo skripty) televizi ovládat.",
+          "mqtt_individual_topics": "Kromě stavového tématu JSON publikuje také jednotlivá zachovaná (retained) témata pro power, volume, muted, source, app, channel a sound_mode.",
+          "mqtt_discovery": "Publikuje zachované konfigurace Home Assistant MQTT Discovery pod homeassistant/component/node_id/config, aby ostatní instance nebo huby mohly TV automaticky objevit."
+        }
+      }
+    },
+    "error": {
+      "invalid_mqtt_topic": "Neplatná předpona tématu MQTT. Použijte neprázdnou cestu bez mezer, '//' nebo zástupných znaků (+ nebo #).",
+      "duplicate_mqtt_topic": "Tuto předponu tématu MQTT již používá jiná položka VIDAA TV. Zvolte pro každou TV jedinečnou předponu.",
+      "certs_not_found": "Soubor certifikátu nebo soukromého klíče nebyl na zadané cestě nalezen. Zkontrolujte umístění souboru a oprávnění.",
+      "invalid_ssl_cert": "Ověření SSL certifikátu nebo soukromého klíče selhalo. Ověřte, že jsou soubory v platném nešifrovaném formátu PEM nebo podporovaném formátu PKCS#12 a odpovídají si.",
+      "invalid_mac": "Neplatná MAC adresa. Musí jít o 12místnou hexadecimální adresu (např. AA:BB:CC:DD:EE:FF).",
+      "invalid_cert_archive": "Z nahraného souboru se nepodařilo extrahovat platné úložiště certifikátů VIDAA. Zkontrolujte prosím soubor APK nebo P12.",
+      "file_too_large": "Nahraný soubor překračuje limit velikosti 150 MB.",
+      "no_p12_found": "V nahraném archivu nebylo nalezeno kompatibilní úložiště klíčů VIDAA PKCS#12.",
+      "p12_decrypt_failed": "Dešifrování úložiště certifikátů selhalo. Heslo archivu se nepodařilo ověřit.",
+      "invalid_pem_bundle": "Nahraný soubor PEM/CRT musí obsahovat jak certifikát, tak nešifrovaný soukromý klíč."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "session_status": {
+        "name": "Stav relace",
+        "state": {
+          "active": "Aktivní",
+          "standby": "Pohotovostní režim",
+          "reauth_required": "Vyžadováno opětovné ověření"
+        }
+      },
+      "active_app": {
+        "name": "Aktivní aplikace"
+      },
+      "active_source": {
+        "name": "Aktivní zdroj"
+      },
+      "reported_name": {
+        "name": "Hlášení názvu"
+      },
+      "clock_drift": {
+        "name": "Odchylka hodin"
+      }
+    },
+    "binary_sensor": {
+      "mqtt_connected": {
+        "name": "Připojení MQTT"
+      },
+      "in_use": {
+        "name": "Používá se"
+      },
+      "auth_problem": {
+        "name": "Problém s ověřením"
+      },
+      "keyboard_active": {
+        "name": "Klávesnice aktivní"
+      }
+    },
+    "button": {
+      "force_reconnect": {
+        "name": "Vynutit opětovné připojení"
+      },
+      "sync_clock": {
+        "name": "Synchronizovat hodiny"
+      },
+      "probe_capabilities": {
+        "name": "Zjistit možnosti"
+      },
+      "trigger_reauth": {
+        "name": "Spustit opětovné ověření"
+      }
+    },
+    "select": {
+      "sound_mode": {
+        "name": "Režim zvuku"
+      }
+    },
+    "number": {
+      "bass": {
+        "name": "Basy"
+      },
+      "treble": {
+        "name": "Výšky"
+      }
+    },
+    "switch": {
+      "audio_only": {
+        "name": "Pouze zvuk"
+      },
+      "debug_logging": {
+        "name": "Ladící protokolování"
+      }
+    }
+  },
+  "services": {
+    "send_key": {
+      "name": "Odeslat tlačítko",
+      "description": "Odešle stisk tlačítka nebo sekvenci stisků do televize.",
+      "fields": {
+        "key": {
+          "name": "Tlačítko",
+          "description": "Kód tlačítka k odeslání (např. KEY_POWER, KEY_HOME, KEY_VOLUMEUP)."
+        },
+        "repeat": {
+          "name": "Opakování",
+          "description": "Kolikrát se má stisk tlačítka opakovat."
+        },
+        "delay": {
+          "name": "Prodleva",
+          "description": "Prodleva v sekundách mezi opakovanými stisky tlačítek."
+        }
+      }
+    },
+    "send_key_sequence": {
+      "name": "Odeslat sekvenci tlačítek",
+      "description": "Odešle sekvenci příkazů dálkového ovládání s nastavitelnou prodlevou mezi tlačítky.",
+      "fields": {
+        "sequence": {
+          "name": "Sekvence tlačítek",
+          "description": "Seznam kódů tlačítek nebo čárkou oddělené klávesy k postupnému odeslání (např. [\"home\", \"down\", \"ok\"])."
+        },
+        "delay": {
+          "name": "Prodleva",
+          "description": "Prodleva v sekundách mezi každým po sobě jdoucím stiskem."
+        }
+      }
+    },
+    "change_channel": {
+      "name": "Změnit kanál",
+      "description": "Přepne přímo na číselný TV kanál odesláním postupných číselných tlačítek.",
+      "fields": {
+        "channel": {
+          "name": "Číslo kanálu",
+          "description": "Číslo kanálu k naladění (např. 701, 10, 7)."
+        },
+        "confirm": {
+          "name": "Potvrdit",
+          "description": "Odešle OK/Enter ihned po číslicích pro přepnutí bez čekání na prodlevu TV."
+        },
+        "delay": {
+          "name": "Prodleva",
+          "description": "Prodleva v sekundách mezi číslicemi."
+        }
+      }
+    },
+    "launch_app": {
+      "name": "Spustit aplikaci",
+      "description": "Spustí aplikaci Smart TV podle názvu nebo přímé URL adresy.",
+      "fields": {
+        "app": {
+          "name": "Název aplikace nebo URL",
+          "description": "Název aplikace nebo URL hlubokého odkazu. Volitelné, pokud je zadáno ID aplikace."
+        },
+        "app_id": {
+          "name": "ID aplikace",
+          "description": "Volitelné ID aplikace v TV, které se použije místo ID ze seznamu aplikací."
+        },
+        "app_name": {
+          "name": "Přepsání názvu aplikace",
+          "description": "Volitelný název aplikace zahrnutý do požadavku na spuštění."
+        },
+        "url": {
+          "name": "Spouštěcí URL",
+          "description": "Volitelná URL nebo hluboký odkaz předaný aplikaci."
+        }
+      }
+    },
+    "set_sound_setting": {
+      "name": "Nastavit zvuk",
+      "description": "Změní konkrétní položku nabídky zvuku TV nebo předvolbu ekvalizéru.",
+      "fields": {
+        "menu_id": {
+          "name": "ID nabídky",
+          "description": "Číselné ID nabídky (např. 1 pro Režim zvuku)."
+        },
+        "menu_value": {
+          "name": "Hodnota nabídky",
+          "description": "Název nebo hodnota režimu zvuku."
+        }
+      }
+    },
+    "send_text_input": {
+      "name": "Odeslat textový vstup",
+      "description": "Odešle text virtuální klávesnice do aktivního vstupního pole na obrazovce nebo vyhledávacího pole prohlížeče.",
+      "fields": {
+        "text": {
+          "name": "Text",
+          "description": "Textový řetězec k zadání."
+        },
+        "action": {
+          "name": "Akce",
+          "description": "Typ vstupní akce (insert, replace, clear)."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "ambiguous_target": {
+      "message": "Je nakonfigurováno více VIDAA Smart TV. Zadejte cílovou TV nebo použijte 'all' pro všechny TV."
+    },
+    "no_target_device": {
+      "message": "Pro zadaný cíl volání služby nebyla nalezena žádná odpovídající VIDAA Smart TV."
+    },
+    "auth_required": {
+      "message": "Vyžadováno ověření: Znovu spárujte TV v Nastavení > Integrace."
+    },
+    "token_refresh_in_progress": {
+      "message": "Televize odmítla token relace; přihlašovací údaje se obnovují na pozadí (pokud byla TV odpojena od napájení, může být nutné opětovné ověření)."
+    },
+    "turn_on_failed": {
+      "message": "Nepodařilo se zapnout TV: zařízení se neprobudilo."
+    },
+    "not_connected": {
+      "message": "TV je offline: Zařízení je nedostupné."
+    },
+    "send_key_failed": {
+      "message": "Nepodařilo se odeslat tlačítko {key}: {error}"
+    },
+    "empty_key_sequence": {
+      "message": "Sekvence musí obsahovat alespoň jedno tlačítko."
+    },
+    "send_key_sequence_failed": {
+      "message": "Nepodařilo se odeslat tlačítko sekvence {key}: {error}"
+    },
+    "invalid_channel_digits": {
+      "message": "Kanál {channel} neobsahuje žádné platné číslice."
+    },
+    "change_channel_digit_failed": {
+      "message": "Nepodařilo se odeslat číslici kanálu {digit}: {error}"
+    },
+    "change_channel_confirm_failed": {
+      "message": "Nepodařilo se odeslat potvrzovací tlačítko kanálu: {error}"
+    },
+    "launch_app_failed": {
+      "message": "Nepodařilo se spustit aplikaci {app_name}: {error}"
+    },
+    "set_sound_setting_failed": {
+      "message": "Nepodařilo se nastavit zvuk (menu_id={menu_id}): {error}"
+    },
+    "send_text_input_failed": {
+      "message": "Nepodařilo se odeslat textový vstup: {error}"
+    },
+    "device_config_entry_not_loaded": {
+      "message": "Integrace VIDAA pro zařízení {device_id} není načtena."
+    },
+    "device_not_valid": {
+      "message": "Zařízení {device_id} není platné zařízení VIDAA."
+    },
+    "invalid_entity_id": {
+      "message": "Entita {entity_id} není platná entita VIDAA."
+    },
+    "unhandled_trigger_type": {
+      "message": "Typ spouštěče {trigger_type} není obsluhován."
+    },
+    "device_off": {
+      "message": "Akci nelze provést: TV je momentálně vypnutá."
+    },
+    "cannot_connect": {
+      "message": "Nelze se připojit k VIDAA TV na {ip}: {error}"
+    },
+    "missing_credentials": {
+      "message": "Chybí ověřovací údaje nebo tokeny. Ověřte prosím TV znovu."
+    }
+  },
+  "selector": {
+    "auth_profile": {
+      "options": {
+        "auto": "Automatická detekce (doporučeno)",
+        "modern": "VIDAA 2.0 / 2024+ (moderní — vidaa_2024)",
+        "middle": "VIDAA 1.5 / Střední (3000–3285)",
+        "remotenow": "RemoteNOW / 2018–2023 (standardní)",
+        "legacy": "Starší statický (před 2022 / statické údaje)"
+      }
+    },
+    "brand": {
+      "options": {
+        "auto": "Automatická detekce (doporučeno)",
+        "his": "Hisense",
+        "tos": "Toshiba",
+        "loe": "Loewe",
+        "tpv": "TPV / Philips / AOC",
+        "shp": "Sharp",
+        "jvc": "JVC",
+        "sch": "Schneider",
+        "aka": "Akai",
+        "bek": "Beko",
+        "tel": "Telefunken",
+        "bus": "Bush",
+        "vic": "Vizio",
+        "phi": "Philco",
+        "nob": "Noblex",
+        "san": "Sansei",
+        "rca": "RCA",
+        "sin": "Sinotec",
+        "ves": "Vestel",
+        "bra": "Brandt",
+        "met": "Metz",
+        "lei": "Leica",
+        "tpo": "TOPTRO"
+      }
+    }
+  },
+  "issues": {
+    "legacy_folder_detected": {
+      "title": "Nalezena starší složka integrace",
+      "description": "Integrace byla úspěšně aktualizována na VIDAA Smart TV (`{new_domain}`). Stará složka `custom_components/{legacy_domain}` je stále přítomna v úložišti. Odstraňte `custom_components/{legacy_domain}` a restartujte Home Assistant, abyste předešli konfliktům komponent."
+    },
+    "hostname_not_supported": {
+      "title": "Místo IP adresy je nakonfigurován název hostitele ({name})",
+      "description": "Položka VIDAA Smart TV `{name}` je nakonfigurována s `{ip_address}`, což není IP adresa. Názvy hostitelů DNS nejsou podporovány a mohou narušit detekci ARP MAC, Wake-on-LAN a automatické zjišťování. Použijte **Znovu nakonfigurovat** u této položky integrace a přepněte na IP adresu TV."
+    },
+    "certificate_missing": {
+      "title": "Chybí klientské certifikáty VIDAA ({name})",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Ověřit klientské certifikáty",
+            "description": "Nahrajte nebo ověřte klientské certifikáty pro {name} ({ip_address}). Po instalaci certifikátů odešlete tento formulář k ověření.",
+            "data": {
+              "cert_file": "Balíček aplikace nebo soubor keystore (.apk / .p12 / .pem)"
+            }
+          }
+        },
+        "error": {
+          "certificates_still_missing": "Certifikáty stále chybí. Ujistěte se, že existují soubory hisense.crt a hisense.key.",
+          "file_too_large": "Nahraný soubor překračuje limit velikosti 150 MB.",
+          "invalid_cert_archive": "Z nahraného souboru se nepodařilo extrahovat platné úložiště certifikátů VIDAA.",
+          "no_p12_found": "V nahraném archivu nebylo nalezeno kompatibilní úložiště klíčů VIDAA PKCS#12.",
+          "p12_decrypt_failed": "Dešifrování úložiště certifikátů selhalo. Heslo archivu se nepodařilo ověřit.",
+          "invalid_pem_bundle": "Nahraný soubor PEM/CRT musí obsahovat jak certifikát, tak nešifrovaný soukromý klíč."
+        }
+      }
+    },
+    "auth_token_invalidated": {
+      "title": "VIDAA TV: Vyžadováno opětovné ověření ({name})",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Znovu spárovat s VIDAA TV",
+            "description": "Home Assistant se již nemůže ověřit u vaší VIDAA TV ({ip_address}). Broker televize odmítl uložené přístupové a obnovovací tokeny (k tomu obvykle dochází po aktualizaci firmwaru nebo úplném odpojení od napájení).\n\nKliknutím na **Odeslat** spusťte proces párování. Ujistěte se, že je vaše TV **zapnutá** (ne v pohotovostním režimu) — na obrazovce se zobrazí PIN kód."
+          }
+        }
+      }
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "vidaa.turn_on": "Zařízení bylo požádáno o zapnutí",
+      "active_app_changed": "Aktivní aplikace se změnila",
+      "input_source_changed": "Vstupní zdroj se změnil",
+      "mqtt_connection_lost": "Připojení MQTT bylo ztraceno",
+      "mqtt_connection_restored": "Připojení MQTT bylo obnoveno"
+    },
+    "extra_fields": {
+      "to": "Cílová aplikace nebo zdroj (volitelné)"
+    }
+  },
+  "triggers": {
+    "turn_on": {
+      "description": "Spustí se, když je jedna nebo více VIDAA Smart TV požádána o zapnutí.",
+      "fields": {
+        "device_id": {
+          "description": "Televize ke sledování. Vyžaduje se alespoň jedno zařízení nebo entita.",
+          "name": "Zařízení"
+        },
+        "entity_id": {
+          "description": "Přehrávače médií TV ke sledování. Vyžaduje se alespoň jedno zařízení nebo entita.",
+          "name": "Entity"
+        }
+      },
+      "name": "Zapnout"
+    }
+  }
+}

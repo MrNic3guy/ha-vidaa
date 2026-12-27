@@ -112,7 +112,7 @@ async def test_connection_ssl_connect_disconnect_and_queries(tmp_path) -> None:
     assert res == {"val": 42}
 
     live_adapter.async_publish = AsyncMock(side_effect=RuntimeError("boom"))
-    with pytest.raises(TimeoutError):
+    with pytest.raises(ConnectionError):
         await client.async_query("pub/fail", "sub/fail", "{}", timeout=0.01)
     assert "sub/fail" not in client._pending_queries
 

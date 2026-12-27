@@ -23,7 +23,7 @@ from custom_components.vidaa.tv.probe import (
 from custom_components.vidaa.tv.settings import SettingMenuItem
 from custom_components.vidaa.tv.state import (
     apply_device_info_update,
-    apply_picture_update,
+    apply_sound_update,
     apply_state_update,
     apply_volume_update,
 )
@@ -107,27 +107,27 @@ def test_tv_navigation_and_state_coverage() -> None:
     apply_volume_update(client, {"volume_type": 2, "muted": False})
     assert client.muted is False
 
-    # List-backed picture_settings upsert + brightness/contrast fields
-    client.picture_settings = [SettingMenuItem(menu_id=10, name="Menu_10", value=1)]  # type: ignore[assignment]
-    apply_picture_update(
+    # List-backed sound_settings upsert + bass/treble fields
+    client.sound_settings = [SettingMenuItem(menu_id=10, name="Menu_10", value=1)]  # type: ignore[assignment]
+    apply_sound_update(
         client,
         {
             "menu_info": [
                 {
                     "menu_id": 10,
-                    "menu_name": "Brightness",
-                    "menu_value": 55,
-                    "menu_min": 0,
-                    "menu_max": 100,
+                    "menu_name": "Bass",
+                    "menu_value": 5,
+                    "menu_min": -10,
+                    "menu_max": 10,
                     "menu_step": 1,
-                    "menu_options": ["0", "55"],
+                    "menu_options": ["-10", "10"],
                 },
-                {"menu_id": 11, "menu_name": "Contrast", "menu_value": 70},
+                {"menu_id": 11, "menu_name": "Treble", "menu_value": 3},
             ]
         },
     )
-    assert client.brightness == 55
-    assert client.contrast == 70
+    assert client.bass == 5
+    assert client.treble == 3
 
 
 def test_tv_callbacks_and_probe_coverage(tmp_path) -> None:
@@ -149,7 +149,6 @@ def test_tv_callbacks_and_probe_coverage(tmp_path) -> None:
         (host.register_applist_callback, host.unregister_applist_callback),
         (host.register_token_refreshed_callback, host.unregister_token_refreshed_callback),
         (host.register_auth_failed_callback, host.unregister_auth_failed_callback),
-        (host.register_picture_callback, host.unregister_picture_callback),
         (host.register_sound_callback, host.unregister_sound_callback),
         (host.register_hotel_mode_callback, host.unregister_hotel_mode_callback),
         (host.register_raw_message_callback, host.unregister_raw_message_callback),
@@ -172,7 +171,6 @@ def test_tv_callbacks_and_probe_coverage(tmp_path) -> None:
     host._dispatch_sourcelist_update([{"sourcename": "HDMI 1", "hotel_mode": "1"}])
     assert host.hotel_mode is True
     host._dispatch_applist_update({"applist": [{"name": "YT", "appId": "yt"}]})
-    host._dispatch_picture_update({})
     host._dispatch_sound_update({})
 
     # tv/probe.py
@@ -185,7 +183,6 @@ def test_tv_callbacks_and_probe_coverage(tmp_path) -> None:
     client.connected = False
     client.connect_and_run = MagicMock(side_effect=lambda: setattr(client, "connected", True))
     client.query_initial_state = MagicMock()
-    client.get_picture_settings = MagicMock()
     client.get_sound_settings = MagicMock()
     client.disconnect = MagicMock()
 
@@ -205,7 +202,6 @@ def test_tv_callbacks_and_probe_coverage(tmp_path) -> None:
     client._dispatch("volume", {"v": 10})
     client._dispatch("sourcelist", [{"sourcename": "HDMI 1"}])
     client._dispatch("applist", [{"name": "YT"}])
-    client._dispatch("picture", {"p": 1})
     client._dispatch("sound", {"snd": 1})
 
     # Not connected early return

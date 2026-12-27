@@ -3,7 +3,6 @@
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from homeassistant.components.device_automation import InvalidDeviceAutomationConfig
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_DEVICE_ID, CONF_DEVICE_ID, CONF_DOMAIN, CONF_PLATFORM, CONF_TYPE
 from homeassistant.exceptions import HomeAssistantError
@@ -171,8 +170,7 @@ async def test_validate_trigger_config_not_loaded(mock_hass, mock_device_entry):
         dev_reg.async_get.return_value = mock_device_entry
         mock_dr_get.return_value = dev_reg
 
-        with pytest.raises(InvalidDeviceAutomationConfig):
-            await async_validate_trigger_config(mock_hass, config)
+        assert await async_validate_trigger_config(mock_hass, config) == config
 
 
 @pytest.mark.anyio

@@ -13,7 +13,6 @@ INDIVIDUAL_STATE_KEYS: tuple[str, ...] = (
     "source",
     "app",
     "channel",
-    "picture_mode",
     "sound_mode",
 )
 
@@ -83,7 +82,7 @@ def validate_topic_prefix(raw: str | None) -> str | None:
     if not isinstance(raw, str):
         return None
     cleaned = raw.strip().strip("/")
-    if not cleaned:
+    if not cleaned or cleaned.startswith("$"):
         return None
     if "//" in cleaned or "+" in cleaned or "#" in cleaned:
         return None
@@ -158,11 +157,7 @@ def build_state_payload(client: Any) -> dict[str, Any]:
         "channel": _scalar(getattr(client, "current_channel", None), (str,)),
         "channel_number": _scalar(getattr(client, "channel_number", None), (str,)),
         "program": _scalar(getattr(client, "current_program", None), (str,)),
-        "picture_mode": _scalar(getattr(client, "picture_mode", None), (str,)),
         "sound_mode": _scalar(getattr(client, "sound_mode", None), (str,)),
-        "backlight": _scalar(getattr(client, "backlight", None), (int,)),
-        "brightness": _scalar(getattr(client, "brightness", None), (int,)),
-        "contrast": _scalar(getattr(client, "contrast", None), (int,)),
         "hdr_mode": _scalar(getattr(client, "hdr_mode", None), (str,)),
         "audio_format": _scalar(getattr(client, "audio_format", None), (str,)),
         "audio_output": audio_output,

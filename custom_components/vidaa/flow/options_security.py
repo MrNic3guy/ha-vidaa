@@ -81,13 +81,15 @@ class OptionsSecurityMixin(_OptionsAttrBase):
                     )
                     user_input[CONF_CERTFILE] = extracted[0]
                     user_input[CONF_KEYFILE] = extracted[1]
+                    user_input[CONF_USE_SSL] = True
                 except UploadedCertProcessingError as ex:
                     errors["base"] = ex.error_key
 
+            effective_use_ssl = bool(user_input.get(CONF_USE_SSL, current_use_ssl))
             new_cert = (user_input.get(CONF_CERTFILE) or "").strip()
             new_key = (user_input.get(CONF_KEYFILE) or "").strip()
 
-            if not errors and (new_cert or new_key):
+            if not errors and effective_use_ssl and (new_cert or new_key):
                 mod_opts = sys.modules.get("custom_components.vidaa.flow.options")
                 active_check_exist = getattr(mod_opts, "check_certs_exist", check_certs_exist)
                 active_validate_ssl = getattr(mod_opts, "validate_ssl_certs", validate_ssl_certs)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import ssl
 import sys
 from collections.abc import Mapping
 from typing import Any, cast
@@ -26,8 +27,10 @@ from ..const import (
     DEFAULT_BRAND_OPTION,
     DEFAULT_USE_SSL,
 )
+from ..protocol import check_certs_exist
 from ._types import _FlowAttrBase
 from .helpers import async_resolve_mac, normalize_ip_address
+from .isolation import normalize_mac_str
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -75,26 +78,38 @@ class ReconfigureFlowMixin(_FlowAttrBase):
 
                 if self.mac_address and entry is not None:
                     entry_uid = getattr(entry, "unique_id", None)
-                    sec_mac = current_data.get(CONF_SECONDARY_MAC_ADDRESS)
-                    uid_clean = str(entry_uid or "").replace(":", "").replace("-", "")
-                    if (
-                        len(uid_clean) == 12
-                        and all(c in "0123456789abcdefABCDEF" for c in uid_clean)
-                        and self.mac_address.lower() not in {str(entry_uid).lower(), str(sec_mac or "").lower()}
-                    ):
+                    current_options = getattr(entry, "options", {}) or {}
+                    sec_mac = (
+                        current_options.get(CONF_SECONDARY_MAC_ADDRESS)
+                        if CONF_SECONDARY_MAC_ADDRESS in current_options
+                        else current_data.get(CONF_SECONDARY_MAC_ADDRESS)
+                    )
+                    norm_mac = normalize_mac_str(self.mac_address)
+                    known_macs = {m for m in (normalize_mac_str(entry_uid), normalize_mac_str(sec_mac)) if m}
+                    if known_macs and norm_mac and norm_mac not in known_macs:
                         await self.async_set_unique_id(self.mac_address)
                         self._abort_if_unique_id_mismatch(reason="unique_id_mismatch")
 
                 if not self.mac_address:
                     self.mac_address = current_data.get(CONF_MAC_ADDRESS)
 
-                if self.auth_profile in ("legacy", "static"):
-                    has_certs = await self._async_resolve_ssl_certs()
-                    if not has_certs:
+                if self.auth_profile in ("legacy", "static") or not self.use_ssl:
+                    if not self.use_ssl:
                         self.certfile = None
                         self.keyfile = None
-                elif not await self._async_resolve_ssl_certs():
-                    return await self.async_step_upload()
+                    else:
+                        has_certs = await self._async_resolve_ssl_certs()
+                        if not has_certs:
+                            self.certfile = None
+                            self.keyfile = None
+                else:
+                    has_entry_certs = bool(
+                        self.certfile
+                        and self.keyfile
+                        and await self._run_executor(check_certs_exist, self.certfile, self.keyfile)
+                    )
+                    if not has_entry_certs and not await self._async_resolve_ssl_certs():
+                        return await self.async_step_upload()
 
                 try:
                     return await self._async_init_client_and_auth(
@@ -102,6 +117,9 @@ class ReconfigureFlowMixin(_FlowAttrBase):
                     )
                 except AbortFlow:
                     raise
+                except ssl.SSLError as e:
+                    _LOGGER.warning("[%s] TLS/SSL handshake failed during reconfigure: %s", self.ip_address, e)
+                    return await self.async_step_upload()
                 except Exception as e:
                     _LOGGER.warning("[%s] Failed to initiate reconfigure pairing: %s", self.ip_address, e)
                     errors["base"] = "cannot_connect"

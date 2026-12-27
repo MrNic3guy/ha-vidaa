@@ -65,13 +65,13 @@ def mock_entry():
 
 @pytest.mark.anyio
 async def test_entity_enriched_device_info(mock_client, mock_entry):
-    """Test DeviceInfo contains hw_version, serial_number, and configuration_url."""
+    """Test DeviceInfo contains hw_version and serial_number, and omits configuration_url."""
     entity = VidaaEntity(client=mock_client, entry=mock_entry)
     info = entity.device_info
 
     assert info.get("hw_version") == "HW_REV_2"
     assert info.get("serial_number") == "VIDAA_SN_987654"
-    assert info.get("configuration_url") == "http://192.168.1.100:38400/MediaServer/rendererdevicedesc.xml"
+    assert "configuration_url" not in info
 
 
 @pytest.mark.anyio
@@ -112,7 +112,7 @@ async def test_entity_device_info_omits_unset_optional_fields_without_item_write
     enriched_ns = entity.device_info
     assert enriched_ns.hw_version == "HW_REV_3"
     assert enriched_ns.serial_number == "SN_123"
-    assert enriched_ns.configuration_url == "http://192.168.1.50:38400/MediaServer/rendererdevicedesc.xml"
+    assert not hasattr(enriched_ns, "configuration_url")
     assert enriched_ns.connections == {("mac", "aa:bb:cc:dd:ee:ff")}
 
 

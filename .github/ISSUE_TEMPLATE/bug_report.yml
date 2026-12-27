@@ -37,6 +37,8 @@ body:
           required: true
         - label: "I have reviewed [docs/troubleshooting.md](https://github.com/stevene1919/vidaa/blob/main/docs/troubleshooting.md) and restarted Home Assistant."
           required: true
+        - label: "I have reproduced the error and attached the debug log files (`Settings → Devices & services → VIDAA Smart TV → ⋮ → Enable/Disable debug logging`) if applicable."
+          required: true
 
   - type: input
     id: integration_version

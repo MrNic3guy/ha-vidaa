@@ -102,3 +102,85 @@ async def test_media_player_icon_matches_state_and_hotel_mode_callback(mock_clie
     await mp.async_turn_off()
     assert mp.state == MediaPlayerState.OFF
     assert mp.icon == "mdi:television-off"
+
+
+@pytest.mark.anyio
+async def test_artwork_cache_rejects_ssrf_svg_bad_magic_and_oversize(tmp_path, monkeypatch) -> None:
+    """Artwork cache blocks SSRF/private URLs, redirects to private IPs, SVG, bad magic bytes, and oversized streams."""
+    from custom_components.vidaa import artwork_cache
+    from custom_components.vidaa.artwork_cache import (
+        ARTWORK_MAX_BYTES,
+        ARTWORK_STATIC_REGISTERED_KEY,
+        async_register_artwork_static_path,
+    )
+
+    monkeypatch.setattr(artwork_cache, "StaticPathConfig", lambda path, dir_path, cache_headers=True: (path, dir_path))
+
+    tracker = ArtworkReachabilityTracker()
+    hass = MagicMock()
+    hass.data = {}
+    hass.http = MagicMock()
+    hass.http.async_register_static_paths = AsyncMock(side_effect=RuntimeError("boom"))
+    hass.async_add_executor_job = AsyncMock(side_effect=lambda fn, *args: fn(*args))
+
+    # Failed static registration must not mark flag True
+    await async_register_artwork_static_path(hass, str(tmp_path))
+    assert ARTWORK_STATIC_REGISTERED_KEY not in hass.data
+
+    # Subsequent successful registration sets top-level key, not hass.data[DOMAIN]
+    hass.http.async_register_static_paths = AsyncMock(return_value=None)
+    await async_register_artwork_urls_dir_check(hass, str(tmp_path))
+
+    urls = [
+        "http://127.0.0.1/icon.png",
+        "http://169.254.169.254/latest/meta-data",
+        "http://localhost/icon.png",
+        "https://cdn.example.com/icon.svg",
+        "https://cdn.example.com/bad_magic.png",
+        "https://cdn.example.com/redirect_private.png",
+        "https://cdn.example.com/oversize.png",
+    ]
+
+    def _fake_get(url, **_kwargs):
+        resp = MagicMock()
+        if url.endswith(".svg"):
+            resp.status = 200
+            resp.headers = {"Content-Type": "image/svg+xml"}
+            resp.read = AsyncMock(return_value=b"<svg><script>alert(1)</script></svg>")
+        elif url.endswith("bad_magic.png"):
+            resp.status = 200
+            resp.headers = {"Content-Type": "image/png"}
+            resp.read = AsyncMock(return_value=b"<html>not a png</html>")
+        elif url.endswith("redirect_private.png"):
+            resp.status = 302
+            resp.headers = {"Location": "http://10.0.0.1/secret.png"}
+        elif url.endswith("oversize.png"):
+            resp.status = 200
+            resp.headers = {"Content-Type": "image/png"}
+
+            async def _chunks(_size):
+                yield b"\x89PNG\r\n\x1a\n" + b"x" * (ARTWORK_MAX_BYTES + 10)
+
+            resp.content = MagicMock()
+            resp.content.iter_chunked = _chunks
+        else:
+            raise AssertionError(f"Unsafe URL should not have been fetched: {url}")
+        return MagicMock(__aenter__=AsyncMock(return_value=resp), __aexit__=AsyncMock(return_value=False))
+
+    session = MagicMock()
+    session.get = MagicMock(side_effect=_fake_get)
+    await async_cache_artwork_urls(hass, session, str(tmp_path), urls, tracker)
+    for u in urls:
+        assert tracker.get_cached_url(u) is None
+
+
+async def async_register_artwork_urls_dir_check(hass, cache_dir: str) -> None:
+    """Helper verifying static path flag lives outside hass.data[DOMAIN]."""
+    from custom_components.vidaa.artwork_cache import (
+        ARTWORK_STATIC_REGISTERED_KEY,
+        async_register_artwork_static_path,
+    )
+
+    await async_register_artwork_static_path(hass, cache_dir)
+    assert hass.data.get(ARTWORK_STATIC_REGISTERED_KEY) is True
+    assert "vidaa" not in hass.data

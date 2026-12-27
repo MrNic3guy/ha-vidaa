@@ -7,6 +7,7 @@ import logging
 import time
 from collections.abc import Callable, Mapping
 from typing import Any
+from urllib.parse import urljoin
 
 import aiohttp
 
@@ -16,6 +17,8 @@ except ImportError:
     async_get_clientsession = None  # type: ignore[assignment]
 
 from .artwork_cache import (
+    _ARTWORK_MAX_REDIRECTS,
+    _is_safe_artwork_url_async,
     async_cache_artwork_urls,
     extract_all_artwork_urls,
     extract_http_icon_url,
@@ -62,10 +65,20 @@ def _response_content_type(resp: Any) -> str:
 def _is_valid_image_response(resp: Any) -> bool:
     """Return True if response indicates a reachable image resource (rejects DNS sinkhole HTML)."""
     status = getattr(resp, "status", 0)
-    if not (200 <= status < 400):
+    if not (200 <= status < 300):
         return False
     content_type = _response_content_type(resp)
     return not content_type or content_type.startswith("image/")
+
+
+def _follow_artwork_redirect(resp: Any, current_url: str) -> str | None:
+    """Return resolved redirect target URL if resp is a 30x redirect with Location."""
+    headers = getattr(resp, "headers", None)
+    if getattr(resp, "status", 0) in (301, 302, 303, 307, 308) and headers and hasattr(headers, "get"):
+        location = headers.get("Location") or headers.get("location")
+        if isinstance(location, str) and location.strip():
+            return urljoin(current_url, location.strip())
+    return None
 
 
 class ArtworkReachabilityTracker:
@@ -164,24 +177,38 @@ class ArtworkReachabilityTracker:
         is_reachable = False
         timeout = aiohttp.ClientTimeout(total=self._timeout)
         try:
-            async with session.head(url, timeout=timeout, allow_redirects=True) as resp:
-                if getattr(resp, "status", 0) == 405:
-                    async with session.get(
-                        url,
-                        headers={"Range": "bytes=0-0"},
-                        timeout=timeout,
-                        allow_redirects=True,
-                    ) as get_resp:
-                        is_reachable = _is_valid_image_response(get_resp)
-                else:
+            current_url = url
+            for _ in range(_ARTWORK_MAX_REDIRECTS + 1):
+                if not await _is_safe_artwork_url_async(current_url):
+                    is_reachable = False
+                    break
+                async with session.head(current_url, timeout=timeout, allow_redirects=False) as resp:
+                    if redirect_url := _follow_artwork_redirect(resp, current_url):
+                        current_url = redirect_url
+                        continue
+                    if getattr(resp, "status", 0) == 405:
+                        async with session.get(
+                            current_url,
+                            headers={"Range": "bytes=0-0"},
+                            timeout=timeout,
+                            allow_redirects=False,
+                        ) as get_resp:
+                            if redirect_url := _follow_artwork_redirect(get_resp, current_url):
+                                current_url = redirect_url
+                                continue
+                            is_reachable = _is_valid_image_response(get_resp)
+                            break
                     is_reachable = _is_valid_image_response(resp)
+                    break
             if not is_reachable and self.reachable:
                 _LOGGER.info(
                     "App artwork CDN unreachable (%s); falling back to Material Design Icons",
                     url,
                 )
+            self._last_probe = time.monotonic()
         except (aiohttp.ClientError, TimeoutError, OSError) as err:
             is_reachable = False
+            self._last_probe = time.monotonic()
             if self.reachable:
                 _LOGGER.info(
                     "App artwork CDN unreachable (%s: %s); falling back to Material Design Icons",
@@ -189,7 +216,6 @@ class ArtworkReachabilityTracker:
                     str(err) or type(err).__name__,
                 )
         finally:
-            self._last_probe = time.monotonic()
             self._probing = False
 
         self._failure_count = 0 if is_reachable else self._failure_count + 1
@@ -204,9 +230,7 @@ def should_use_app_artwork(entry: Any) -> bool:
         return False
     rt_data = getattr(entry, "runtime_data", None)
     tracker = getattr(rt_data, "artwork_tracker", None)
-    if isinstance(tracker, ArtworkReachabilityTracker):
-        return tracker.allow_artwork
-    return True
+    return tracker.allow_artwork if isinstance(tracker, ArtworkReachabilityTracker) else True
 
 
 def resolve_artwork_url(entry: Any, remote_url: str | None) -> str | None:
@@ -240,7 +264,11 @@ def register_artwork_reachability_probe(
         all_urls = extract_all_artwork_urls(apps)
         if not all_urls:
             return
-        if tracker.is_fresh() or (tracker._probe_task is not None and not tracker._probe_task.done()):
+        needs_cache = any(tracker.get_cached_url(u) is None for u in all_urls)
+        is_fresh = tracker.is_fresh()
+        if (is_fresh and not (tracker.reachable and needs_cache)) or (
+            tracker._probe_task is not None and not tracker._probe_task.done()
+        ):
             return
         if async_get_clientsession is None or not hasattr(hass, "async_create_background_task"):
             return
@@ -250,15 +278,11 @@ def register_artwork_reachability_probe(
                 session = async_get_clientsession(hass)
             except Exception:
                 return
-            await tracker.async_probe_url(session, all_urls[0])
+            if not is_fresh:
+                await tracker.async_probe_url(session, all_urls[0])
             if cache_dir := resolve_artwork_cache_dir(hass):
                 await async_cache_artwork_urls(
-                    hass,
-                    session,
-                    cache_dir,
-                    all_urls,
-                    tracker,
-                    timeout_seconds=tracker._timeout,
+                    hass, session, cache_dir, all_urls, tracker, timeout_seconds=tracker._timeout
                 )
 
         tracker._probe_task = hass.async_create_background_task(

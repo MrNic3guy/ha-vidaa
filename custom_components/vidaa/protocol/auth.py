@@ -165,6 +165,8 @@ async def async_probe_tv_auth_methods(
     timeout: float = 2.0,
     brand: str = "his",
     timestamp: int | None = None,
+    port: int = 36669,
+    use_ssl: bool = True,
 ) -> dict[str, Any]:
     """Probes TV MQTT broker with various auth algorithms to diagnose compatibility."""
     from aiomqtt import Client, ProtocolVersion
@@ -182,7 +184,7 @@ async def async_probe_tv_auth_methods(
             keyfile if cert_ok else None,
             ca_cert,
             verify_ssl,
-            True,
+            use_ssl,
         )
         return cert_ok, ctx
 
@@ -203,7 +205,7 @@ async def async_probe_tv_auth_methods(
             async with asyncio.timeout(timeout):
                 async with Client(
                     hostname=ip,
-                    port=36669,
+                    port=port,
                     username=u,
                     password=p,
                     identifier=client_id,

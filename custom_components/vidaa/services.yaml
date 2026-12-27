@@ -143,35 +143,6 @@ launch_app:
       selector:
         text:
 
-set_picture_setting:
-  name: Set Picture Setting
-  description: Change a specific TV picture menu setting or calibration parameter.
-  target:
-    entity:
-      integration: vidaa
-      domain:
-        - media_player
-        - select
-        - number
-  fields:
-    menu_id:
-      name: Menu ID
-      description: The numeric menu ID to adjust (e.g. 91 for Picture Mode, 92 for Backlight, 93 for Brightness, 94 for Contrast).
-      required: true
-      example: 91
-      selector:
-        number:
-          min: 1
-          max: 999
-          mode: box
-    menu_value:
-      name: Menu Value
-      description: The new setting value or preset name (e.g. "Cinema Day", 80, 50).
-      required: true
-      example: "Cinema Day"
-      selector:
-        text:
-
 set_sound_setting:
   name: Set Sound Setting
   description: Change a specific TV sound menu setting or equalizer preset.

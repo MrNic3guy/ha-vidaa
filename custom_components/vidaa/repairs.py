@@ -197,4 +197,4 @@ async def async_create_fix_flow(
         return CertificateMissingRepairFlow(entry_id=_entry_id_for_issue(issue_id, data))
     if issue_id.startswith("auth_token_invalidated"):
         return AuthTokenInvalidatedRepairFlow(entry_id=_entry_id_for_issue(issue_id, data))
-    return CertificateMissingRepairFlow(entry_id=_entry_id_for_issue(issue_id, data))
+    raise ValueError(f"Unknown repair issue_id: {issue_id}")

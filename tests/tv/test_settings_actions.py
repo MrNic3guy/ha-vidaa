@@ -9,17 +9,9 @@ import pytest
 
 from custom_components.vidaa.tv.actions_settings import TvSettingsActionsMixin
 from custom_components.vidaa.tv.settings import (
-    DEFAULT_MENU_ID_BRIGHTNESS,
-    DEFAULT_MENU_ID_PICTURE_MODE,
     DEFAULT_MENU_ID_SOUND_MODE,
     SettingMenuItem,
-    async_get_picture_settings,
     async_get_sound_settings,
-    async_set_backlight,
-    async_set_brightness,
-    async_set_contrast,
-    async_set_picture_mode,
-    async_set_picture_setting,
     async_set_sound_mode,
     async_set_sound_setting,
     find_menu_item_by_name,
@@ -36,13 +28,10 @@ class DummySettingsClient(TvSettingsActionsMixin):
         self.async_publish = AsyncMock(return_value=True)
         self.topics = MagicMock()
         self.topics.platform = "/remoteapp/tv/platform_service/test/"
-        self.picture_settings: dict[int, SettingMenuItem] = {}
         self.sound_settings: dict[int, SettingMenuItem] = {}
-        self.picture_mode = "Standard"
         self.sound_mode = "Standard"
-        self.backlight = 50
-        self.brightness = 50
-        self.contrast = 50
+        self.bass = 0
+        self.treble = 0
 
 
 def test_setting_menu_item_dataclass_and_from_dict():
@@ -132,71 +121,6 @@ def test_find_menu_item_by_name():
 
 
 @pytest.mark.anyio
-async def test_picture_settings_actions_async():
-    client = DummySettingsClient()
-
-    # async_get_picture_settings
-    await async_get_picture_settings(client)
-    client.async_publish.assert_awaited_with(
-        f"{client.topics.platform}actions/picturesetting",
-        json.dumps({"action": "get_menu_info"}),
-    )
-
-    # async_set_picture_setting (int)
-    item = SettingMenuItem(menu_id=DEFAULT_MENU_ID_BRIGHTNESS, name="Brightness", value=50)
-    client.picture_settings[DEFAULT_MENU_ID_BRIGHTNESS] = item
-    res = await async_set_picture_setting(client, DEFAULT_MENU_ID_BRIGHTNESS, 60)
-    assert res is True
-    assert item.value == 60
-    client.async_publish.assert_awaited_with(
-        f"{client.topics.platform}actions/picturesetting",
-        json.dumps(
-            {
-                "action": "set_value",
-                "menu_id": DEFAULT_MENU_ID_BRIGHTNESS,
-                "menu_value": 60,
-                "menu_value_type": "int",
-            }
-        ),
-    )
-
-    # async_set_picture_mode (string)
-    assert await async_set_picture_mode(client, "Filmmaker Mode") is True
-    assert client.picture_mode == "Filmmaker Mode"
-    client.async_publish.assert_awaited_with(
-        f"{client.topics.platform}actions/picturesetting",
-        json.dumps(
-            {
-                "action": "set_value",
-                "menu_id": DEFAULT_MENU_ID_PICTURE_MODE,
-                "menu_value": "Filmmaker Mode",
-                "menu_value_type": "string",
-            }
-        ),
-    )
-
-    # async_set_backlight
-    assert await async_set_backlight(client, 85) is True
-    assert client.backlight == 85
-
-    # async_set_brightness
-    assert await async_set_brightness(client, 45) is True
-    assert client.brightness == 45
-
-    # async_set_contrast
-    assert await async_set_contrast(client, 55) is True
-    assert client.contrast == 55
-
-    # Disconnected async
-    client.connected = False
-    assert await async_set_picture_setting(client, 1, 1) is False
-    assert await async_set_picture_mode(client, "Standard") is False
-    assert await async_set_backlight(client, 50) is False
-    assert await async_set_brightness(client, 50) is False
-    assert await async_set_contrast(client, 50) is False
-
-
-@pytest.mark.anyio
 async def test_sound_settings_actions_async():
     client = DummySettingsClient()
 
@@ -227,13 +151,6 @@ async def test_sound_settings_actions_async():
 @pytest.mark.anyio
 async def test_tv_settings_actions_mixin_delegation():
     client = DummySettingsClient()
-
-    await client.async_get_picture_settings()
-    assert await client.async_set_picture_setting(1, "val") is True
-    assert await client.async_set_picture_mode("Cinema") is True
-    assert await client.async_set_backlight(80) is True
-    assert await client.async_set_brightness(50) is True
-    assert await client.async_set_contrast(50) is True
 
     await client.async_get_sound_settings()
     assert await client.async_set_sound_setting(1, "val") is True

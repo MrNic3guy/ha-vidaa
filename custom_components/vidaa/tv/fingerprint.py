@@ -143,7 +143,7 @@ def query_mdns_fingerprint(ip: str, timeout: float = 2.0, zc: Zeroconf | None = 
 
         if zc is not None:
             browser = ServiceBrowser(zc, ["_airplay._tcp.local.", "_hap._tcp.local."], MDNSListener())
-            time.sleep(1.0)
+            time.sleep(max(0.05, min(float(timeout), 5.0)))
             browser.cancel()
 
         airplay = discovered.get("_airplay._tcp.local.", {})

@@ -132,7 +132,11 @@ async def handle_media(client: Any, payload: Any) -> bool:
     """Handle media transport command."""
     check_client_command_readiness(client, require_on=True)
     action = str(payload).strip().lower()
-    live_tv = is_live_tv_source(getattr(client, "current_source", None), getattr(client, "current_app", None))
+    live_tv = is_live_tv_source(
+        getattr(client, "current_source", None),
+        statetype=getattr(client, "statetype", None),
+        source_id=getattr(client, "current_source_id", None),
+    )
     key_map = {
         "play": "KEY_PLAY",
         "pause": "KEY_PAUSE",
@@ -186,18 +190,41 @@ async def handle_app(hass: HomeAssistant, entry: Any, client: Any, payload: Any)
 
 
 async def handle_channel(client: Any, payload: Any) -> bool:
-    """Handle numeric channel tuning command."""
-    digits = [ch for ch in str(payload).strip() if ch.isdigit()]
-    if not digits:
+    """Handle numeric/named channel tuning command (direct channel_param or digit keys)."""
+    raw = str(payload).strip()
+    matched_param: str | None = None
+    matched_num = ""
+    for ch in getattr(client, "channels", []) or []:
+        if not isinstance(ch, dict):
+            continue
+        ch_num = str(ch.get("channel_num") or ch.get("num") or ch.get("number") or "").strip()
+        ch_name = str(ch.get("channel_name") or ch.get("name") or "").strip().lower()
+        if (ch_num and ch_num == raw) or (ch_name and ch_name == raw.lower()):
+            matched_param = str(ch.get("channel_param") or "").strip() or None
+            matched_num = ch_num
+            break
+
+    source_str = matched_num if matched_num and not any(c.isdigit() for c in raw) else raw
+    tokens = [ch for ch in source_str if ch.isdigit() or ch in (".", "-")]
+    digits = [ch for ch in tokens if ch.isdigit()]
+    if not matched_param and not digits:
         raise ValueError(f"Invalid channel payload: {payload!r}")
     if len(digits) > MAX_CHANNEL_DIGITS:
         raise ValueError(f"Channel payload exceeds maximum of {MAX_CHANNEL_DIGITS} digits")
+
     check_client_command_readiness(client, require_on=True)
+    if matched_param and hasattr(client, "async_change_channel_param"):
+        if await client.async_change_channel_param(matched_param):
+            return True
+        if not digits:
+            return False
+
     sleep_fn = _sleep_fn()
-    for i, digit in enumerate(digits):
+    for i, token in enumerate(tokens):
         if i > 0:
             await sleep_fn(0.25)
-        if not await client.async_send_command(f"KEY_{digit}"):
+        key = "KEY_CHANNELDOT" if token in (".", "-") else f"KEY_{token}"
+        if not await client.async_send_command(key):
             return False
     await sleep_fn(0.25)
     return bool(await client.async_send_command("KEY_OK"))
@@ -240,18 +267,3 @@ async def handle_text(client: Any, payload: Any) -> bool:
         text = str(payload)
         action = "insert"
     return bool(await client.async_send_text_input(text, action=action))
-
-
-async def handle_level_setting(client: Any, action: str, payload: Any) -> bool:
-    """Handle numeric picture calibration setting (backlight/brightness/contrast)."""
-    check_client_command_readiness(client, require_on=True)
-    if isinstance(payload, bool):
-        raise ValueError(f"Invalid {action} payload: {payload!r}")
-    try:
-        level = int(payload)
-    except (ValueError, TypeError) as err:
-        raise ValueError(f"Invalid {action} payload: {payload!r}") from err
-    if not 0 <= level <= 100:
-        raise ValueError(f"{action} must be between 0 and 100, got {level}")
-    setter = getattr(client, f"async_set_{action}")
-    return bool(await setter(level))

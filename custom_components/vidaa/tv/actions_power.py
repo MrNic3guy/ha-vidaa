@@ -13,6 +13,7 @@ from ..protocol.pairing import STATIC_AUTH_PROFILES
 
 POWER_TOGGLE_COOLDOWN: float = 2.0
 STANDBY_WAKE_SETTLE_DELAY: float = 0.3
+STANDBY_WAKE_CONFIRM_TIMEOUT: float = 2.0
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -22,7 +23,7 @@ async def async_query_initial_state(client: _ClientAttrBase, min_interval: float
     if not (client.connected and client.mqtt_client):
         return
 
-    now = time.time()
+    now = time.monotonic()
     last_time = getattr(client, "_last_initial_query_time", 0.0)
     if now - last_time < min_interval:
         _LOGGER.debug(
@@ -75,11 +76,34 @@ def _is_confirmed_standby(client: _ClientAttrBase) -> bool:
     )
 
 
+def _did_tv_wake(client: _ClientAttrBase, since_time: float) -> bool:
+    """Return True if the TV is on or emitted a wake broadcast at/after since_time."""
+    if getattr(client, "is_on", False):
+        return True
+    last_wake = getattr(client, "_last_wake_time", 0.0)
+    return isinstance(last_wake, (int, float)) and last_wake >= since_time > 0
+
+
+async def _wait_for_wake(client: _ClientAttrBase, since_time: float, wait_timeout: float) -> bool:
+    """Poll briefly until the TV wakes or disconnects, returning True if awake."""
+    deadline = time.monotonic() + max(0.0, wait_timeout)
+    while True:
+        if _did_tv_wake(client, since_time):
+            return True
+        if not bool(getattr(client, "connected", False)):
+            return False
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return False
+        await asyncio.sleep(min(0.1, remaining))
+
+
 async def async_turn_on_tv(
     client: _ClientAttrBase,
     mac_targets: list[str] | None = None,
     timeout: float = DEFAULT_WOL_TIMEOUT,
     settle_delay: float = STANDBY_WAKE_SETTLE_DELAY,
+    wake_confirm_timeout: float = STANDBY_WAKE_CONFIRM_TIMEOUT,
 ) -> bool:
     """Powers on or wakes the TV safely and idempotently asynchronously."""
     if client.connected and client.is_on:
@@ -93,69 +117,72 @@ async def async_turn_on_tv(
     targets = _resolve_mac_targets(client, mac_targets)
 
     if client.connected:
-        now = time.time()
+        now = time.monotonic()
         last_wake = getattr(client, "_last_wake_time", 0.0)
         if isinstance(last_wake, (int, float)) and now - last_wake < 3.0:
             client.is_on = True
             _LOGGER.debug(
-                "[%s] TV waking broadcast arrived recently (%.2fs ago). Skipping KEY_POWER to prevent inverting power",
-                getattr(client, "ip", "unknown"),
-                now - last_wake,
+                "[%s] Recent wake (%.2fs ago); skipping KEY_POWER", getattr(client, "ip", "unknown"), now - last_wake
             )
             return True
 
         last_toggle = getattr(client, "_last_power_toggle_time", 0.0)
         if isinstance(last_toggle, (int, float)) and now - last_toggle < POWER_TOGGLE_COOLDOWN:
             client.is_on = True
-            _LOGGER.debug(
-                "[%s] Suppressing duplicate KEY_POWER toggle within %.1fs cooldown",
-                getattr(client, "ip", "unknown"),
-                POWER_TOGGLE_COOLDOWN,
-            )
+            _LOGGER.debug("[%s] Suppressing duplicate KEY_POWER within cooldown", getattr(client, "ip", "unknown"))
             return True
 
         if settle_delay > 0:
             await asyncio.sleep(settle_delay)
 
-        now_after = time.time()
+        now_after = time.monotonic()
         lw_check = getattr(client, "_last_wake_time", 0.0)
-        recent_wake = isinstance(lw_check, (int, float)) and (now_after - lw_check < 3.0)
-        if client.is_on or recent_wake:
+        if client.is_on or (isinstance(lw_check, (int, float)) and (now_after - lw_check < 3.0)):
             client.is_on = True
-            _LOGGER.debug(
-                "[%s] TV waking broadcast arrived during settle window. Skipping KEY_POWER",
-                getattr(client, "ip", "unknown"),
-            )
+            _LOGGER.debug("[%s] Wake broadcast during settle; skipping KEY_POWER", getattr(client, "ip", "unknown"))
             return True
 
         last_toggle_after = getattr(client, "_last_power_toggle_time", 0.0)
         if isinstance(last_toggle_after, (int, float)) and now_after - last_toggle_after < POWER_TOGGLE_COOLDOWN:
             client.is_on = True
-            _LOGGER.debug(
-                "[%s] Suppressing duplicate KEY_POWER toggle within %.1fs cooldown",
-                getattr(client, "ip", "unknown"),
-                POWER_TOGGLE_COOLDOWN,
-            )
+            _LOGGER.debug("[%s] Suppressing duplicate KEY_POWER within cooldown", getattr(client, "ip", "unknown"))
             return True
 
-        _LOGGER.debug(
-            "[%s] TV connected in standby/fake_sleep. Sending KEY_POWER to wake screen",
-            getattr(client, "ip", "unknown"),
-        )
-        client._last_power_toggle_time = time.time()
+        # Decompiled VIDAA 1.08.01 disconnects MQTT on platform_service/actions/tvsleep and
+        # only sends KEY_POWER when connected (#89). However, some firmware (e.g. Loewe
+        # Antares OS8 / VIDAA 9, Issue #92) keeps MQTT alive in standby while ignoring
+        # KEY_POWER: wait briefly for wake telemetry, then fall back to WoL if still off.
+        _LOGGER.debug("[%s] TV connected in standby; sending KEY_POWER", getattr(client, "ip", "unknown"))
+        send_time = time.monotonic()
+        client._last_power_toggle_time = send_time
         res = await client.async_send_key("KEY_POWER")
-        if res is not False:
+        if res is False:
+            client._last_power_toggle_time = 0.0
+            if client.connected:
+                return False
+        elif not targets or wake_confirm_timeout <= 0 or await _wait_for_wake(client, send_time, wake_confirm_timeout):
             client.is_on = True
             return True
-        client._last_power_toggle_time = 0.0
-        if client.connected:
-            return False
+        elif client.connected:
+            _LOGGER.debug(
+                "[%s] TV stayed in standby after KEY_POWER (%.1fs); falling back to Wake-on-LAN",
+                getattr(client, "ip", "unknown"),
+                wake_confirm_timeout,
+            )
 
+    wol_time = time.monotonic()
     if targets:
         loop = asyncio.get_running_loop()
         await loop.run_in_executor(
             None, functools.partial(client.send_wake_on_lan, targets, ip=getattr(client, "ip", None))
         )
+
+    if client.connected:
+        if await _wait_for_wake(client, wol_time, min(max(1.0, timeout), 5.0)):
+            client.is_on = True
+            return True
+        if client.connected:
+            return False
 
     _LOGGER.debug(
         "[%s] TV MQTT not connected. Attempting reconnect to check power state",
@@ -177,7 +204,9 @@ async def async_turn_on_tv(
             # before deciding whether KEY_POWER is needed, preventing a race where
             # a TV waking from deep sleep via WoL is toggled right back off.
             await asyncio.sleep(1.0)
-            now = time.time()
+            if not bool(getattr(client, "connected", False)):
+                continue
+            now = time.monotonic()
             lw_check = getattr(client, "_last_wake_time", 0.0)
             recent_wake = isinstance(lw_check, (int, float)) and (now - lw_check < 3.0)
             if client.is_on or recent_wake:
@@ -203,7 +232,7 @@ async def async_turn_on_tv(
                     "[%s] TV reconnected in standby/fake_sleep. Sending KEY_POWER to wake screen",
                     getattr(client, "ip", "unknown"),
                 )
-                client._last_power_toggle_time = time.time()
+                client._last_power_toggle_time = time.monotonic()
                 res = await client.async_send_key("KEY_POWER")
                 if res is not False:
                     client.is_on = True
@@ -227,12 +256,12 @@ async def async_turn_off_tv(client: _ClientAttrBase) -> bool:
         res = await client.async_send_key("KEY_POWER")
         if res is not False:
             client.is_on = False
-            client._last_standby_time = time.time()
+            client._last_standby_time = time.monotonic()
             client._last_power_toggle_time = 0.0
             return True
         return False
     client.is_on = False
-    client._last_standby_time = time.time()
+    client._last_standby_time = time.monotonic()
     client._last_power_toggle_time = 0.0
     return True
 
@@ -249,6 +278,7 @@ class TvPowerActionsMixin(_ClientAttrBase):
         mac_targets: list[str] | None = None,
         timeout: float = DEFAULT_WOL_TIMEOUT,
         settle_delay: float = STANDBY_WAKE_SETTLE_DELAY,
+        wake_confirm_timeout: float = STANDBY_WAKE_CONFIRM_TIMEOUT,
     ) -> bool:
         """Powers on or wakes the TV safely and idempotently asynchronously."""
         return await async_turn_on_tv(
@@ -256,6 +286,7 @@ class TvPowerActionsMixin(_ClientAttrBase):
             mac_targets=mac_targets,
             timeout=timeout,
             settle_delay=settle_delay,
+            wake_confirm_timeout=wake_confirm_timeout,
         )
 
     async def async_turn_off(self) -> bool:

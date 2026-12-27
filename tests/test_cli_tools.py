@@ -101,7 +101,7 @@ def test_build_setting_payload_and_help_flags() -> None:
         check=False,
     )
     assert result.returncode == 0
-    for token in ("publish", "set-picture", "set-sound", "--wait", "--apk", "--menu-id", "--set-action"):
+    for token in ("publish", "set-sound", "--wait", "--apk", "--menu-id", "--set-action"):
         assert token in result.stdout
 
 
@@ -136,7 +136,7 @@ def test_do_publish_mocked(monkeypatch) -> None:
         test_client.do_publish(
             {"ip_address": "192.168.1.50"},
             service="platform_service",
-            path="actions/picturesetting",
+            path="actions/soundsetting",
             payload='{"action": "set_value", "menu_id": 4, "menu_value": 1, "menu_value_type": "int"}',
             wait_seconds=0.0,
         )
@@ -144,20 +144,49 @@ def test_do_publish_mocked(monkeypatch) -> None:
 
     mock_client.mqtt_client.subscribe.assert_called_once_with("/remoteapp/#")
     mock_client.async_publish.assert_awaited_once_with(
-        "/remoteapp/tv/platform_service/aa:bb:cc$his$123456_vidaacommon_001/actions/picturesetting",
+        "/remoteapp/tv/platform_service/aa:bb:cc$his$123456_vidaacommon_001/actions/soundsetting",
         '{"action": "set_value", "menu_id": 4, "menu_value": 1, "menu_value_type": "int"}',
     )
     mock_client.async_disconnect.assert_awaited_once()
 
 
 def test_mqtt_schema_import_without_homeassistant() -> None:
-    """Pure-Python MQTT schema module imports cleanly without homeassistant."""
-    import importlib.util
-    from pathlib import Path
-
+    """Pure-Python MQTT schema module imports cleanly in a subprocess without homeassistant."""
     schema_path = Path(__file__).resolve().parent.parent / "custom_components" / "vidaa" / "mqtt" / "schema.py"
-    spec = importlib.util.spec_from_file_location("vidaa_mqtt_schema_isolated", schema_path)
-    assert spec is not None and spec.loader is not None
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    assert mod.validate_topic_prefix("vidaa/tv") == "vidaa/tv"
+    code = (
+        "import importlib.util, sys; "
+        "sys.meta_path.insert(0, type('B', (), {'find_spec': lambda s, n, *a: (_ for _ in ()).throw(ImportError(n)) if n.startswith('homeassistant') else None})()); "
+        f"spec = importlib.util.spec_from_file_location('vidaa_mqtt_schema_isolated', {str(schema_path)!r}); "
+        "mod = importlib.util.module_from_spec(spec); "
+        "spec.loader.exec_module(mod); "
+        "assert mod.validate_topic_prefix('vidaa/tv') == 'vidaa/tv'"
+    )
+    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
+    assert proc.returncode == 0, proc.stderr
+
+
+def test_cli_do_ping_and_do_wake(monkeypatch) -> None:
+    """Exercise do_ping and do_wake in scripts/test_client.py."""
+    scripts_dir = str(Path(__file__).resolve().parent.parent / "scripts")
+    monkeypatch.syspath_prepend(scripts_dir)
+    from unittest.mock import AsyncMock
+
+    import test_client
+
+    monkeypatch.setattr(
+        "custom_components.vidaa.protocol.ping.async_ping_tv",
+        AsyncMock(return_value={"tcp_open": True, "tls_ok": True, "port": 36669, "auth_results": {}}),
+    )
+    monkeypatch.setattr(
+        "custom_components.vidaa.protocol.upnp.VidaaUpnpClient.async_get_tv_timestamp",
+        AsyncMock(return_value=None),
+    )
+    test_client.do_ping("192.168.1.50", {"ip_address": "192.168.1.50"}, None, None)
+
+    sent: list[tuple[str, str | None]] = []
+    monkeypatch.setattr(
+        "custom_components.vidaa.client.VidaaClient.send_wake_on_lan",
+        staticmethod(lambda mac, ip=None, **_kw: sent.append((str(mac), ip)) or True),
+    )
+    test_client.do_wake("192.168.1.50", "aa:bb:cc:dd:ee:ff")
+    assert sent == [("aa:bb:cc:dd:ee:ff", "192.168.1.50")]

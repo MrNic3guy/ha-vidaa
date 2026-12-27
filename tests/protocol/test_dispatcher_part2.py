@@ -42,7 +42,7 @@ def test_dispatcher_volumechange_after_recent_standby_does_not_wake() -> None:
 
     client = _create_test_client()
     client.state = "off"
-    client._last_standby_time = time.time()
+    client._last_standby_time = time.monotonic()
     assert client.is_on is False
 
     dispatched_states = []

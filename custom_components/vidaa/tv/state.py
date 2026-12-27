@@ -6,11 +6,10 @@ import contextlib
 import time
 from typing import TYPE_CHECKING, Any
 
-from .channels import channel_infos_to_client_channels, record_observed_channel
+from .channels import merge_tv_channels, record_observed_channel
 from .state_updates import (
     _upsert_setting_item,
     apply_device_info_update,
-    apply_picture_update,
     apply_sound_update,
     apply_volume_update,
 )
@@ -22,7 +21,6 @@ __all__ = [
     "TvStateMixin",
     "_upsert_setting_item",
     "apply_device_info_update",
-    "apply_picture_update",
     "apply_sound_update",
     "apply_state_update",
     "apply_volume_update",
@@ -39,7 +37,7 @@ def apply_state_update(client: _ClientAttrBase, data: Any) -> None:
     # followed by remote_launcher) and must be reported ON, not off.
     if "off" in statetype or statetype == "fake_sleep_0":
         client.state = "off"
-        client._last_standby_time = time.time()
+        client._last_standby_time = time.monotonic()
         client._last_power_toggle_time = 0.0
         client.current_app = None
         client.current_app_id = None
@@ -48,6 +46,7 @@ def apply_state_update(client: _ClientAttrBase, data: Any) -> None:
         client.channel_number = None
         client.channel_param = None
         client.current_program = None
+        client.keyboard_active = False
         if isinstance(getattr(client, "sources", None), list):
             for s in client.sources:
                 if isinstance(s, dict):
@@ -57,10 +56,10 @@ def apply_state_update(client: _ClientAttrBase, data: Any) -> None:
                     s["active"] = False
     elif statetype in ("screen_saver", "screensaver"):
         client.state = "screensaver"
-        client._last_wake_time = time.time()
+        client._last_wake_time = time.monotonic()
     elif statetype or data.get("is_power_on") in (1, "1", True):
         client.state = "on"
-        client._last_wake_time = time.time()
+        client._last_wake_time = time.monotonic()
 
     if statetype == "sourceswitch":
         client.current_app = None
@@ -69,6 +68,7 @@ def apply_state_update(client: _ClientAttrBase, data: Any) -> None:
         client.channel_number = None
         client.channel_param = None
         client.current_program = None
+        client.keyboard_active = False
         client.connected_device = data.get("displayname2") or data.get("source_detail")
     elif statetype == "livetv":
         client.current_source = "TV"
@@ -96,6 +96,7 @@ def apply_state_update(client: _ClientAttrBase, data: Any) -> None:
         client.channel_number = None
         client.channel_param = None
         client.current_program = None
+        client.keyboard_active = False
     elif statetype in ("launcher", "remote_launcher"):
         client.current_app = "Home Launcher"
         client.current_app_id = None
@@ -104,6 +105,7 @@ def apply_state_update(client: _ClientAttrBase, data: Any) -> None:
         client.channel_number = None
         client.channel_param = None
         client.current_program = None
+        client.keyboard_active = False
 
     if "sourcename" in data:
         client.current_source = data["sourcename"]
@@ -149,16 +151,8 @@ def apply_state_update(client: _ClientAttrBase, data: Any) -> None:
             observed = {}
             client._observed_channels = observed
         if record_observed_channel(observed, client.channel_number, client.current_channel):
-            merged: dict[str, Any] = dict(observed)
-            for existing in getattr(client, "channels", []) or []:
-                if isinstance(existing, dict):
-                    ex_num = str(existing.get("channel_num") or existing.get("num") or "").strip()
-                    if ex_num and ex_num not in merged:
-                        merged[ex_num] = {
-                            "number": ex_num,
-                            "name": str(existing.get("channel_name") or existing.get("name") or "").strip(),
-                        }
-            client.channels = channel_infos_to_client_channels(merged)
+            existing = getattr(client, "channels", []) or []
+            client.channels = merge_tv_channels(observed, list(existing) if isinstance(existing, list) else [])
     if "audio_output" in data:
         client.audio_output_mode = str(data["audio_output"])
     if "hdr_mode" in data:
@@ -186,6 +180,7 @@ class TvStateMixin:
         self.state: str = "off"
         self.hotel_mode: bool = False
         self.volume: int = 0
+        self.volume_type: int = 0
         self.muted: bool = False
         self.sources: list[dict[str, Any]] = []
         self.source_dict: dict[str, dict[str, Any]] = {}
@@ -203,14 +198,8 @@ class TvStateMixin:
         self.channel_number: str | None = None
         self.channel_param: str | None = None
         self.keyboard_active: bool = False
-        self.picture_mode: str | None = None
+        self.platform_capability: dict[str, Any] = {}
         self.sound_mode: str | None = None
-        self.backlight: int | None = None
-        self.brightness: int | None = None
-        self.contrast: int | None = None
-        self.color: int | None = None
-        self.sharpness: int | None = None
-        self.picture_settings: dict[int, Any] = {}
         self.sound_settings: dict[int, Any] = {}
         self.bass: int | None = None
         self.treble: int | None = None

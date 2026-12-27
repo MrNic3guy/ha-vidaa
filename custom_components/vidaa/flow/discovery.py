@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import ssl
 import time
@@ -130,7 +131,10 @@ class DiscoveryFlowMixin(_FlowAttrBase):
                         existing,
                         data={**existing.data, CONF_IP_ADDRESS: self.ip_address},
                     )
-                self._maybe_trigger_discovery_recovery(existing)
+                    if hasattr(self.hass.config_entries, "async_schedule_reload"):
+                        self.hass.config_entries.async_schedule_reload(existing.entry_id)
+                else:
+                    self._maybe_trigger_discovery_recovery(existing)
                 return self.async_abort(reason="already_configured")
 
         return await self.async_step_discovery_confirm()
@@ -154,6 +158,7 @@ class DiscoveryFlowMixin(_FlowAttrBase):
             has_certs = await self._async_resolve_ssl_certs()
             if not has_certs and self.ip_address and getattr(self, "auth_profile", "auto") == "auto":
                 # Check if this TV supports legacy static auth without client certs
+                probe_client = None
                 try:
                     from ..client import VidaaClient
 
@@ -174,6 +179,10 @@ class DiscoveryFlowMixin(_FlowAttrBase):
                         has_certs = True
                 except Exception as probe_err:
                     _LOGGER.debug("[%s] Discovery auth probe exception: %s", self.ip_address, probe_err)
+                finally:
+                    if probe_client is not None:
+                        with contextlib.suppress(Exception):
+                            await probe_client.async_disconnect()
 
             if has_certs:
                 try:

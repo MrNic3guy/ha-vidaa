@@ -23,6 +23,7 @@ _DISCOVERY_OBJECT_COMPONENTS: tuple[tuple[str, str], ...] = (
 )
 
 __all__ = [
+    "async_clear_entry_discovery",
     "build_discovery_configs",
     "discovery_config_topics",
     "discovery_node_id",
@@ -197,3 +198,27 @@ def build_discovery_configs(
         )
 
     return configs
+
+
+async def async_clear_entry_discovery(hass: Any, entry: Any) -> None:
+    """Clear retained MQTT discovery topics directly from entry options on removal."""
+    options = getattr(entry, "options", None) or {}
+    if not options.get("enable_mqtt") or not options.get("mqtt_discovery"):
+        return
+    try:
+        from homeassistant.components import mqtt
+
+        from .schema import default_topic_prefix, validate_topic_prefix
+    except ImportError:
+        return
+    if not hasattr(mqtt, "async_publish"):
+        return
+    raw_prefix = options.get("mqtt_topic_prefix")
+    prefix = validate_topic_prefix(raw_prefix) or default_topic_prefix(getattr(entry, "title", None) or "tv")
+    disc_prefix = str(options.get("mqtt_discovery_prefix") or DEFAULT_MQTT_DISCOVERY_PREFIX).strip("/")
+    node_id = discovery_node_id(entry, prefix)
+    for topic in discovery_config_topics(node_id, discovery_prefix=disc_prefix or DEFAULT_MQTT_DISCOVERY_PREFIX):
+        try:
+            await mqtt.async_publish(hass, topic, "", qos=0, retain=True)
+        except Exception:
+            break

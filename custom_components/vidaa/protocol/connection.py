@@ -117,8 +117,13 @@ class ConnectionManagerMixin(ConnectionOperationsMixin, ConnectionLifecycleMixin
                     ) as session:
                         adapter = MqttSessionAdapter(session, loop)
                         self.mqtt_client = adapter
+                        if standard:
+                            await session.subscribe(standard_tv_topics(self.topics.broadcast, self.topics.mobile))
                         delay = RECONNECT_MIN_DELAY
-                        self._handle_connected(adapter, standard)
+                        reconnect_event = getattr(self, "_reconnect_event", None)
+                        if reconnect_event is not None:
+                            reconnect_event.clear()
+                        self._handle_connected(adapter, standard, subscribed=standard)
                         if ready is not None and not ready.done():
                             ready.set_result(True)
                         async for message in session.messages:
@@ -170,6 +175,8 @@ class ConnectionManagerMixin(ConnectionOperationsMixin, ConnectionLifecycleMixin
                 except TimeoutError:
                     delay = min(delay * 2, RECONNECT_MAX_DELAY)
         finally:
+            if ready is not None and not ready.done():
+                self._safe_set_future_exception(ready, ConnectionError("MQTT session exited before becoming ready"))
             if getattr(self, "_mqtt_task", None) is asyncio.current_task():
                 self._mqtt_task = None
 
@@ -195,9 +202,16 @@ class ConnectionManagerMixin(ConnectionOperationsMixin, ConnectionLifecycleMixin
             with contextlib.suppress(Exception):
                 self.mqtt_client.close()
             self.mqtt_client = None
+        pending_queries = getattr(self, "_pending_queries", None)
+        if isinstance(pending_queries, dict):
+            for waiters in list(pending_queries.values()):
+                for fut in waiters:
+                    if not fut.done():
+                        fut.set_exception(ConnectionError("MQTT session stopped"))
+            pending_queries.clear()
         self.connected = False
 
-    async def async_connect_and_run(self) -> None:
+    async def async_connect_and_run(self, *, _internal: bool = False) -> None:
         """Starts the persistent supervised MQTT session using the access token as password.
 
         Raises ``FileNotFoundError``/``ssl.SSLError`` immediately when the client
@@ -217,7 +231,12 @@ class ConnectionManagerMixin(ConnectionOperationsMixin, ConnectionLifecycleMixin
             self._dispatch_auth_failed()
             return
         async with self._reconnect_lock:
+            if _internal and getattr(self, "_closing", False):
+                return
+            self._closing = False
             ssl_ctx = await self._async_build_ssl_context()
+            if getattr(self, "_closing", False):
+                return
             await self._async_stop_session()
             loop = asyncio.get_running_loop()
             self._loop = loop

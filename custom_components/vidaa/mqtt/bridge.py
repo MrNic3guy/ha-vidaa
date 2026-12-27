@@ -139,7 +139,6 @@ class VidaaMqttBridge(MqttPublishMixin):
             await self._async_publish_availability(online=is_online)
             await self._async_publish_state()
             await self._async_publish_info()
-            await self._async_publish_discovery()
             if not self._active or self._generation != gen:
                 return False
 
@@ -210,7 +209,6 @@ class VidaaMqttBridge(MqttPublishMixin):
             ("auth_failed", self._on_disconnected),
             ("state", self._on_state_event),
             ("volume", self._on_state_event),
-            ("picture", self._on_state_event),
             ("sound", self._on_state_event),
             ("hotel_mode", self._on_state_event),
             ("sourcelist", self._on_info_event),
@@ -276,15 +274,24 @@ class VidaaMqttBridge(MqttPublishMixin):
         )
         topic = str(msg.topic)
 
-        async with self._command_lock:
-            if topic == f"{self.prefix}/set":
-                results = await async_execute_mqtt_json_commands(self.hass, self.entry, self.client, payload_str)
-                for cmd, ok, err in results:
-                    await self._async_publish_command_result(cmd, ok, err)
-                return
-
-            prefix_set = f"{self.prefix}/set/"
-            if topic.startswith(prefix_set):
-                action = topic[len(prefix_set) :]
-                ok, err = await async_execute_mqtt_command(self.hass, self.entry, self.client, action, payload_str)
-                await self._async_publish_command_result(action, ok, err)
+        task = asyncio.current_task()
+        if isinstance(task, asyncio.Future):
+            self._background_tasks.add(task)
+        try:
+            async with self._command_lock:
+                if not getattr(self, "_active", False):
+                    return
+                if topic == f"{self.prefix}/set":
+                    results = await async_execute_mqtt_json_commands(self.hass, self.entry, self.client, payload_str)
+                elif topic.startswith(prefix_set := f"{self.prefix}/set/"):
+                    action = topic[len(prefix_set) :]
+                    ok, err = await async_execute_mqtt_command(self.hass, self.entry, self.client, action, payload_str)
+                    results = [(action, ok, err)]
+                else:
+                    return
+                if getattr(self, "_active", False):
+                    for cmd, ok, err in results:
+                        await self._async_publish_command_result(cmd, ok, err)
+        finally:
+            if isinstance(task, asyncio.Future):
+                self._background_tasks.discard(task)

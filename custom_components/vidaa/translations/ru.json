@@ -131,14 +131,12 @@
         "title": "Объекты и пульт управления",
         "description": "Настройте переключатели объектов, калибровку изображения, звуковые пресеты и задержки клавиш.",
         "data": {
-          "enable_picture_controls": "Включить выбор режима изображения и калибровку (Подсветка, Яркость, Контраст)",
           "enable_sound_controls": "Включить выбор предустановок эквалайзера режима звука",
           "enable_audio_only": "Включить переключатель дисплея «Только аудио» (Выключение экрана)",
           "key_delay": "Задержка нажатия клавиш по умолчанию (секунды)",
           "key_repeat": "Количество повторений клавиш по умолчанию"
         },
         "data_description": {
-          "enable_picture_controls": "Creates picture mode selector and backlight, brightness, and contrast slider entities. Disabling removes these entities from Home Assistant.",
           "enable_sound_controls": "Creates an equalizer sound preset selector entity (Standard, Theatre, Music, Speech, Late Night, Sports).",
           "enable_audio_only": "Создаёт переключатель для отключения экрана при активном звуке.",
           "key_delay": "Задержка между последовательными нажатиями клавиш пульта.",
@@ -183,7 +181,7 @@
           "enable_mqtt": "Публикует доступность ТВ, нормализованное состояние в JSON и возможности устройства в MQTT-брокер Home Assistant.",
           "mqtt_topic_prefix": "Базовый путь топика для этого ТВ (например, vidaa/living_room_tv). Не должен содержать подстановочных знаков MQTT (+ или #).",
           "mqtt_allow_commands": "Подписывается на топики prefix/set и prefix/set/action, чтобы внешние инструменты (например, Node-RED или скрипты) могли управлять ТВ.",
-          "mqtt_individual_topics": "Дополнительно к JSON-топику состояния публикует отдельные сохранённые (retained) топики для power, volume, muted, source, app, channel, picture_mode и sound_mode.",
+          "mqtt_individual_topics": "Дополнительно к JSON-топику состояния публикует отдельные сохранённые (retained) топики для power, volume, muted, source, app, channel и sound_mode.",
           "mqtt_discovery": "Публикует сохраняемые конфигурации MQTT Discovery в homeassistant/component/node_id/config для автоматического обнаружения телевизора другими экземплярами Home Assistant или совместимыми хабами."
         }
       }
@@ -253,29 +251,11 @@
       }
     },
     "select": {
-      "picture_mode": {
-        "name": "Режим изображения"
-      },
       "sound_mode": {
         "name": "Режим звука"
       }
     },
     "number": {
-      "backlight": {
-        "name": "Подсветка"
-      },
-      "brightness": {
-        "name": "Яркость"
-      },
-      "contrast": {
-        "name": "Контрастность"
-      },
-      "color": {
-        "name": "Насыщенность цвета"
-      },
-      "sharpness": {
-        "name": "Резкость"
-      },
       "bass": {
         "name": "Низкие частоты"
       },
@@ -365,20 +345,6 @@
         }
       }
     },
-    "set_picture_setting": {
-      "name": "Изменить настройку изображения",
-      "description": "Изменить определенный параметр меню изображения телевизора или параметр калибровки.",
-      "fields": {
-        "menu_id": {
-          "name": "ID меню",
-          "description": "Числовой идентификатор меню (например, 91 для Режима изображения, 92 для Подсветки, 93 для Яркости, 94 для Контраста)."
-        },
-        "menu_value": {
-          "name": "Значение меню",
-          "description": "Значение настройки или название предустановленного режима."
-        }
-      }
-    },
     "set_sound_setting": {
       "name": "Изменить настройку звука",
       "description": "Изменить определенный параметр меню звука телевизора или предустановку эквалайзера.",
@@ -463,9 +429,6 @@
     "launch_app_failed": {
       "message": "Не удалось запустить приложение {app_name}: {error}"
     },
-    "set_picture_setting_failed": {
-      "message": "Не удалось изменить настройку изображения (menu_id={menu_id}): {error}"
-    },
     "set_sound_setting_failed": {
       "message": "Не удалось изменить настройку звука (menu_id={menu_id}): {error}"
     },
@@ -541,7 +504,7 @@
       }
     },
     "auth_token_invalidated": {
-      "title": "VIDAA TV: требуется повторная аутентификация",
+      "title": "VIDAA TV: требуется повторная аутентификация ({name})",
       "fix_flow": {
         "step": {
           "confirm": {

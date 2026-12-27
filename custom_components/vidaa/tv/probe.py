@@ -29,6 +29,7 @@ _LOGGER = logging.getLogger(__name__)
 
 __all__ = [
     "FeatureProbeResult",
+    "async_probe_tv_features",
     "create_client_from_creds",
     "format_probe_results_markdown",
     "generate_markdown_report",
@@ -50,7 +51,6 @@ class FeatureProbeResult:
     volume: dict[str, Any] = field(default_factory=dict)
     sources: list[dict[str, Any]] = field(default_factory=list)
     apps: list[dict[str, Any]] = field(default_factory=list)
-    picture_settings: list[SettingMenuItem] = field(default_factory=list)
     sound_settings: list[SettingMenuItem] = field(default_factory=list)
     raw_payloads: dict[str, Any] = field(default_factory=dict)
     udp_discovery: dict[str, Any] | None = None
@@ -129,12 +129,14 @@ def create_client_from_creds(
     )
 
 
-def probe_tv_features(
-    client: VidaaClient,
-    wait_time: float = 2.5,
-) -> FeatureProbeResult:
-    """Connect to TV, query menu trees, sources, apps, and return probe results."""
-    result = FeatureProbeResult()
+def _coerce_sound_settings(client: Any) -> list[SettingMenuItem]:
+    """Return sound settings as a list regardless of dict/list storage."""
+    raw_sound = getattr(client, "sound_settings", {})
+    return list(raw_sound.values()) if isinstance(raw_sound, dict) else list(raw_sound or [])
+
+
+def _register_probe_callbacks(client: Any, result: FeatureProbeResult) -> list[tuple[str, Any]]:
+    """Register temporary probe callbacks on client and return (event, fn) pairs."""
 
     def on_state(d: dict[str, Any]) -> None:
         result.state = d
@@ -148,63 +150,140 @@ def probe_tv_features(
     def on_apps(d: list[dict[str, Any]]) -> None:
         result.apps = d
 
-    def on_picture(d: dict[str, Any]) -> None:
-        result.picture_settings = getattr(client, "picture_settings", [])
-        result.raw_payloads["picturesetting"] = d
-
     def on_sound(d: dict[str, Any]) -> None:
-        result.sound_settings = getattr(client, "sound_settings", [])
+        result.sound_settings = _coerce_sound_settings(client)
         result.raw_payloads["soundsetting"] = d
 
-    if hasattr(client, "register_state_callback"):
-        client.register_state_callback(on_state)
-        client.register_volume_callback(on_volume)
-        client.register_sourcelist_callback(on_sources)
-        client.register_applist_callback(on_apps)
-        client.register_picture_callback(on_picture)
-        client.register_sound_callback(on_sound)
+    cb_pairs: list[tuple[str, Any]] = [
+        ("state", on_state),
+        ("volume", on_volume),
+        ("sourcelist", on_sources),
+        ("applist", on_apps),
+        ("sound", on_sound),
+    ]
+    for event_name, cb in cb_pairs:
+        if hasattr(client, f"register_{event_name}_callback"):
+            getattr(client, f"register_{event_name}_callback")(cb)
+    return cb_pairs
+
+
+def _unregister_probe_callbacks(client: Any, cb_pairs: list[tuple[str, Any]]) -> None:
+    """Unregister temporary probe callbacks from client."""
+    for event_name, cb in cb_pairs:
+        if hasattr(client, f"unregister_{event_name}_callback"):
+            getattr(client, f"unregister_{event_name}_callback")(cb)
+
+
+async def async_probe_tv_features(
+    client: VidaaClient,
+    wait_time: float = 2.5,
+) -> FeatureProbeResult:
+    """Connect to TV asynchronously, query menu trees, sources, apps, and return probe results."""
+    result = FeatureProbeResult()
+    cb_pairs = _register_probe_callbacks(client, result)
 
     was_connected = getattr(client, "connected", False)
-    if not was_connected:
-        client.connect_and_run()
-        for _ in range(30):
-            if client.connected:
-                break
-            time.sleep(0.1)
+    try:
+        if not was_connected:
+            await client.async_connect_and_run()
+            for _ in range(30):
+                if client.connected:
+                    break
+                await asyncio.sleep(0.1)
 
-    result.connected = bool(getattr(client, "connected", False))
-    if not client.connected:
-        return result
+        result.connected = bool(getattr(client, "connected", False))
+        if not client.connected:
+            return result
 
-    def _run_client_coro(coro: Any) -> Any:
-        if not inspect.iscoroutine(coro):
-            return coro
-        loop = getattr(client, "_loop", None)
-        if loop is not None and loop.is_running():
-            return asyncio.run_coroutine_threadsafe(coro, loop).result(timeout=10)
-        return asyncio.run(coro)
+        if hasattr(client, "async_query_initial_state"):
+            res_init = client.async_query_initial_state()
+            if inspect.iscoroutine(res_init):
+                await res_init
+        await asyncio.sleep(0.5)
+        if hasattr(client, "async_get_sound_settings"):
+            res_sound = client.async_get_sound_settings()
+            if inspect.iscoroutine(res_sound):
+                await res_sound
+        if hasattr(client, "async_get_platform_capability"):
+            res_cap = client.async_get_platform_capability()
+            if inspect.iscoroutine(res_cap):
+                await res_cap
+        await asyncio.sleep(wait_time)
 
-    if hasattr(client, "async_query_initial_state"):
-        _run_client_coro(client.async_query_initial_state())
-    time.sleep(0.5)
-    if hasattr(client, "async_get_picture_settings"):
-        _run_client_coro(client.async_get_picture_settings())
-    if hasattr(client, "async_get_sound_settings"):
-        _run_client_coro(client.async_get_sound_settings())
-    time.sleep(wait_time)
+        result.sound_settings = _coerce_sound_settings(client)
+        result.apps = getattr(client, "apps", [])
+        result.sources = getattr(client, "sources", [])
+        if plat_cap := getattr(client, "platform_capability", None):
+            result.raw_payloads["platform_capability"] = plat_cap
 
-    result.picture_settings = getattr(client, "picture_settings", [])
-    result.sound_settings = getattr(client, "sound_settings", [])
-    result.apps = getattr(client, "apps", [])
-    result.sources = getattr(client, "sources", [])
+        from ..protocol.discovery import probe_udp_port
 
-    from ..protocol.discovery import probe_udp_port
+        loop = asyncio.get_running_loop()
+        with contextlib.suppress(Exception):
+            result.udp_discovery = await loop.run_in_executor(None, probe_udp_port, client.ip, 1.0)
+        result.hotel_mode = bool(getattr(client, "hotel_mode", False))
 
-    with contextlib.suppress(Exception):
-        result.udp_discovery = probe_udp_port(client.ip, timeout=1.0)
-    result.hotel_mode = bool(getattr(client, "hotel_mode", False))
+        if not was_connected:
+            await client.async_disconnect()
+    finally:
+        _unregister_probe_callbacks(client, cb_pairs)
 
-    if not was_connected:
-        client.disconnect()
+    return result
+
+
+def probe_tv_features(
+    client: VidaaClient,
+    wait_time: float = 2.5,
+) -> FeatureProbeResult:
+    """Connect to TV, query menu trees, sources, apps, and return probe results."""
+    result = FeatureProbeResult()
+    cb_pairs = _register_probe_callbacks(client, result)
+
+    was_connected = getattr(client, "connected", False)
+    try:
+        if not was_connected:
+            client.connect_and_run()
+            for _ in range(30):
+                if client.connected:
+                    break
+                time.sleep(0.1)
+
+        result.connected = bool(getattr(client, "connected", False))
+        if not client.connected:
+            return result
+
+        def _run_client_coro(coro: Any) -> Any:
+            if not inspect.iscoroutine(coro):
+                return coro
+            loop = getattr(client, "_loop", None)
+            if loop is not None and loop.is_running():
+                return asyncio.run_coroutine_threadsafe(coro, loop).result(timeout=10)
+            return asyncio.run(coro)
+
+        if hasattr(client, "async_query_initial_state"):
+            _run_client_coro(client.async_query_initial_state())
+        time.sleep(0.5)
+        if hasattr(client, "async_get_sound_settings"):
+            _run_client_coro(client.async_get_sound_settings())
+        if hasattr(client, "async_get_platform_capability"):
+            _run_client_coro(client.async_get_platform_capability())
+        time.sleep(wait_time)
+
+        result.sound_settings = _coerce_sound_settings(client)
+        result.apps = getattr(client, "apps", [])
+        result.sources = getattr(client, "sources", [])
+        if plat_cap := getattr(client, "platform_capability", None):
+            result.raw_payloads["platform_capability"] = plat_cap
+
+        from ..protocol.discovery import probe_udp_port
+
+        with contextlib.suppress(Exception):
+            result.udp_discovery = probe_udp_port(client.ip, timeout=1.0)
+        result.hotel_mode = bool(getattr(client, "hotel_mode", False))
+
+        if not was_connected:
+            client.disconnect()
+    finally:
+        _unregister_probe_callbacks(client, cb_pairs)
 
     return result

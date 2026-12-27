@@ -17,10 +17,10 @@ from custom_components.vidaa.binary_sensor import VidaaMqttConnectedBinarySensor
 from custom_components.vidaa.config_flow import VidaaConfigFlow
 from custom_components.vidaa.const import CONF_IP_ADDRESS, CONF_MAC_ADDRESS
 from custom_components.vidaa.media_player import VidaaMediaPlayer
-from custom_components.vidaa.number import VidaaBacklightNumber
+from custom_components.vidaa.number import VidaaBassNumber
 from custom_components.vidaa.protocol.pairing import async_submit_pin_code
 from custom_components.vidaa.remote import VidaaRemote
-from custom_components.vidaa.select import VidaaPictureModeSelect, VidaaSoundModeSelect
+from custom_components.vidaa.select import VidaaSoundModeSelect
 from custom_components.vidaa.switch import VidaaAudioOnlySwitch
 
 
@@ -167,9 +167,8 @@ async def test_submit_pin_cleans_futures_rejects_bad_input_and_uses_clock_offset
 def test_entity_callbacks_are_safe_when_hass_is_none(mock_client, mock_entry) -> None:
     """Callbacks across select, number, remote, binary_sensor, and switch no-op safely when hass is None."""
     entities = [
-        VidaaPictureModeSelect(mock_client, mock_entry),
         VidaaSoundModeSelect(mock_client, mock_entry),
-        VidaaBacklightNumber(mock_client, mock_entry),
+        VidaaBassNumber(mock_client, mock_entry),
         VidaaRemote(mock_client, mock_entry),
         VidaaMqttConnectedBinarySensor(mock_client, mock_entry),
         VidaaAudioOnlySwitch(mock_client, mock_entry),
@@ -178,17 +177,15 @@ def test_entity_callbacks_are_safe_when_hass_is_none(mock_client, mock_entry) ->
         ent.hass = None
         ent.schedule_update_ha_state = MagicMock(side_effect=AssertionError("Should not be called when hass is None"))
 
-    entities[0]._handle_picture_update({})
+    entities[0]._handle_sound_update({})
     entities[0]._handle_connection_change()
     entities[1]._handle_sound_update({})
     entities[1]._handle_connection_change()
-    entities[2]._handle_picture_update({})
-    entities[2]._handle_connection_change()
-    entities[3]._handle_state_update({"statetype": "fake_sleep_1"})
-    entities[4]._handle_update()
-    entities[5]._handle_connected()
-    entities[5]._handle_disconnected()
-    entities[5]._handle_state_update({"statetype": "fake_sleep_0"})
+    entities[2]._handle_state_update({"statetype": "fake_sleep_1"})
+    entities[3]._handle_update()
+    entities[4]._handle_connected()
+    entities[4]._handle_disconnected()
+    entities[4]._handle_state_update({"statetype": "fake_sleep_0"})
 
 
 def test_connection_logs_unavailable_once_and_reconnected_once(caplog: pytest.LogCaptureFixture) -> None:

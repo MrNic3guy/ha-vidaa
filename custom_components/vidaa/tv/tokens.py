@@ -40,6 +40,9 @@ class TvTokenLifecycleMixin(TokenCompatMixin):
                 return int(val) if val is not None else None
             return int(res) if res is not None else None
 
+        if getattr(self, "_closing", False):
+            return None
+
         now = time.monotonic()
         if not force:
             last_attempt = getattr(self, "_last_clock_sync_attempt", None)
@@ -50,9 +53,12 @@ class TvTokenLifecycleMixin(TokenCompatMixin):
 
         in_flight = getattr(self, "_clock_sync_task", None)
         if in_flight is not None and not in_flight.done():
-            return await asyncio.shield(in_flight)
+            res = await asyncio.shield(in_flight)
+            return int(res) if res is not None else None
 
         async def _do_sync() -> int | None:
+            if getattr(self, "_closing", False):
+                return None
             self._last_clock_sync_attempt = time.monotonic()
             tv_timestamp = await self.upnp.async_get_tv_timestamp(timeout=timeout)
             if tv_timestamp is None:
@@ -154,6 +160,9 @@ class TvTokenLifecycleMixin(TokenCompatMixin):
                 return bool(await res)
             return bool(res)
 
+        if getattr(self, "_closing", False):
+            return False
+
         await self.async_sync_clock(timeout=2.0)
 
         mqtt_task = getattr(self, "_mqtt_task", None)
@@ -163,7 +172,12 @@ class TvTokenLifecycleMixin(TokenCompatMixin):
         cancelled = False
         try:
             if had_session:
-                await self._async_stop_session()
+                reconnect_lock = getattr(self, "_reconnect_lock", None)
+                if reconnect_lock is not None:
+                    async with reconnect_lock:
+                        await self._async_stop_session()
+                else:
+                    await self._async_stop_session()
 
             refresh_status: dict[str, Any] = {}
             perform_fn = _get_perform_token_refresh_fn()
@@ -183,16 +197,22 @@ class TvTokenLifecycleMixin(TokenCompatMixin):
 
             new_access = updated_data.get("accesstoken") if isinstance(updated_data, dict) else None
             if isinstance(updated_data, dict) and new_access:
+
+                def _safe_int(val: Any, default: int) -> int:
+                    try:
+                        return int(val) if val not in (None, "") else default
+                    except (TypeError, ValueError):
+                        return default
+
                 now_tv = int(time.time()) + self.clock_offset
                 self.access_token = str(new_access)
-                self.access_token_time = int(updated_data.get("accesstoken_time") or now_tv)
-                self.access_token_duration = int(updated_data.get("accesstoken_duration_day") or 2)
+                self.access_token_time = _safe_int(updated_data.get("accesstoken_time"), now_tv)
+                self.access_token_duration = _safe_int(updated_data.get("accesstoken_duration_day"), 2)
                 self.refresh_token = str(updated_data.get("refreshtoken") or self.refresh_token or "") or None
-                self.refresh_token_time = int(updated_data.get("refreshtoken_time") or now_tv)
-                self.refresh_token_duration = int(
-                    updated_data.get("refreshtoken_duration_day")
-                    or updated_data.get("refresh_token_duration_day")
-                    or 30
+                self.refresh_token_time = _safe_int(updated_data.get("refreshtoken_time"), now_tv)
+                self.refresh_token_duration = _safe_int(
+                    updated_data.get("refreshtoken_duration_day") or updated_data.get("refresh_token_duration_day"),
+                    30,
                 )
                 self._dispatch_token_refreshed()
                 refreshed = True
@@ -201,16 +221,19 @@ class TvTokenLifecycleMixin(TokenCompatMixin):
             raise
         finally:
             self._refresh_session_paused = False
-            if had_session and not cancelled and not getattr(self._token_manager, "token_watch_closed", False):
+            if (
+                had_session
+                and not cancelled
+                and not getattr(self, "_closing", False)
+                and not getattr(self._token_manager, "token_watch_closed", False)
+            ):
                 if not refreshed:
                     _LOGGER.warning(
                         "[%s] Token refresh failed (TV in standby or unreachable); restoring MQTT connection with the current access token",
                         self.ip,
                     )
-                    with contextlib.suppress(Exception):
-                        await self.async_connect_and_run()
-                else:
-                    await self.async_connect_and_run()
+                with contextlib.suppress(Exception):
+                    await self.async_connect_and_run(_internal=True)
 
         return refreshed
 

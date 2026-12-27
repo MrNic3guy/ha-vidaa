@@ -121,7 +121,6 @@ async def test_options_step_creates_entry():
     assert result["options"]["enable_wol"] is True
     assert result["options"]["include_apps_in_sources"] is True
     assert result["options"]["enable_media_controls"] is False
-    assert result["options"]["enable_picture_controls"] is False
     assert result["options"]["enable_sound_controls"] is False
     assert result["options"]["enable_audio_only"] is False
     assert mock_client.async_disconnect.called or mock_client.disconnect.called
@@ -156,7 +155,6 @@ async def test_pin_submit_finishes_with_safe_defaults_without_capability_probe(m
     mock_client.refresh_token_duration = 86400
     mock_client.async_submit_pin = AsyncMock(return_value={"accesstoken": "token123"})
     mock_client.async_get_device_fingerprint = AsyncMock(return_value={})
-    mock_client.async_get_picture_settings = AsyncMock()
     mock_client.async_get_sound_settings = AsyncMock()
     mock_client.async_disconnect = AsyncMock()
     flow.client = mock_client
@@ -166,10 +164,8 @@ async def test_pin_submit_finishes_with_safe_defaults_without_capability_probe(m
     assert result["options"]["enable_wol"] is True
     assert result["options"]["include_apps_in_sources"] is True
     assert result["options"]["enable_media_controls"] is False
-    assert result["options"]["enable_picture_controls"] is False
     assert result["options"]["enable_sound_controls"] is False
     assert result["options"]["enable_audio_only"] is False
-    assert not mock_client.async_get_picture_settings.called
     assert not mock_client.async_get_sound_settings.called
 
 

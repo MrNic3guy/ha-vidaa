@@ -52,6 +52,11 @@ class MediaPlayerPropertiesMixin(_MediaPlayerAttrBase):
             return MediaPlayerState.OFF
         enable_controls = self._options.get(CONF_ENABLE_MEDIA_CONTROLS, DEFAULT_ENABLE_MEDIA_CONTROLS)
         if enable_controls:
+            # VIDAA TVs do not push transport play/pause telemetry over MQTT, and
+            # Home Assistant's media player cards only render transport controls
+            # (Play/Pause/Next/Previous) when state is PLAYING or PAUSED rather
+            # than ON. Tracking playback optimistically via _paused is an
+            # intentional trade-off so dashboard cards display media controls.
             return MediaPlayerState.PAUSED if getattr(self, "_paused", False) else MediaPlayerState.PLAYING
         return MediaPlayerState.ON
 
@@ -183,8 +188,7 @@ class MediaPlayerPropertiesMixin(_MediaPlayerAttrBase):
         """Return dynamic artwork URL for currently playing app."""
         if not self.is_on:
             return None
-        if self._source and self._source in self._app_dict:
-            app_info = self._app_dict[self._source]
+        if (app_info := self._resolve_active_app_info()) is not None:
             return resolve_artwork_url(self._entry, extract_http_icon_url(app_info.get("httpIcon")))
         return None
 

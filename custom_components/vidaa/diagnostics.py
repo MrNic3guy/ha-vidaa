@@ -32,11 +32,16 @@ TO_REDACT = {
     # [F12-leg2/F8-leg6]: the client_id is derived from the MAC and is embedded
     # in every topic basepath, so those keys leak it as well.
     "serial_number",
+    "serialNumber",
+    "presentationURL",
+    "location",
+    "device_id",
     "topic_tv_ui",
     "topic_tv_ps",
     "topic_mobile",
     "certfile",
     "keyfile",
+    "ca_cert",
     "certificate_path",
     "key_path",
     "p12_password",
@@ -82,7 +87,11 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: VidaaCo
                 else:
                     fp = res
             elif hasattr(client, "get_device_fingerprint"):
-                fp = client.get_device_fingerprint(1.5)
+                if hasattr(hass, "async_add_executor_job"):
+                    fp = await hass.async_add_executor_job(client.get_device_fingerprint, 1.5)
+                else:
+                    fp = client.get_device_fingerprint(1.5)
+        plat_cap = getattr(client, "platform_capability", None)
         tv_diagnostics = {
             "connected": client.connected,
             "auth_profile": client.auth_profile,
@@ -93,6 +102,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: VidaaCo
             "muted": getattr(client, "muted", False),
             "tv_state": getattr(client, "state", None),
             "hotel_mode": bool(getattr(client, "hotel_mode", False)),
+            "platform_capability": plat_cap if isinstance(plat_cap, dict) and plat_cap else None,
             "access_token_duration_days": client.access_token_duration,
             "access_token_expires_in_seconds": token_expires_in,
             "refresh_token_duration_days": client.refresh_token_duration,

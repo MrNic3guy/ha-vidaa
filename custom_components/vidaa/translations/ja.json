@@ -1,0 +1,554 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "VIDAA Smart TV を設定",
+        "description": "VIDAA TV の IP アドレスを入力してください。",
+        "data": {
+          "ip_address": "IP アドレス",
+          "auth_profile": "認証 / 証明書プロファイル",
+          "brand": "テレビのブランド (VIDAA OS エコシステム)"
+        },
+        "sections": {
+          "advanced_options": {
+            "name": "詳細接続設定と OEM ブランド",
+            "description": "任意: 自動プロファイルネゴシエーションと OEM メーカー検出を上書きします。"
+          }
+        }
+      },
+      "discovery_confirm": {
+        "title": "VIDAA Smart TV を検出",
+        "description": "{ip_address} の {name} をセットアップしますか？"
+      },
+      "auth": {
+        "title": "テレビの PIN コードを入力",
+        "description": "{name} ({ip_address}) の画面に 4 桁の PIN コードが表示されているはずです。下に入力してください。",
+        "data": {
+          "pin_code": "PIN コード"
+        }
+      },
+      "reauth_confirm": {
+        "title": "VIDAA TV を再認証",
+        "description": "Home Assistant は VIDAA TV ({ip_address}) と再度ペアリングする必要があります。「送信」を押してください。テレビがスタンバイ中の場合、Home Assistant が起動を試み、画面に PIN が表示されます。"
+      },
+      "reconfigure": {
+        "title": "VIDAA Smart TV を再設定",
+        "description": "接続設定を更新するか、VIDAA TV と再度ペアリングします。",
+        "data": {
+          "ip_address": "IP アドレス",
+          "auth_profile": "認証 / 証明書プロファイル",
+          "brand": "テレビのブランド (VIDAA OS エコシステム)"
+        }
+      },
+      "upload": {
+        "title": "クライアント証明書またはアプリをアップロード",
+        "description": "VIDAA TV は安全な通信のために TLS クライアント証明書を必要とします。公式 VIDAA / RemoteNOW Android アプリパッケージ (.apk / .xapk) または抽出したキーストア (.p12 / .pfx / .pem / .crt) をアップロードしてください。Home Assistant が証明書を自動的に抽出して保護します。",
+        "data": {
+          "cert_file": "アプリパッケージまたはキーストアファイル",
+          "manual_paths": "代わりにファイルパスを手動で入力する"
+        }
+      },
+      "certs": {
+        "title": "クライアント証明書",
+        "description": "VIDAA Smart TV との通信用 TLS/SSL クライアント証明書を設定します。証明書を {cert_dir} ({cert_file} および {key_file}) に配置してください。",
+        "data": {
+          "use_ssl": "暗号化された SSL/TLS 接続を使用",
+          "certfile": "証明書ファイルパス (.crt / .pem)",
+          "keyfile": "秘密鍵ファイルパス (.key / .pem)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "テレビへの接続に失敗しました。",
+      "invalid_ip": "有効な IP アドレスを入力してください (DNS ホスト名はサポートされていません)。",
+      "tv_not_awake": "テレビが応答しませんでした。リモコンで電源を入れ、映像が表示されるまで待ってから再度「送信」を押してください。",
+      "invalid_auth": "PIN コードが無効です。もう一度お試しください。",
+      "certs_not_found": "指定されたパスに証明書または秘密鍵ファイルが見つかりません。ファイルの場所と権限を確認してください。",
+      "unknown": "不明なエラーが発生しました。",
+      "invalid_ssl_cert": "SSL 証明書または秘密鍵の検証に失敗しました。ファイルが有効な非暗号化 PEM またはサポートされている PKCS#12 形式であり、互いに一致していることを確認してください。",
+      "invalid_cert_archive": "アップロードされたファイルから有効な VIDAA 証明書キーストアを抽出できませんでした。APK または P12 ファイルを確認してください。",
+      "file_too_large": "アップロードされたファイルが 150 MB のサイズ制限を超えています。",
+      "no_p12_found": "アップロードされたアーカイブ内に互換性のある VIDAA PKCS#12 キーストアが見つかりませんでした。",
+      "p12_decrypt_failed": "証明書キーストアの復号に失敗しました。アーカイブのパスワードを検証できませんでした。",
+      "invalid_pem_bundle": "アップロードされた PEM/CRT ファイルには、証明書と暗号化されていない秘密鍵の両方が含まれている必要があります。"
+    },
+    "abort": {
+      "reauth_successful": "再認証に成功しました。",
+      "reconfigure_successful": "再設定に成功しました。",
+      "already_configured": "このデバイスは既に設定されています。",
+      "not_vidaa_tv": "検出されたデバイスは互換性のある VIDAA Smart TV ではありません。",
+      "unique_id_mismatch": "この IP アドレスのテレビは、このエントリに設定されているデバイスと一致しません。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "VIDAA Smart TV オプション",
+        "description": "設定するオプションカテゴリを選択してください:",
+        "menu_options": {
+          "power_network": "⚡ 電源とネットワーク",
+          "playback_sources": "📺 再生と入力ソース",
+          "features_remote": "🎛️ エンティティとリモコン",
+          "security": "🔒 接続とセキュリティ",
+          "mqtt": "📡 MQTT ブリッジ"
+        }
+      },
+      "power_network": {
+        "title": "電源とネットワークオプション",
+        "description": "Wake-on-LAN による電源オンとセカンダリネットワークインターフェース (Wi-Fi または有線 LAN) を設定します。有効なプライマリ MAC: {primary_mac}。",
+        "data": {
+          "enable_wol": "Wake-on-LAN (WoL) を有効にする",
+          "secondary_mac_address": "セカンダリ MAC アドレス (Wi-Fi または有線 LAN)"
+        },
+        "data_description": {
+          "enable_wol": "ネットワークインターフェースが停止しているディープスリープまたはスタンバイからテレビを起動するためにマジックパケットを送信します。",
+          "secondary_mac_address": "テレビの 2 つ目の物理ネットワークインターフェースの MAC アドレスを入力します (例: Wi-Fi 接続時の有線 LAN MAC、またはその逆)。WoL パケットは両方の MAC アドレスへ同時に送信されます。"
+        }
+      },
+      "playback_sources": {
+        "title": "再生と入力ソース",
+        "description": "入力ソース、アプリ一覧、メディア再生コントロールを設定します。",
+        "data": {
+          "include_apps_in_sources": "ソース一覧にストリーミングアプリを含める",
+          "sources": "有効なソースとアプリケーション",
+          "enable_media_controls": "メディア再生コントロールを有効にする",
+          "enable_cec_names": "接続された HDMI-CEC デバイス名を表示",
+          "enable_app_icons": "オンラインアプリアイコンを表示 (img.vidaahub.com)",
+          "playback_debounce": "再生状態の安定待機時間 / デバウンス (秒)",
+          "channel_presets": "ライブ TV チャンネルプリセット (メディアブラウザ)"
+        },
+        "data_description": {
+          "include_apps_in_sources": "メディアプレイヤーのソースドロップダウンに、物理 HDMI 入力と並べてインストール済みストリーミングアプリ (Netflix、YouTube、Prime Video など) を表示します。",
+          "sources": "ソースセレクターに表示する入力とアプリを選択します。検出されたすべてのソースを表示するには空のままにするかすべて選択してください。",
+          "enable_media_controls": "対応アプリおよびメディア再生向けに、メディアプレイヤーカードに再生操作ボタン (再生、一時停止、停止、前へ、次へ) を表示します。",
+          "enable_cec_names": "'HDMI 2' などの汎用入力ラベルを、HDMI-CEC 経由で報告されるアクティブなデバイス名 (例: 'PlayStation 5'、'Apple TV') に置き換えます。",
+          "enable_app_icons": "メディアプレイヤー、アクティブアプリセンサー、メディアブラウザに VIDAA CDN のアプリロゴを表示します。到達不能な場合は自動的に Material Design アイコンへフォールバックします。100% ローカルに保つには無効にしてください。",
+          "playback_debounce": "ストリーミングアプリの起動やバッファリング時に発生する一時的な状態のちらつきを除外する時間 (秒)。",
+          "channel_presets": "最近選局したチャンネルと並べてメディアブラウザに表示するライブ TV チャンネルの任意リスト (1 行に 1 つ、例: '7: Seven HD' または '10.1 = Ten HD')。"
+        }
+      },
+      "features_remote": {
+        "title": "エンティティとリモコン",
+        "description": "エンティティの切り替え、サウンドプリセット、リモコンキーのタイミングを設定します。",
+        "data": {
+          "enable_sound_controls": "サウンドモードセレクターを有効にする",
+          "enable_audio_only": "音声のみ (画面オフ) スイッチを有効にする",
+          "key_delay": "リモコンキー押下間隔 (秒)",
+          "key_repeat": "リモコンキー繰り返し回数"
+        },
+        "data_description": {
+          "enable_sound_controls": "イコライザーのサウンドプリセットセレクターエンティティ (スタンダード、シアター、ミュージック、スピーチ、レイトナイト、スポーツ) を作成します。既定では無効、モデル依存です。",
+          "enable_audio_only": "音声ストリーミングを継続したままディスプレイパネルを消灯するスイッチエンティティを作成します (音楽、ラジオ、ポッドキャストに最適)。",
+          "key_delay": "リモコンの連続キー操作や自動コマンド送信時のキー入力間の遅延時間。",
+          "key_repeat": "明示的な繰り返し回数が指定されていない場合にコマンドごとに送信するキー入力回数。"
+        }
+      },
+      "security": {
+        "title": "接続とセキュリティ",
+        "description": "テレビの OEM ブランド、認証プロファイル、暗号化、および任意のクライアント証明書を選択します。",
+        "data": {
+          "auth_profile": "認証と証明書プロファイル",
+          "brand": "テレビメーカー / ブランド",
+          "use_ssl": "暗号化された SSL/TLS 接続を使用",
+          "cert_file": "新しい証明書またはアプリをアップロード (.apk / .p12 / .pem)",
+          "certfile": "証明書ファイルパス (.crt / .pem / .p12)",
+          "keyfile": "秘密鍵ファイルパス (.key / .pem)"
+        },
+        "data_description": {
+          "auth_profile": "暗号化とペアリングプロトコルを選択します。「自動検出」はテレビのモデルとファームウェアバージョンに基づいて自動的にネゴシエートします。",
+          "brand": "OEM 固有の MQTT トピックとクライアント ID を読み込むためテレビメーカーのブランドを選択します。ペアリングに失敗しない限り「自動検出」を使用してください。",
+          "use_ssl": "ポート 36669 で TLS/SSL 暗号化を有効にします。すべての最新 VIDAA TV (VIDAA U4+) で必須です。2022 年以前の古いファームウェア (プロトコル 3160) の場合のみ無効にしてください。",
+          "cert_file": "更新された VIDAA APK、XAPK、または .p12 キーストアをアップロードして新しい証明書を抽出し、Home Assistant ストレージにインストールします。"
+        },
+        "sections": {
+          "manual_certificates": {
+            "name": "手動証明書パス (詳細)",
+            "description": "クライアント証明書および秘密鍵ファイルのカスタムファイルシステムパスを入力します。"
+          }
+        }
+      },
+      "mqtt": {
+        "title": "Home Assistant MQTT ブリッジ",
+        "description": "任意で正規化されたテレビの状態を Home Assistant の MQTT ブローカーに公開し、MQTT 制御コマンドを受け付けます。{mqtt_status}",
+        "data": {
+          "enable_mqtt": "MQTT ブリッジを有効にする",
+          "mqtt_topic_prefix": "ベーストピックプレフィックス",
+          "mqtt_allow_commands": "MQTT 経由のリモコン操作を許可",
+          "mqtt_individual_topics": "個別の状態トピックを公開",
+          "mqtt_discovery": "Home Assistant MQTT Discovery を公開"
+        },
+        "data_description": {
+          "enable_mqtt": "テレビの接続状態、正規化された状態 JSON、およびデバイス機能を Home Assistant MQTT ブローカーに公開します。",
+          "mqtt_topic_prefix": "このテレビのベーストピックパス (例: vidaa/living_room_tv)。MQTT ワイルドカード (+ や #) を含めることはできません。",
+          "mqtt_allow_commands": "Node-RED やスクリプトなどの外部ツールからテレビを制御できるよう prefix/set および prefix/set/action トピックを購読します。",
+          "mqtt_individual_topics": "JSON 状態トピックに加え、power、volume、muted、source、app、channel、sound_mode の個別保持トピックも公開します。",
+          "mqtt_discovery": "別の Home Assistant インスタンスや対応ハブがテレビを自動検出できるよう、homeassistant/component/node_id/config 配下に保持された MQTT Discovery 設定を公開します。"
+        }
+      }
+    },
+    "error": {
+      "invalid_mqtt_topic": "MQTT トピックプレフィックスが無効です。スペース、'//'、ワイルドカード (+ や #) を含まない空でないトピックパスを使用してください。",
+      "duplicate_mqtt_topic": "この MQTT トピックプレフィックスは既に別の VIDAA TV エントリで使用されています。テレビごとに一意のプレフィックスを選択してください。",
+      "certs_not_found": "指定されたパスに証明書または秘密鍵ファイルが見つかりません。ファイルの場所と権限を確認してください。",
+      "invalid_ssl_cert": "SSL 証明書または秘密鍵の検証に失敗しました。ファイルが有効な非暗号化 PEM またはサポートされている PKCS#12 形式であり、互いに一致していることを確認してください。",
+      "invalid_mac": "無効な MAC アドレスです。12 桁の 16 進数アドレスである必要があります (例: AA:BB:CC:DD:EE:FF)。",
+      "invalid_cert_archive": "アップロードされたファイルから有効な VIDAA 証明書キーストアを抽出できませんでした。APK または P12 ファイルを確認してください。",
+      "file_too_large": "アップロードされたファイルが 150 MB のサイズ制限を超えています。",
+      "no_p12_found": "アップロードされたアーカイブ内に互換性のある VIDAA PKCS#12 キーストアが見つかりませんでした。",
+      "p12_decrypt_failed": "証明書キーストアの復号に失敗しました。アーカイブのパスワードを検証できませんでした。",
+      "invalid_pem_bundle": "アップロードされた PEM/CRT ファイルには、証明書と暗号化されていない秘密鍵の両方が含まれている必要があります。"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "session_status": {
+        "name": "セッション状態",
+        "state": {
+          "active": "アクティブ",
+          "standby": "スタンバイ",
+          "reauth_required": "再認証が必要"
+        }
+      },
+      "active_app": {
+        "name": "実行中のアプリ"
+      },
+      "active_source": {
+        "name": "アクティブな入力ソース"
+      },
+      "reported_name": {
+        "name": "報告された名前"
+      },
+      "clock_drift": {
+        "name": "時刻のずれ"
+      }
+    },
+    "binary_sensor": {
+      "mqtt_connected": {
+        "name": "MQTT 接続"
+      },
+      "in_use": {
+        "name": "使用中"
+      },
+      "auth_problem": {
+        "name": "認証の問題"
+      },
+      "keyboard_active": {
+        "name": "キーボード有効"
+      }
+    },
+    "button": {
+      "force_reconnect": {
+        "name": "強制再接続"
+      },
+      "sync_clock": {
+        "name": "時刻同期"
+      },
+      "probe_capabilities": {
+        "name": "機能を調査"
+      },
+      "trigger_reauth": {
+        "name": "再認証を開始"
+      }
+    },
+    "select": {
+      "sound_mode": {
+        "name": "サウンドモード"
+      }
+    },
+    "number": {
+      "bass": {
+        "name": "低音"
+      },
+      "treble": {
+        "name": "高音"
+      }
+    },
+    "switch": {
+      "audio_only": {
+        "name": "音声のみ"
+      },
+      "debug_logging": {
+        "name": "デバッグログ"
+      }
+    }
+  },
+  "services": {
+    "send_key": {
+      "name": "キー送信",
+      "description": "テレビにキー押下または連続キー押下を送信します。",
+      "fields": {
+        "key": {
+          "name": "キー",
+          "description": "送信するキーコード (例: KEY_POWER, KEY_HOME, KEY_VOLUMEUP)。"
+        },
+        "repeat": {
+          "name": "繰り返し",
+          "description": "キー押下を繰り返す回数。"
+        },
+        "delay": {
+          "name": "遅延",
+          "description": "連続キー押下間の遅延時間 (秒)。"
+        }
+      }
+    },
+    "send_key_sequence": {
+      "name": "キーシーケンス送信",
+      "description": "キー間の遅延を設定してリモコンキーコマンドのシーケンスを送信します。",
+      "fields": {
+        "sequence": {
+          "name": "キーシーケンス",
+          "description": "順番に送信するキーコードのリストまたはカンマ区切りのキー (例: [\"home\", \"down\", \"ok\"])。"
+        },
+        "delay": {
+          "name": "遅延",
+          "description": "各キー押下間の遅延時間 (秒)。"
+        }
+      }
+    },
+    "change_channel": {
+      "name": "チャンネル変更",
+      "description": "数字キーを順番に送信して指定したテレビチャンネルに直接切り替えます。",
+      "fields": {
+        "channel": {
+          "name": "チャンネル番号",
+          "description": "切り替えるチャンネル番号 (例: 701, 10, 7)。"
+        },
+        "confirm": {
+          "name": "確定",
+          "description": "テレビのタイムアウトを待たずに切り替えるため数字の直後に OK/Enter を送信します。"
+        },
+        "delay": {
+          "name": "遅延",
+          "description": "数字間の遅延時間 (秒)。"
+        }
+      }
+    },
+    "launch_app": {
+      "name": "アプリを起動",
+      "description": "Smart TV アプリケーションを名前または直接 URL で起動します。",
+      "fields": {
+        "app": {
+          "name": "アプリケーション名または URL",
+          "description": "アプリ名またはディープリンク URL。アプリケーション ID が指定されている場合は任意です。"
+        },
+        "app_id": {
+          "name": "アプリケーション ID",
+          "description": "アプリ一覧の ID の代わりに使用する任意のテレビアプリケーション ID。"
+        },
+        "app_name": {
+          "name": "アプリケーション名の上書き",
+          "description": "起動リクエストに含める任意のアプリケーション名。"
+        },
+        "url": {
+          "name": "起動 URL",
+          "description": "アプリケーションに渡す任意の URL またはディープリンク。"
+        }
+      }
+    },
+    "set_sound_setting": {
+      "name": "サウンド設定を変更",
+      "description": "特定のテレビ音声メニュー設定またはイコライザープリセットを変更します。",
+      "fields": {
+        "menu_id": {
+          "name": "メニュー ID",
+          "description": "数値メニュー ID (例: サウンドモードは 1)。"
+        },
+        "menu_value": {
+          "name": "メニュー値",
+          "description": "サウンドモード名または値。"
+        }
+      }
+    },
+    "send_text_input": {
+      "name": "テキスト入力を送信",
+      "description": "有効な画面上の入力欄またはブラウザ検索バーに仮想キーボードのテキストを送信します。",
+      "fields": {
+        "text": {
+          "name": "テキスト",
+          "description": "入力する文字列。"
+        },
+        "action": {
+          "name": "アクション",
+          "description": "入力アクションの種類 (insert, replace, clear)。"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "ambiguous_target": {
+      "message": "複数の VIDAA Smart TV が設定されています。対象のテレビを指定するか、すべてのテレビを対象にするには 'all' を使用してください。"
+    },
+    "no_target_device": {
+      "message": "指定されたサービス呼び出し対象に一致する VIDAA Smart TV が見つかりませんでした。"
+    },
+    "auth_required": {
+      "message": "認証が必要です: 「設定 > デバイスとサービス」でテレビを再度ペアリングしてください。"
+    },
+    "token_refresh_in_progress": {
+      "message": "テレビがセッショントークンを拒否しました。バックグラウンドで認証情報を更新しています (テレビの電源を完全に切った場合は再認証が必要になる場合があります)。"
+    },
+    "turn_on_failed": {
+      "message": "テレビの電源を入れられませんでした: デバイスが起動しませんでした。"
+    },
+    "not_connected": {
+      "message": "テレビがオフラインです: デバイスに到達できません。"
+    },
+    "send_key_failed": {
+      "message": "キー {key} の送信に失敗しました: {error}"
+    },
+    "empty_key_sequence": {
+      "message": "シーケンスには少なくとも 1 つのキーを含める必要があります。"
+    },
+    "send_key_sequence_failed": {
+      "message": "シーケンスキー {key} の送信に失敗しました: {error}"
+    },
+    "invalid_channel_digits": {
+      "message": "チャンネル {channel} に有効な数字が含まれていません。"
+    },
+    "change_channel_digit_failed": {
+      "message": "チャンネル数字 {digit} の送信に失敗しました: {error}"
+    },
+    "change_channel_confirm_failed": {
+      "message": "チャンネル確定キーの送信に失敗しました: {error}"
+    },
+    "launch_app_failed": {
+      "message": "アプリ {app_name} の起動に失敗しました: {error}"
+    },
+    "set_sound_setting_failed": {
+      "message": "サウンド設定の変更に失敗しました (menu_id={menu_id}): {error}"
+    },
+    "send_text_input_failed": {
+      "message": "テキスト入力の送信に失敗しました: {error}"
+    },
+    "device_config_entry_not_loaded": {
+      "message": "デバイス {device_id} の VIDAA インテグレーションが読み込まれていません。"
+    },
+    "device_not_valid": {
+      "message": "デバイス {device_id} は有効な VIDAA デバイスではありません。"
+    },
+    "invalid_entity_id": {
+      "message": "エンティティ {entity_id} は有効な VIDAA エンティティではありません。"
+    },
+    "unhandled_trigger_type": {
+      "message": "トリガータイプ {trigger_type} は処理されません。"
+    },
+    "device_off": {
+      "message": "アクションを実行できません: テレビの電源が現在オフです。"
+    },
+    "cannot_connect": {
+      "message": "{ip} の VIDAA TV に接続できません: {error}"
+    },
+    "missing_credentials": {
+      "message": "認証情報またはトークンが不足しています。テレビを再認証してください。"
+    }
+  },
+  "selector": {
+    "auth_profile": {
+      "options": {
+        "auto": "自動検出 (推奨)",
+        "modern": "VIDAA 2.0 / 2024+ (最新 — vidaa_2024)",
+        "middle": "VIDAA 1.5 / ミドル (3000–3285)",
+        "remotenow": "RemoteNOW / 2018–2023 (標準)",
+        "legacy": "レガシー静的 (2022 年以前 / 静的認証情報)"
+      }
+    },
+    "brand": {
+      "options": {
+        "auto": "自動検出 (推奨)",
+        "his": "Hisense",
+        "tos": "Toshiba",
+        "loe": "Loewe",
+        "tpv": "TPV / Philips / AOC",
+        "shp": "Sharp",
+        "jvc": "JVC",
+        "sch": "Schneider",
+        "aka": "Akai",
+        "bek": "Beko",
+        "tel": "Telefunken",
+        "bus": "Bush",
+        "vic": "Vizio",
+        "phi": "Philco",
+        "nob": "Noblex",
+        "san": "Sansei",
+        "rca": "RCA",
+        "sin": "Sinotec",
+        "ves": "Vestel",
+        "bra": "Brandt",
+        "met": "Metz",
+        "lei": "Leica",
+        "tpo": "TOPTRO"
+      }
+    }
+  },
+  "issues": {
+    "legacy_folder_detected": {
+      "title": "旧インテグレーションフォルダが検出されました",
+      "description": "インテグレーションは VIDAA Smart TV (`{new_domain}`) に正常にアップグレードされました。古いフォルダ `custom_components/{legacy_domain}` がストレージに残っています。競合を防ぐため、`custom_components/{legacy_domain}` を削除して Home Assistant を再起動してください。"
+    },
+    "hostname_not_supported": {
+      "title": "IP アドレスの代わりにホスト名が設定されています ({name})",
+      "description": "VIDAA Smart TV エントリ `{name}` は IP アドレスではない `{ip_address}` で設定されています。DNS ホスト名はサポートされておらず、ARP MAC 検出、Wake-on-LAN、自動検出の照合が正常に動作しなくなる可能性があります。このインテグレーションエントリの **再設定** を使用してテレビの IP アドレスに切り替えてください。"
+    },
+    "certificate_missing": {
+      "title": "VIDAA クライアント証明書が見つかりません ({name})",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "クライアント証明書を検証",
+            "description": "{name} ({ip_address}) のクライアント証明書をアップロードまたは検証してください。証明書をインストールしたら、このフォームを送信して検証します。",
+            "data": {
+              "cert_file": "アプリパッケージまたはキーストアファイル (.apk / .p12 / .pem)"
+            }
+          }
+        },
+        "error": {
+          "certificates_still_missing": "証明書がまだ見つかりません。hisense.crt と hisense.key が存在することを確認してください。",
+          "file_too_large": "アップロードされたファイルが 150 MB のサイズ制限を超えています。",
+          "invalid_cert_archive": "アップロードされたファイルから有効な VIDAA 証明書キーストアを抽出できませんでした。",
+          "no_p12_found": "アップロードされたアーカイブ内に互換性のある VIDAA PKCS#12 キーストアが見つかりませんでした。",
+          "p12_decrypt_failed": "証明書キーストアの復号に失敗しました。アーカイブのパスワードを検証できませんでした。",
+          "invalid_pem_bundle": "アップロードされた PEM/CRT ファイルには、証明書と暗号化されていない秘密鍵の両方が含まれている必要があります。"
+        }
+      }
+    },
+    "auth_token_invalidated": {
+      "title": "VIDAA TV: 再認証が必要です ({name})",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "VIDAA TV と再ペアリング",
+            "description": "Home Assistant は VIDAA TV ({ip_address}) と認証できなくなりました。テレビのブローカーが保存済みのアクセス/リフレッシュトークンを拒否しました (通常はファームウェア更新や電源の完全遮断後に発生します)。\n\n**送信** をクリックしてペアリングフローを開始してください。テレビの電源が **オン** (スタンバイではない状態) であることを確認してください — 画面に PIN コードが表示されます。"
+          }
+        }
+      }
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "vidaa.turn_on": "デバイスの電源オンが要求された",
+      "active_app_changed": "アクティブなアプリが変更された",
+      "input_source_changed": "入力ソースが変更された",
+      "mqtt_connection_lost": "MQTT 接続が切断された",
+      "mqtt_connection_restored": "MQTT 接続が復旧した"
+    },
+    "extra_fields": {
+      "to": "対象アプリまたはソース (任意)"
+    }
+  },
+  "triggers": {
+    "turn_on": {
+      "description": "1 台以上の VIDAA Smart TV の電源オンが要求されたときにトリガーします。",
+      "fields": {
+        "device_id": {
+          "description": "監視するテレビ。少なくとも 1 つのデバイスまたはエンティティが必要です。",
+          "name": "デバイス"
+        },
+        "entity_id": {
+          "description": "監視するテレビメディアプレイヤー。少なくとも 1 つのデバイスまたはエンティティが必要です。",
+          "name": "エンティティ"
+        }
+      },
+      "name": "電源オン"
+    }
+  }
+}

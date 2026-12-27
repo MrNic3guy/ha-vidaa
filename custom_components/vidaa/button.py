@@ -17,7 +17,6 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .auth_recovery import async_force_reconnect_client
 from .client import VidaaClient
 from .const import (
-    CONF_ENABLE_PICTURE_CONTROLS,
     CONF_ENABLE_SOUND_CONTROLS,
     DOMAIN,
 )
@@ -139,33 +138,26 @@ class VidaaProbeCapabilitiesButton(VidaaBaseButton):
         """Handle button press to probe capabilities."""
         check_client_command_readiness(self._client, require_on=True)
 
-        _LOGGER.info("[%s] Probing TV picture and sound menu capabilities over MQTT...", self._client.ip)
-        await self._client.async_get_picture_settings()
+        _LOGGER.info("[%s] Probing TV sound menu capabilities over MQTT...", self._client.ip)
         await self._client.async_get_sound_settings()
         await asyncio.sleep(2.0)
 
-        pic_supported = bool(self._client.picture_settings)
         sound_supported = bool(self._client.sound_settings)
-        pic_count = len(self._client.picture_settings) if pic_supported else 0
         sound_count = len(self._client.sound_settings) if sound_supported else 0
-        pic_status = f"Supported ({pic_count} items)" if pic_supported else "Unsupported (0 items)"
         sound_status = f"Supported ({sound_count} items)" if sound_supported else "Unsupported (0 items)"
 
         _LOGGER.info(
-            "[%s] Capability probe complete: Picture Menu: %s (%d items), Sound Menu: %s (%d items)",
+            "[%s] Capability probe complete: Sound Menu: %s (%d items)",
             self._client.ip,
-            "Supported" if pic_supported else "Unsupported",
-            pic_count,
             "Supported" if sound_supported else "Unsupported",
             sound_count,
         )
 
-        if pic_supported or sound_supported:
+        if sound_supported:
             opts = self._entry.options
             new_options = {
                 **opts,
-                CONF_ENABLE_PICTURE_CONTROLS: pic_supported or opts.get(CONF_ENABLE_PICTURE_CONTROLS, False),
-                CONF_ENABLE_SOUND_CONTROLS: sound_supported or opts.get(CONF_ENABLE_SOUND_CONTROLS, False),
+                CONF_ENABLE_SOUND_CONTROLS: True,
             }
             options_changed = new_options != dict(opts)
             self.hass.config_entries.async_update_entry(self._entry, options=new_options)
@@ -173,14 +165,13 @@ class VidaaProbeCapabilitiesButton(VidaaBaseButton):
                 self.hass.config_entries.async_schedule_reload(self._entry.entry_id)
             summary = "Supported controls have been enabled automatically in the integration options."
         else:
-            summary = "This TV did not report any picture or sound menu items over MQTT."
+            summary = "This TV did not report any supported sound menu items over MQTT."
 
         device_name = self._notification_device_name()
         persistent_notification.async_create(
             self.hass,
             message=(
                 f"Capability probe finished for **{device_name}** (`{self._client.ip}`):\n\n"
-                f"- **Picture Menu:** {pic_status}\n"
                 f"- **Sound Menu:** {sound_status}\n\n"
                 f"{summary}"
             ),

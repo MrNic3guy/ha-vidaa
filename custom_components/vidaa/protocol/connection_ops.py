@@ -35,7 +35,7 @@ class ConnectionOperationsMixin(_ClientAttrBase):
     # ------------------------------------------------------------------
     # Connection lifecycle callbacks
     # ------------------------------------------------------------------
-    def _handle_connected(self, adapter: Any = None, standard: bool = True) -> None:
+    def _handle_connected(self, adapter: Any = None, standard: bool = True, *, subscribed: bool = False) -> None:
         debounce_handle = getattr(self, "_disconnect_debounce_handle", None)
         if debounce_handle is not None:
             debounce_handle.cancel()
@@ -43,7 +43,7 @@ class ConnectionOperationsMixin(_ClientAttrBase):
             _LOGGER.debug("[%s] Reconnected within debounce window; cancelled pending disconnect dispatch", self.ip)
 
         self.connected = True
-        self._connected_time = time.time()
+        self._connected_time = time.monotonic()
         self.auth_failed = False
         self._logged_connect_failure = False
         if getattr(self, "_logged_unavailable", False):
@@ -56,7 +56,7 @@ class ConnectionOperationsMixin(_ClientAttrBase):
         self._dispatch_connected()
         if not standard:
             return
-        if adapter is not None and hasattr(adapter, "subscribe"):
+        if not subscribed and adapter is not None and hasattr(adapter, "subscribe"):
             with contextlib.suppress(Exception):
                 adapter.subscribe(standard_tv_topics(self.topics.broadcast, self.topics.mobile))
         self._spawn(self.async_sync_clock(2.0))
@@ -98,13 +98,14 @@ class ConnectionOperationsMixin(_ClientAttrBase):
     def _handle_disconnected(self, *, debounce: bool = True, notify: bool = True) -> None:
         was_connected = self.connected
         self.connected = False
+        self.keyboard_active = False
         self._connected_time = 0.0
         self._last_initial_query_time = 0.0
         if hasattr(self, "_update_wake_event"):
             self._update_wake_event()
 
         debounce_handle = getattr(self, "_disconnect_debounce_handle", None)
-        if debounce_handle is not None:
+        if debounce_handle is not None and (was_connected or not notify):
             debounce_handle.cancel()
             self._disconnect_debounce_handle = None
 
@@ -112,6 +113,17 @@ class ConnectionOperationsMixin(_ClientAttrBase):
             for fut in waiters:
                 self._safe_set_future_exception(fut, ConnectionError("Disconnected from TV MQTT broker"))
         self._pending_queries.clear()
+
+        for attr in (
+            "_auth_future",
+            "_connect_ack_future",
+            "_auth_code_future",
+            "_pairing_event_future",
+            "_token_future",
+        ):
+            pairing_fut = getattr(self, attr, None)
+            if pairing_fut is not None and not pairing_fut.done():
+                self._safe_set_future_exception(pairing_fut, ConnectionError("Disconnected from TV MQTT broker"))
 
         if not was_connected or not notify:
             return
@@ -148,6 +160,13 @@ class ConnectionOperationsMixin(_ClientAttrBase):
                 self._safe_set_future_result(fut, payload)
         dispatch_incoming_mqtt_message(self, topic=topic, payload=payload)
 
+    def _on_background_task_done(self, task: asyncio.Task[Any]) -> None:
+        self._background_tasks.discard(task)
+        if not task.cancelled():
+            exc = task.exception()
+            if exc is not None:
+                _LOGGER.debug("[%s] Background task %s failed: %s", self.ip, task.get_name(), exc)
+
     def _spawn(self, coro: Any) -> asyncio.Task[Any] | None:
         try:
             loop = asyncio.get_running_loop()
@@ -157,7 +176,7 @@ class ConnectionOperationsMixin(_ClientAttrBase):
             return None
         task = loop.create_task(coro)
         self._background_tasks.add(task)
-        task.add_done_callback(self._background_tasks.discard)
+        task.add_done_callback(self._on_background_task_done)
         return task
 
     # ------------------------------------------------------------------
@@ -201,8 +220,10 @@ class ConnectionOperationsMixin(_ClientAttrBase):
         future: asyncio.Future[Any] = loop.create_future()
         self._pending_queries.setdefault(subscribe_topic, []).append(future)
         try:
-            await self.async_subscribe(subscribe_topic)
-            await self.async_publish(publish_topic, payload)
+            if not await self.async_subscribe(subscribe_topic):
+                raise ConnectionError(f"Failed to subscribe to {subscribe_topic}")
+            if not await self.async_publish(publish_topic, payload):
+                raise ConnectionError(f"Failed to publish query to {publish_topic}")
             result = await asyncio.wait_for(future, timeout=timeout)
             return json.loads(result)
         except Exception as error:

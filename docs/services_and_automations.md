@@ -108,19 +108,7 @@ data:
 >     - "text:The Matrix" # or "type:The Matrix", "text:replace:New Query", "clear_text"
 > ```
 
-### 4. `vidaa.set_picture_setting`
-Execute custom picture setting adjustments via raw menu ID and parameter value.
-
-```yaml
-action: vidaa.set_picture_setting
-target:
-  entity_id: media_player.living_room_tv
-data:
-  menu_id: 91
-  menu_value: "Cinema Night"
-```
-
-### 5. `vidaa.set_sound_setting`
+### 4. `vidaa.set_sound_setting`
 Execute custom sound equalizer adjustments via raw menu ID and parameter value.
 
 ```yaml
@@ -132,7 +120,7 @@ data:
   menu_value: "Theatre"
 ```
 
-### 6. `vidaa.send_key_sequence`
+### 5. `vidaa.send_key_sequence`
 Send a sequence of remote key commands with configurable delays between keys. Supports passing a list of key names or a comma-separated string.
 
 ```yaml
@@ -158,7 +146,7 @@ data:
   delay: 0.3
 ```
 
-### 7. `vidaa.change_channel`
+### 6. `vidaa.change_channel`
 Directly tune to a numeric TV channel by sequentially dispatching number keys with an optional confirmation (`KEY_OK`) key.
 
 ```yaml
@@ -187,36 +175,14 @@ All `vidaa.*` action services support targeting via standard Home Assistant sele
 
 ---
 
-## 🎛️ Picture & Sound Controls (`number` and `select` entities)
+## 🎛️ Sound Controls (`select` and `number` entities)
 
 > [!NOTE]
 > **Hardware & Firmware Compatibility (Disabled by Default):**
-> Picture calibration sliders (`backlight`, `brightness`, `contrast`, plus probed disabled-by-default `color` and `sharpness`), picture mode, sound mode selectors, and probed disabled-by-default `bass`/`treble` sliders are **disabled by default (`false`)** in integration options. They require the TV's internal MQTT broker to support VIDAA's proprietary `/actions/picturesetting` and `/actions/soundsetting` menu protocol, and dynamic probed sliders respect any `min_value`/`max_value`/`step` reported by the TV.
-> - Many newer TV models and firmwares (including MTK9602/MTK9603 boards on VIDAA U6/U7) omit these MQTT endpoints entirely.
-> - Use the **Probe Capabilities** button (`button.<tv>_probe_capabilities`) to test whether your TV responds to MQTT picture/sound queries (it posts a persistent notification in Home Assistant with the results and enables any supported controls automatically).
+> The sound mode selector and probed disabled-by-default `bass`/`treble` sliders are **disabled by default (`false`)** in integration options. They require the TV's internal MQTT broker to support VIDAA's proprietary `/actions/soundsetting` menu protocol, and dynamic probed sliders respect any `min_value`/`max_value`/`step` reported by the TV.
+> - Many newer TV models and firmwares omit these MQTT endpoints entirely (and MQTT picture settings were removed from the integration after confirming modern VIDAA APKs/firmwares dropped `picturesetting` support).
+> - Use the **Probe Capabilities** button (`button.<tv>_probe_capabilities`) to test whether your TV responds to MQTT sound queries (it posts a persistent notification in Home Assistant with the results and enables supported controls automatically).
 > - Internal TV browser APIs (such as Phoenix / `vowOS.tvinfo.*` on loopback ports `9009`/`9888`) are TV-local loopback services that are firewalled from the LAN and cannot be accessed over external MQTT.
-
-### Adjust Backlight, Brightness, and Contrast Sliders
-Control display parameters in automations using standard `number.set_value`:
-
-```yaml
-action: number.set_value
-target:
-  entity_id: number.living_room_tv_backlight
-data:
-  value: 45 # Range: 0 - 100
-```
-
-### Switch Picture Mode Dynamically
-Switch Picture Mode based on ambient light or time of day:
-
-```yaml
-action: select.select_option
-target:
-  entity_id: select.living_room_tv_picture_mode
-data:
-  option: "Cinema Night" # Options: Standard, Cinema Day, Cinema Night, Dynamic, Sports, Game, Filmmaker Mode
-```
 
 ### Switch Sound Equalizer Mode
 Change audio EQ presets based on active media or content:
@@ -294,12 +260,9 @@ cards:
 ## 🌟 Real-World Use Cases & Automation Patterns
 
 ### Use Case 1: Ambient Cinema Atmosphere
-When launching streaming video apps (Netflix, Prime Video, Disney+, Plex) in the evening, automatically dim the living room light scene to 15%, adjust picture mode to `Cinema Night`, and set sound EQ mode to `Theatre`.
+When launching streaming video apps (Netflix, Prime Video, Disney+, Plex) in the evening, automatically dim the living room light scene to 15% and set sound EQ mode to `Theatre`.
 
-### Use Case 2: Game Console Low-Latency Picture Sync
-When switching active source to PlayStation 5 or Xbox Series X on HDMI 1 or HDMI 2, automatically trigger low-latency `Game` picture mode and turn down backlight for night sessions.
-
-### Use Case 3: Bedtime All-Off & Late Night Audio Guard
+### Use Case 2: Bedtime All-Off & Late Night Audio Guard
 When executing a "Good Night" voice command or bedtime automation, if the TV is still playing in the living room, turn off screen backlight via `switch.living_room_tv_audio_only` or automatically power off the TV after 30 minutes, switching sound output to `Late Night` EQ mode.
 
 ---
@@ -308,8 +271,8 @@ When executing a "Good Night" voice command or bedtime automation, if the TV is 
 
 ### Recipe 1: Cinema Mode & Ambient Lighting Sync
 ```yaml
-alias: "Cinema: Dim Lights & Set Movie Picture Mode"
-description: "Automatically dim lights and switch to Cinema Night picture mode when movie apps open after sunset."
+alias: "Cinema: Dim Lights & Set Theatre Sound Mode"
+description: "Automatically dim lights and switch to Theatre sound mode when movie apps open after sunset."
 trigger:
   - platform: state
     entity_id: media_player.living_room_tv
@@ -325,11 +288,6 @@ condition:
 action:
   - action: select.select_option
     target:
-      entity_id: select.living_room_tv_picture_mode
-    data:
-      option: "Cinema Night"
-  - action: select.select_option
-    target:
       entity_id: select.living_room_tv_sound_mode
     data:
       option: "Theatre"
@@ -339,28 +297,6 @@ action:
     data:
       brightness_pct: 15
       transition: 3
-```
-
-### Recipe 2: PlayStation / Xbox Game Mode Sync
-```yaml
-alias: "Gaming: Activate Game Mode on PS5 Input"
-description: "Switch picture mode to Game and adjust backlight when PS5 is selected."
-trigger:
-  - platform: state
-    entity_id: media_player.living_room_tv
-    attribute: source
-    to: "HDMI 1"
-action:
-  - action: select.select_option
-    target:
-      entity_id: select.living_room_tv_picture_mode
-    data:
-      option: "Game"
-  - action: number.set_value
-    target:
-      entity_id: number.living_room_tv_backlight
-    data:
-      value: 80
 ```
 
 ### Recipe 3: Late Night Volume & EQ Guard

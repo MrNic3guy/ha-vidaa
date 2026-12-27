@@ -16,18 +16,14 @@ from .client import VidaaClient
 from .const import (
     CONF_ENABLE_CEC_NAMES,
     CONF_INCLUDE_APPS_IN_SOURCES,
-    CONF_KEY_DELAY,
-    CONF_KEY_REPEAT,
     CONF_SOURCES,
     DEFAULT_ENABLE_CEC_NAMES,
     DEFAULT_INCLUDE_APPS_IN_SOURCES,
-    DEFAULT_KEY_DELAY,
-    DEFAULT_KEY_REPEAT,
     DOMAIN,
-    POWER_KEYS,
 )
 from .entity import VidaaEntity
-from .helpers import async_ensure_tv_on, async_turn_on_entry, check_client_command_readiness
+from .helpers import async_ensure_tv_on, async_turn_on_entry
+from .remote_commands import async_execute_remote_commands
 from .tv.media import async_execute_select_source, build_media_player_current_source, build_media_player_source_list
 
 if TYPE_CHECKING:
@@ -36,11 +32,6 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 PARALLEL_UPDATES = 0
-
-# Home Assistant's remote.send_command schema *always* supplies num_repeats
-# (default 1), so a plain kwargs.get() would permanently shadow the key_repeat
-# option. Treat the service default as "caller left it unset".
-SERVICE_DEFAULT_NUM_REPEATS = 1
 
 
 class VidaaRemote(VidaaEntity, RemoteEntity):
@@ -67,11 +58,6 @@ class VidaaRemote(VidaaEntity, RemoteEntity):
         self._client.register_applist_callback(self._handle_update)
         self._client.register_disconnected_callback(self._handle_disconnected)
         self._client.register_auth_failed_callback(self._handle_update)
-
-        # Sync state immediately if client is already connected
-        if getattr(self._client, "connected", False):
-            self._is_on = bool(self._client.is_on)
-            self._current_app = self._client.current_app
 
     async def async_will_remove_from_hass(self) -> None:
         """Unregister callbacks when entity is removed."""
@@ -164,7 +150,14 @@ class VidaaRemote(VidaaEntity, RemoteEntity):
             )
             sources = getattr(self._client, "source_dict", {}) or {}
             apps = getattr(self._client, "app_dict", {}) or {}
-            await async_execute_select_source(self._client, sources, apps, str(activity))
+            res = await async_execute_select_source(self._client, sources, apps, str(activity))
+            if res is False:
+                raise HomeAssistantError(
+                    f"Failed to launch activity {activity}: command delivery failed",
+                    translation_domain=DOMAIN,
+                    translation_key="launch_app_failed",
+                    translation_placeholders={"app_name": str(activity), "error": "command delivery failed"},
+                )
 
         self.async_write_ha_state()
 
@@ -196,69 +189,7 @@ class VidaaRemote(VidaaEntity, RemoteEntity):
 
     async def async_send_command(self, command: Iterable[str], **kwargs: Any) -> None:
         """Send a list of commands to the TV."""
-        commands = list(command)
-        has_power_key = any(str(c).strip().lower() in POWER_KEYS for c in commands)
-        check_client_command_readiness(self._client, require_on=not has_power_key)
-        try:
-            default_delay = float(self._options.get(CONF_KEY_DELAY, DEFAULT_KEY_DELAY))
-        except (ValueError, TypeError):
-            default_delay = DEFAULT_KEY_DELAY
-
-        try:
-            default_repeats = int(self._options.get(CONF_KEY_REPEAT, DEFAULT_KEY_REPEAT))
-        except (ValueError, TypeError):
-            default_repeats = DEFAULT_KEY_REPEAT
-
-        raw_repeats = kwargs.get("num_repeats", default_repeats)
-        try:
-            num_repeats = int(raw_repeats)
-        except (ValueError, TypeError):
-            num_repeats = default_repeats
-
-        if num_repeats == SERVICE_DEFAULT_NUM_REPEATS:
-            # HA always sends the service default; fall back to the key_repeat option.
-            num_repeats = default_repeats
-
-        try:
-            delay_secs = float(kwargs.get("delay_secs", default_delay))
-        except (ValueError, TypeError):
-            delay_secs = default_delay
-
-        try:
-            hold_secs = float(kwargs.get("hold_secs", 0.0))
-        except (ValueError, TypeError):
-            hold_secs = 0.0
-
-        for _ in range(num_repeats):
-            for single_cmd in commands:
-                if hold_secs and hold_secs > 0:
-                    cmd_lower = single_cmd.strip().lower()
-                    if cmd_lower in ("ok", "enter", "select", "key_ok"):
-                        res = await self._client.async_send_key("KEY_OK_LONG_PRESS")
-                    elif cmd_lower in ("mute", "key_mute"):
-                        res = await self._client.async_send_key("KEY_MUTE_LONG_PRESS")
-                    else:
-                        # Emulate key hold by rapid repetition over hold_secs
-                        steps = max(1, round(hold_secs / 0.1))
-                        res = True
-                        for _ in range(steps):
-                            step_res = await self._client.async_send_command(single_cmd)
-                            if step_res is False:
-                                res = False
-                            await asyncio.sleep(0.1)
-                else:
-                    res = await self._client.async_send_command(single_cmd)
-
-                if res is False:
-                    raise HomeAssistantError(
-                        f"Failed to send remote command {single_cmd}: command delivery failed",
-                        translation_domain=DOMAIN,
-                        translation_key="send_key_failed",
-                        translation_placeholders={"key": str(single_cmd), "error": "command delivery failed"},
-                    )
-
-                if delay_secs > 0:
-                    await asyncio.sleep(delay_secs)
+        await async_execute_remote_commands(self._client, self._options, command, **kwargs)
 
     def _handle_update(self, *args: Any) -> None:
         """Handle state update from TV."""

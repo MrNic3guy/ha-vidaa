@@ -115,7 +115,7 @@ async def test_async_turn_on_tv_cooldown_prevents_duplicate_key_power_toggle() -
     client = VidaaClient(ip="192.168.1.100", client_id="cid")
     client.connected = True
     client.is_on = False
-    client._last_power_toggle_time = time.time()  # Sent 0 seconds ago
+    client._last_power_toggle_time = time.monotonic()  # Sent 0 seconds ago
     client.send_wake_on_lan = MagicMock(return_value=True)
     client.async_send_key = AsyncMock(return_value=True)
 
@@ -175,3 +175,41 @@ def test_upnp_client_caches_port_18400_first() -> None:
 
     upnp._active_port = 18400
     assert upnp._candidate_ports() == [18400, 38400]
+
+
+def test_wake_on_lan_sends_vendor_33129_108_byte_packet() -> None:
+    """Default WoL sends 102-byte magic packets on 9/7 and 108-byte vendor packets on 33129."""
+    from custom_components.vidaa.protocol.wol import VIDAA_WOL_PORT, send_wake_on_lan
+
+    sent: list[tuple[int, int, bytes]] = []
+
+    class _RecordingSock:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def setsockopt(self, *_args):
+            pass
+
+        def sendto(self, data, addr):
+            _target, port = addr
+            sent.append((port, len(data), data))
+
+    with patch("socket.socket", return_value=_RecordingSock()):
+        assert send_wake_on_lan("E8:51:77:AA:BB:CC", num_packets=1) is True
+
+    ports = {p for p, _, _ in sent}
+    assert ports == {9, 7, VIDAA_WOL_PORT}
+    for port, length, data in sent:
+        if port == VIDAA_WOL_PORT:
+            assert length == 108
+            assert data.endswith(b"\x00" * 6)
+        else:
+            assert length == 102
+
+    sent.clear()
+    with patch("socket.socket", return_value=_RecordingSock()):
+        assert send_wake_on_lan("E8:51:77:AA:BB:CC", port=1234, num_packets=1) is True
+    assert sent and all(port == 1234 and length == 102 for port, length, _ in sent)

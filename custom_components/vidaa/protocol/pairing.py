@@ -134,13 +134,15 @@ async def async_submit_pin_code(client: VidaaClient, pin_code: str) -> dict[str,
                 timeout=15,
                 return_when=asyncio.FIRST_COMPLETED,
             )
-            if client._pairing_event_future in done:
-                raise PairingStatusError(client._pairing_event_future.result())
             if client._auth_code_future not in done:
+                if client._pairing_event_future in done:
+                    raise PairingStatusError(client._pairing_event_future.result())
                 raise Exception("Timeout waiting for PIN validation")
             payload_str = client._auth_code_future.result()
             _LOGGER.debug("[%s] Received PIN response payload: %s", client.ip, mask_sensitive_payload(payload_str))
             payload = json.loads(payload_str)
+            if not isinstance(payload, dict):
+                raise Exception("Invalid PIN response payload")
             if payload.get("result") != 1:
                 _LOGGER.warning(
                     "[%s] PIN validation rejected with payload: %s",
@@ -169,17 +171,25 @@ async def async_submit_pin_code(client: VidaaClient, pin_code: str) -> dict[str,
         try:
             token_payload_str = await asyncio.wait_for(token_future, timeout=15)
             token_data = json.loads(token_payload_str)
+            if not isinstance(token_data, dict):
+                raise Exception("TV returned invalid token payload")
             access_token = str(token_data.get("accesstoken") or "")
             if not access_token:
                 raise Exception("TV returned empty access token")
 
+            def _safe_int(val: Any, default: int) -> int:
+                try:
+                    return int(val) if val not in (None, "") else default
+                except (TypeError, ValueError):
+                    return default
+
             now_tv = int(time.time()) + int(getattr(client, "clock_offset", 0) or 0)
             client.access_token = access_token
-            client.access_token_time = int(token_data.get("accesstoken_time") or now_tv)
-            client.access_token_duration = int(token_data.get("accesstoken_duration_day") or 30)
+            client.access_token_time = _safe_int(token_data.get("accesstoken_time"), now_tv)
+            client.access_token_duration = _safe_int(token_data.get("accesstoken_duration_day"), 30)
             client.refresh_token = str(token_data.get("refreshtoken") or "")
-            client.refresh_token_time = int(token_data.get("refreshtoken_time") or now_tv)
-            client.refresh_token_duration = int(token_data.get("refreshtoken_duration_day") or 30)
+            client.refresh_token_time = _safe_int(token_data.get("refreshtoken_time"), now_tv)
+            client.refresh_token_duration = _safe_int(token_data.get("refreshtoken_duration_day"), 30)
 
             _LOGGER.info(
                 "[%s] Pairing successful! Received access_token (valid %d days) and refresh_token (valid %d days)",

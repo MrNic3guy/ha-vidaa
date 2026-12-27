@@ -11,7 +11,9 @@ _LOGGER = logging.getLogger(__name__)
 
 # Known hardcoded keystore passwords across VIDAA and RemoteNOW Android applications
 KNOWN_P12_PASSWORDS: tuple[bytes, ...] = (
-    b"186e990688070325a1c4b0ce275d2388",  # VIDAA 2024 / standard multi-remote app
+    b"186e990688070325a1c4b0ce275d2388",  # VIDAA 2024+ / client_mobile_android.p12 / 3R.p12
+    b"multiscreen123",  # VIDAA 1.08.01 remoteclientmobile.p12
+    b"ayd6afbj2huf3",  # VIDAA 1.08.01 remoteclientoem.p12
     b"multiremote",  # RemoteNOW / legacy app
     b"",  # Empty password fallback
 )
@@ -22,6 +24,8 @@ P12_CANDIDATES: tuple[str, ...] = (
     "res/El.p12",
     "res/el.p12",
     "res/3R.p12",
+    "res/raw/remoteclientmobile.p12",
+    "res/raw/remoteclientoem.p12",
     "assets/client_mobile_android.p12",
     "assets/El.p12",
 )
@@ -33,11 +37,18 @@ MAX_UPLOAD_SIZE = 150 * 1024 * 1024
 def _extract_p12_bytes_from_archive(file_path: Path) -> bytes:
     """Extract raw PKCS#12 bytes from an APK or nested XAPK archive safely."""
 
+    def _read_bounded(z: zipfile.ZipFile, name: str, max_bytes: int, label: str) -> bytes:
+        if z.getinfo(name).file_size > max_bytes:
+            raise ValueError(label)
+        with z.open(name, "r") as handle:
+            data = handle.read(max_bytes + 1)
+        if len(data) > max_bytes:
+            raise ValueError(label)
+        return data
+
     def _read_keystore(z: zipfile.ZipFile, name: str, nested: bool = False) -> bytes:
-        if z.getinfo(name).file_size > 10 * 1024 * 1024:
-            scope = "nested " if nested else ""
-            raise ValueError(f"Keystore file in {scope}archive exceeds size limit")
-        return z.read(name)
+        scope = "nested " if nested else ""
+        return _read_bounded(z, name, 10 * 1024 * 1024, f"Keystore file in {scope}archive exceeds size limit")
 
     with zipfile.ZipFile(file_path, "r") as archive:
         for member in archive.infolist():
@@ -58,10 +69,16 @@ def _extract_p12_bytes_from_archive(file_path: Path) -> bytes:
 
         for name in names:
             if name.lower().endswith(".apk") and not name.startswith("__MACOSX"):
-                if archive.getinfo(name).file_size > MAX_UPLOAD_SIZE:
+                try:
+                    inner_bytes = _read_bounded(
+                        archive,
+                        name,
+                        MAX_UPLOAD_SIZE,
+                        f"Nested archive exceeds maximum limit of {MAX_UPLOAD_SIZE // (1024 * 1024)} MB",
+                    )
+                except ValueError:
                     continue
                 try:
-                    inner_bytes = archive.read(name)
                     if zipfile.is_zipfile(io.BytesIO(inner_bytes)):
                         with zipfile.ZipFile(io.BytesIO(inner_bytes), "r") as inner_apk:
                             for inner_member in inner_apk.infolist():

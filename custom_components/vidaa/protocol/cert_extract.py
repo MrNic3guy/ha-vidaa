@@ -179,6 +179,7 @@ def extract_and_install_certs(
             key_marker = None
             for km in (
                 b"-----BEGIN PRIVATE KEY-----",
+                b"-----BEGIN ENCRYPTED PRIVATE KEY-----",
                 b"-----BEGIN RSA PRIVATE KEY-----",
                 b"-----BEGIN EC PRIVATE KEY-----",
             ):
@@ -187,17 +188,17 @@ def extract_and_install_certs(
                     break
             if not (cert_marker in raw_data and key_marker):
                 raise ValueError("Uploaded PEM/CRT file must contain both a certificate and an unencrypted private key")
-
             key_start = raw_data.find(key_marker)
             end_marker = key_marker.replace(b"BEGIN", b"END")
-            key_end_idx = raw_data.find(end_marker)
-            if key_end_idx == -1:
+            if (key_end_idx := raw_data.find(end_marker, key_start)) == -1:
                 raise ValueError("Malformed private key in uploaded PEM file")
-            key_end = key_end_idx + len(end_marker)
-            key_pem = raw_data[key_start:key_end].strip()
+            key_pem = raw_data[key_start : key_end_idx + len(end_marker)].strip()
 
+            pem_password = (
+                password.encode("utf-8") if isinstance(password, str) else password if password is not None else None
+            )
             try:
-                private_key = serialization.load_pem_private_key(key_pem, password=None)
+                private_key = serialization.load_pem_private_key(key_pem, password=pem_password)
             except Exception as e:
                 raise ValueError(f"Failed parsing uploaded private key: {e}") from e
 

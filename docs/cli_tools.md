@@ -111,6 +111,10 @@ python3 scripts/test_client.py auth --ip <TV_IP> --brand toshiba
 python3 scripts/test_client.py auth --ip <TV_IP> --brand toptro
 ```
 
+> [!NOTE]
+> **Running Alongside Home Assistant (`client_id` Isolation):**
+> When `--mac` is omitted, `auth` autogenerates a synthetic `client_id` so the CLI can stay connected alongside an active Home Assistant session without kicking each other off the TV broker. Pass `--mac <TV_MAC>` only if you specifically want to derive the `client_id` from a fixed MAC address (in which case you should temporarily **Disable** the VIDAA integration in Home Assistant while testing).
+
 ### 6. Test Token Renewal (`refresh`)
 
 Tests renewal of the 2-day access token using the 30-day refresh token:
@@ -201,19 +205,19 @@ python3 scripts/test_client.py monitor --ip <TV_IP>
 python3 scripts/test_client.py sniff --ip <TV_IP> --topic "/remoteapp/#"
 ```
 
-### 16. Test Picture/Sound Settings & Raw MQTT Publish (`set-picture`, `set-sound`, `publish`)
+### 16. Test Sound Settings & Raw MQTT Publish (`set-sound`, `publish`)
 
-Subscribes to `/remoteapp/#`, dispatches a setting payload or arbitrary MQTT command, and waits (`--wait`, default `3.0`s) to print any replies or broadcasts:
+Subscribes to `/remoteapp/#`, dispatches a sound setting payload or arbitrary MQTT command, and waits (`--wait`, default `3.0`s) to print any replies or broadcasts:
 
 ```bash
-# Test Picture Mode command using set_value + integer menu_value:
-python3 scripts/test_client.py set-picture --ip <TV_IP> --menu-id 4 --menu-value 1 --set-action set_value
+# Test Sound Mode command using set_value + integer menu_value:
+python3 scripts/test_client.py set-sound --ip <TV_IP> --menu-id 1 --menu-value 1 --set-action set_value
 
 # Send a remote key (such as Audio Only) and listen for any state broadcasts:
 python3 scripts/test_client.py send-key KEY_AUDIO --ip <TV_IP> --wait 3
 
 # Publish an arbitrary MQTT payload to a service path:
-python3 scripts/test_client.py publish --ip <TV_IP> --service platform_service --path actions/picturesetting --payload '{"action":"set_value","menu_id":4,"menu_value":1,"menu_value_type":"int"}' --wait 3
+python3 scripts/test_client.py publish --ip <TV_IP> --service platform_service --path actions/soundsetting --payload '{"action":"set_value","menu_id":1,"menu_value":1,"menu_value_type":"int"}' --wait 3
 ```
 
 You can also pass `--apk /path/to/VIDAA.apk` or `--xapk /path/to/VIDAA.xapk` (or `--p12`) to extract client certificates automatically for any command.

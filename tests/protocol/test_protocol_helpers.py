@@ -202,21 +202,18 @@ async def test_navigation_feature_helpers() -> None:
 
 
 def test_settings_item_and_probe_report() -> None:
-    item = SettingMenuItem(menu_id=91, name="Picture Mode", value="Standard", options=["Standard", "Cinema"])
-    assert item.menu_id == 91
-    assert item.name == "Picture Mode"
+    item = SettingMenuItem(menu_id=1, name="Sound Mode", value="Standard", options=["Standard", "Theatre"])
+    assert item.menu_id == 1
+    assert item.name == "Sound Mode"
 
-    parsed = parse_settings_payload(
-        {"menu_info": [{"menu_id": 91, "menu_name": "Picture Mode", "menu_value": "Cinema"}]}
-    )
-    found = find_menu_item_by_name(parsed, "Picture Mode", 91)
+    parsed = parse_settings_payload({"menu_info": [{"menu_id": 1, "menu_name": "Sound Mode", "menu_value": "Theatre"}]})
+    found = find_menu_item_by_name(parsed, "Sound Mode", 1)
     assert found is not None
-    assert found.value == "Cinema"
+    assert found.value == "Theatre"
 
     mock_client = MagicMock()
     mock_client.connected = True
-    mock_client.picture_settings = [item]
-    mock_client.sound_settings = []
+    mock_client.sound_settings = [item]
     mock_client.apps = []
     mock_client.sources = []
 
@@ -232,7 +229,7 @@ def test_settings_item_and_probe_report() -> None:
             wait_time=0.01,
         )
     assert "TestTV" in report
-    assert "Picture Mode" in report
+    assert "Sound Mode" in report
 
 
 def test_dispatch_incoming_mqtt_message() -> None:

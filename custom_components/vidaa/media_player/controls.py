@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import contextlib
+import inspect
 import logging
 from typing import Any
 
@@ -71,7 +71,7 @@ class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
     async def async_set_volume_level(self, volume: float) -> None:
         """Set volume level (0.0 to 1.0)."""
         check_client_command_readiness(self._client, require_on=True)
-        res = await self._client.async_set_volume(int(volume * 100))
+        res = await self._client.async_set_volume(round(volume * 100))
         if res is False:
             raise HomeAssistantError(
                 "Failed to set volume level: command delivery failed",
@@ -108,7 +108,7 @@ class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
         # the state tracked from TV broadcasts, so idempotent automations don't flip
         # the TV on every run.
         check_client_command_readiness(self._client, require_on=True)
-        if bool(mute) == bool(self._muted):
+        if self._muted is not None and bool(mute) == bool(self._muted):
             return
         if await self._client.async_send_key("KEY_MUTE") is False:
             raise HomeAssistantError(
@@ -129,7 +129,6 @@ class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
                 translation_placeholders={"key": "KEY_PLAY", "error": "command delivery failed"},
             )
         self._paused = False
-        self._state = MediaPlayerState.OFF
         self.async_write_ha_state()
 
     async def async_media_pause(self) -> None:
@@ -148,6 +147,8 @@ class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
     async def async_media_stop(self) -> None:
         """Send stop command."""
         check_client_command_readiness(self._client, require_on=True)
+        if inspect.iscoroutinefunction(getattr(self._client, "async_stop_dlna", None)):
+            await self._client.async_stop_dlna()
         if await self._client.async_send_key("KEY_STOP") is False:
             raise HomeAssistantError(
                 "Failed to send stop: command delivery failed",
@@ -156,7 +157,6 @@ class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
                 translation_placeholders={"key": "KEY_STOP", "error": "command delivery failed"},
             )
         self._paused = False
-        self._state = MediaPlayerState.OFF
         self.async_write_ha_state()
 
     async def async_media_next_track(self) -> None:
@@ -192,7 +192,7 @@ class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
         )
 
         if str(media_id).startswith("media-source://") and getattr(self, "hass", None) is not None:
-            with contextlib.suppress(Exception):
+            try:
                 from homeassistant.components import media_source
                 from homeassistant.components.media_player import async_process_play_media_url
 
@@ -202,6 +202,14 @@ class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
                 media_id = async_process_play_media_url(self.hass, sourced_media.url)
                 if getattr(sourced_media, "mime_type", None):
                     media_type = str(sourced_media.mime_type)
+            except Exception as err:
+                _LOGGER.warning("[%s] Failed to resolve media-source URI '%s': %s", self._client.ip, media_id, err)
+                raise HomeAssistantError(
+                    f"Failed to resolve media source '{media_id}': {err}",
+                    translation_domain=DOMAIN,
+                    translation_key="launch_app_failed",
+                    translation_placeholders={"app_name": str(media_id), "error": str(err)},
+                ) from err
 
         res = await async_execute_play_media(self._client, self._app_dict, media_type, media_id)
         if res is False:

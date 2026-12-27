@@ -197,6 +197,16 @@ async def async_probe_discovery_auth_recovery(hass: Any, entry: Any, client: Any
             await client.async_connect_and_run()
         except Exception:
             return
+        for _ in range(30):
+            if getattr(client, "connected", False) is True:
+                break
+            if getattr(client, "auth_failed", False) is True:
+                return
+            if token_mgr is not None and getattr(token_mgr, "broker_rejection_failures", 0) > 0:
+                return
+            await asyncio.sleep(0.1)
+        if getattr(client, "connected", False) is not True:
+            return
 
     client.auth_failed = False
     if token_mgr is not None:

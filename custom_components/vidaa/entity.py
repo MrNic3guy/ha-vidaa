@@ -76,10 +76,6 @@ class VidaaEntity(Entity):
         sw_version = self._client.firmware_version or self._sw_version
         hw_version = getattr(self._client, "hw_version", None) or self._entry.data.get("hw_version")
         serial_num = getattr(self._client, "serial_number", None) or self._entry.data.get("serial_number")
-        ip = getattr(self._client, "ip", None) or self._entry.data.get("ip_address")
-        config_url = getattr(self._client, "upnp_location", None) or (
-            f"http://{ip}:38400/MediaServer/rendererdevicedesc.xml" if ip else None
-        )
 
         kwargs: dict[str, Any] = {
             "identifiers": {(DOMAIN, self._entry_id), (LEGACY_DOMAIN, self._entry_id)},
@@ -92,8 +88,6 @@ class VidaaEntity(Entity):
             kwargs["hw_version"] = str(hw_version)
         if serial_num:
             kwargs["serial_number"] = str(serial_num)
-        if config_url:
-            kwargs["configuration_url"] = str(config_url)
         connections: set[tuple[str, str]] = set()
         for mac_addr in (
             self._mac,

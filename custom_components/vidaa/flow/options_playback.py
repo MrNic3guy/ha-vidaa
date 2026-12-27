@@ -14,7 +14,6 @@ from ..const import (
     CONF_ENABLE_AUDIO_ONLY,
     CONF_ENABLE_CEC_NAMES,
     CONF_ENABLE_MEDIA_CONTROLS,
-    CONF_ENABLE_PICTURE_CONTROLS,
     CONF_ENABLE_SOUND_CONTROLS,
     CONF_INCLUDE_APPS_IN_SOURCES,
     CONF_KEY_DELAY,
@@ -26,7 +25,6 @@ from ..const import (
     DEFAULT_ENABLE_AUDIO_ONLY,
     DEFAULT_ENABLE_CEC_NAMES,
     DEFAULT_ENABLE_MEDIA_CONTROLS,
-    DEFAULT_ENABLE_PICTURE_CONTROLS,
     DEFAULT_ENABLE_SOUND_CONTROLS,
     DEFAULT_INCLUDE_APPS_IN_SOURCES,
     DEFAULT_KEY_DELAY,
@@ -83,7 +81,12 @@ class OptionsPlaybackMixin(_OptionsFlowBase):
         }
 
         if discovered_sources:
-            selected_sources = options.get(CONF_SOURCES)
+            raw_selected = options.get(CONF_SOURCES)
+            selected_sources = (
+                [s for s in raw_selected if s in discovered_sources]
+                if isinstance(raw_selected, (list, tuple, set)) and raw_selected
+                else discovered_sources
+            )
             if not selected_sources:
                 selected_sources = discovered_sources
             schema_dict[
@@ -158,10 +161,6 @@ class OptionsPlaybackMixin(_OptionsFlowBase):
                 Any,
                 vol.Schema(
                     {
-                        vol.Optional(
-                            CONF_ENABLE_PICTURE_CONTROLS,
-                            default=options.get(CONF_ENABLE_PICTURE_CONTROLS, DEFAULT_ENABLE_PICTURE_CONTROLS),
-                        ): bool,
                         vol.Optional(
                             CONF_ENABLE_SOUND_CONTROLS,
                             default=options.get(CONF_ENABLE_SOUND_CONTROLS, DEFAULT_ENABLE_SOUND_CONTROLS),

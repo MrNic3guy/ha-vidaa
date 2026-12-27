@@ -50,13 +50,13 @@ def standard_tv_topics(broadcast_basepath: str, mobile_basepath: str) -> list[tu
         (mobile_basepath + "platform_service/data/gettvinfo", 0),
         (mobile_basepath + "platform_service/data/getdeviceinfo", 0),
         (mobile_basepath + "ui_service/data/capability", 0),
-        (mobile_basepath + "platform_service/data/picturesetting", 0),
-        (broadcast_basepath + "platform_service/data/picturesetting", 0),
         (mobile_basepath + "platform_service/data/soundsetting", 0),
         (broadcast_basepath + "platform_service/data/soundsetting", 0),
         (broadcast_basepath + "ui_service/actions/vkbinvoke", 0),
         (broadcast_basepath + "platform_service/actions/vkbinvoke", 0),
         (broadcast_basepath + "platform_service/actions/bwsinputdata", 0),
+        (broadcast_basepath + "ui_service/data/closeinput", 0),
+        (broadcast_basepath + "ui_service/actions/initsuccess", 0),
         (broadcast_basepath + "platform_service/actions/sourceinsert", 0),
         (broadcast_basepath + "ui_service/actions/applistverchange", 0),
         (broadcast_basepath + "platform_service/actions/channelverchange", 0),
@@ -107,6 +107,14 @@ class MqttSessionAdapter:
                 if fut is not None and not fut.done():
                     fut.set_exception(err)
 
+    def _enqueue_on_loop(self, item: tuple[str, Any, Any, asyncio.Future[Any] | None]) -> None:
+        if self.closed:
+            _, _, _, fut = item
+            if fut is not None and not fut.done():
+                fut.set_exception(ConnectionError("MQTT session is closed"))
+            return
+        self._queue.put_nowait(item)
+
     def _enqueue(self, item: tuple[str, Any, Any, asyncio.Future[Any] | None]) -> None:
         fut = item[3]
         if self.closed:
@@ -121,7 +129,7 @@ class MqttSessionAdapter:
             if running is self._loop:
                 self._queue.put_nowait(item)
             else:
-                self._loop.call_soon_threadsafe(self._queue.put_nowait, item)
+                self._loop.call_soon_threadsafe(self._enqueue_on_loop, item)
         except RuntimeError as err:
             if fut is not None and not fut.done():
                 fut.set_exception(err)
