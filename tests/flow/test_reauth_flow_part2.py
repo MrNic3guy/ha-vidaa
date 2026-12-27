@@ -116,6 +116,8 @@ async def test_reauth_confirm_disconnects_existing_running_client_before_start_a
     flow.mac_address = "e8:51:77:aa:bb:cc"
     flow.auth_profile = "auto"
     flow.use_ssl = True
+    flow.certfile = "/tmp/cert.pem"
+    flow.keyfile = "/tmp/key.pem"
 
     events = []
     running_client.async_disconnect = AsyncMock(side_effect=lambda: events.append("disconnect_existing"))
