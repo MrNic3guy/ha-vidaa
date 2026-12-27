@@ -131,6 +131,7 @@ def mock_client():
 
     async def _mock_turn_on(*args, **kwargs):
         kwargs.setdefault("settle_delay", 0)
+        kwargs.setdefault("wake_confirm_timeout", 0)
         return await async_turn_on_tv(client, *args, **kwargs)
 
     async def _mock_turn_off():

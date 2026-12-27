@@ -8,6 +8,7 @@ import logging
 import socket
 
 _LOGGER = logging.getLogger(__name__)
+VIDAA_WOL_PORT = 33129
 
 
 def send_wake_on_lan(
@@ -17,13 +18,12 @@ def send_wake_on_lan(
     ip: str | None = None,
     num_packets: int = 3,
 ) -> bool:
-    """Sends standard Wake-on-LAN magic packet UDP broadcasts for one or multiple MACs."""
+    """Sends standard and VIDAA (port 33129, 108-byte) Wake-on-LAN magic packets."""
     if not mac:
         return False
 
     mac_list = [mac] if isinstance(mac, str) else list(mac)
     success = False
-    ports = (port, 7) if port == 9 else (port,)
 
     for single_mac in mac_list:
         if not single_mac or not isinstance(single_mac, str):
@@ -34,6 +34,15 @@ def send_wake_on_lan(
         try:
             mac_bytes = bytes.fromhex(cleaned_mac)
             magic_packet = b"\xff" * 6 + mac_bytes * 16
+            # Decompiled VIDAA 1.08.01 (WakeupManager) and RemoteNOW 5.01.011 APKs send a
+            # 108-byte packet (6*0xFF + 16*MAC + 6*0x00) on UDP 33129 rather than 102 bytes
+            # on ports 9/7. Send both when using default port=9 (see Issue #92).
+            vendor_packet = magic_packet + b"\x00" * 6
+            port_payloads: tuple[tuple[int, bytes], ...] = (
+                ((port, magic_packet), (7, magic_packet), (VIDAA_WOL_PORT, vendor_packet))
+                if port == 9
+                else ((port, magic_packet),)
+            )
 
             broadcast_targets: list[str] = []
             if broadcast_ip:
@@ -53,11 +62,11 @@ def send_wake_on_lan(
             last_error: Exception | None = None
             with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
                 sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
-                for p in ports:
+                for p, packet in port_payloads:
                     for target in broadcast_targets:
                         try:
                             for _ in range(num_packets):
-                                sock.sendto(magic_packet, (target, p))
+                                sock.sendto(packet, (target, p))
                             _LOGGER.debug(
                                 "Sent Wake-on-LAN packet burst (%dx) for MAC %s to %s:%d",
                                 num_packets,
