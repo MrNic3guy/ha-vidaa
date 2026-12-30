@@ -16,9 +16,7 @@
   <a href="README.sr-Latn.md"><img src="https://img.shields.io/badge/🇷🇸_Srpski-gray?style=flat-square" alt="Srpski"></a>
 </p>
 
-[![HACS](https://img.shields.io/badge/HACS-Default-orange.svg)](https://github.com/hacs/default)
 [![Documentation](https://img.shields.io/badge/docs-stevene.enuff.com-blue.svg)](https://stevene.enuff.com/vidaa)
-[![GitHub Release](https://img.shields.io/github/v/release/stevene1919/vidaa)](https://github.com/stevene1919/vidaa/releases)
 
 Изворна Home Assistant интеграција за паметне телевизоре и пројекторе са **VIDAA OS** системом (Hisense, Toshiba, Loewe, Philips, Sharp, JVC, TOPTRO и партнерски брендови).
 
@@ -31,9 +29,9 @@
 Подешавање телевизора траје мање од 2 минута у 3 једноставна корака:
 
 ### 1️⃣ Инсталација преко Marketplace (HACS)
-Кликните на дугме испод (или потражите **VIDAA Smart TV** у Marketplace (HACS) → Интеграције → Преузми):
+Кликните на дугме испод (или потражите **VIDAA Smart TV (Hardened)** у Marketplace (HACS) → Интеграције → Преузми):
 
-[![Отвори Marketplace (HACS)](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=stevene1919&repository=vidaa&category=integration)
+[![Отвори Marketplace (HACS)](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=MrNic3guy&repository=ha-vidaa&category=integration)
 
 ### 2️⃣ Клијентски сертификати (отпремање у 1 клику из прегледача или ручно)
 VIDAA телевизори захтевају узајамни TLS на порту 36669.
@@ -46,7 +44,7 @@ VIDAA телевизори захтевају узајамни TLS на порт
 
 ### 3️⃣ Упаривање помоћу PIN кода на екрану
 1. Поново покрените Home Assistant (`Подешавања` → `Систем` → `Поново покрени`).
-2. Идите на **Подешавања → Уређаји и сервиси → Додај интеграцију** и потражите **VIDAA Smart TV**.
+2. Идите на **Подешавања → Уређаји и сервиси → Додај интеграцију** и потражите **VIDAA Smart TV (Hardened)**.
 3. Унесите локалну IP адресу телевизора и кликните на **Пошаљи**.
 4. Унесите **4-цифрени PIN код** приказан на екрану телевизора да бисте довршили подешавање!
 

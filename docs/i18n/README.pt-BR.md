@@ -16,9 +16,7 @@
   <a href="README.sr-Latn.md"><img src="https://img.shields.io/badge/🇷🇸_Srpski-gray?style=flat-square" alt="Srpski"></a>
 </p>
 
-[![HACS](https://img.shields.io/badge/HACS-Default-orange.svg)](https://github.com/hacs/default)
 [![Documentation](https://img.shields.io/badge/docs-stevene.enuff.com-blue.svg)](https://stevene.enuff.com/vidaa)
-[![GitHub Release](https://img.shields.io/github/v/release/stevene1919/vidaa)](https://github.com/stevene1919/vidaa/releases)
 
 Uma integração nativa do Home Assistant para smart TVs e projetores com **VIDAA OS** (Hisense, Toshiba, Loewe, Philips, Sharp, JVC, TOPTRO e marcas parceiras).
 
@@ -31,9 +29,9 @@ Conecta-se **diretamente** ao broker MQTT interno da TV (porta TLS `36669`) usan
 A configuração da sua TV leva menos de 2 minutos em 3 passos simples:
 
 ### 1️⃣ Instalação via Marketplace (HACS)
-Clique no botão abaixo (ou pesquise **VIDAA Smart TV** em Marketplace (HACS) → Integrações → Baixar):
+Clique no botão abaixo (ou pesquise **VIDAA Smart TV (Hardened)** em Marketplace (HACS) → Integrações → Baixar):
 
-[![Abrir Marketplace (HACS)](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=stevene1919&repository=vidaa&category=integration)
+[![Abrir Marketplace (HACS)](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=MrNic3guy&repository=ha-vidaa&category=integration)
 
 ### 2️⃣ Certificados de Cliente (Envio em 1 Clique pelo Navegador ou Instalação Manual)
 TVs VIDAA exigem TLS mútuo na porta 36669.
@@ -46,7 +44,7 @@ TVs VIDAA exigem TLS mútuo na porta 36669.
 
 ### 3️⃣ Parear com o PIN na Tela
 1. Reinicie o Home Assistant (`Configurações` → `Sistema` → `Reiniciar`).
-2. Acesse **Configurações → Dispositivos e Serviços → Adicionar Integração** e procure por **VIDAA Smart TV**.
+2. Acesse **Configurações → Dispositivos e Serviços → Adicionar Integração** e procure por **VIDAA Smart TV (Hardened)**.
 3. Digite o endereço IP local da sua TV e clique em **Enviar**.
 4. Digite o **código PIN de 4 dígitos** exibido na tela da TV para concluir a configuração!
 

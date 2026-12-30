@@ -12,9 +12,7 @@
   <a href="README.pl.md"><img src="https://img.shields.io/badge/🇵🇱_Polski-gray?style=flat-square" alt="Polski"></a>
 </p>
 
-[![HACS](https://img.shields.io/badge/HACS-Default-orange.svg)](https://github.com/hacs/default)
 [![Documentation](https://img.shields.io/badge/docs-stevene.enuff.com-blue.svg)](https://stevene.enuff.com/vidaa)
-[![GitHub Release](https://img.shields.io/github/v/release/stevene1919/vidaa)](https://github.com/stevene1919/vidaa/releases)
 
 Una integración nativa de Home Assistant para televisores inteligentes y proyectores con **VIDAA OS** (Hisense, Toshiba, Loewe, Philips, Sharp, JVC, TOPTRO y marcas asociadas).
 
@@ -27,9 +25,9 @@ Se conecta **directamente** al broker MQTT interno del televisor (puerto TLS `36
 La configuración de su televisor toma menos de 2 minutos en 3 sencillos pasos:
 
 ### 1️⃣ Instalación a través de Marketplace (HACS)
-Haga clic en el botón a continuación (o busque **VIDAA Smart TV** en Marketplace (HACS) → Integraciones → Descargar):
+Haga clic en el botón a continuación (o busque **VIDAA Smart TV (Hardened)** en Marketplace (HACS) → Integraciones → Descargar):
 
-[![Abrir Marketplace (HACS)](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=stevene1919&repository=vidaa&category=integration)
+[![Abrir Marketplace (HACS)](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=MrNic3guy&repository=ha-vidaa&category=integration)
 
 ### 2️⃣ Certificados de Cliente (Carga en 1 Clic desde el Navegador o Colocación Manual)
 Los televisores VIDAA requieren TLS mutuo en el puerto 36669.
@@ -42,7 +40,7 @@ Los televisores VIDAA requieren TLS mutuo en el puerto 36669.
 
 ### 3️⃣ Emparejar con el PIN en Pantalla
 1. Reinicie Home Assistant (`Ajustes` → `Sistema` → `Reiniciar`).
-2. Vaya a **Ajustes → Dispositivos y Servicios → Añadir Integración** y busque **VIDAA Smart TV**.
+2. Vaya a **Ajustes → Dispositivos y Servicios → Añadir Integración** y busque **VIDAA Smart TV (Hardened)**.
 3. Ingrese la dirección IP local de su televisor y haga clic en **Enviar**.
 4. ¡Escriba el **código PIN de 4 dígitos** que aparece en la pantalla del televisor para completar la configuración!
 

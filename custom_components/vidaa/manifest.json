@@ -1,6 +1,6 @@
 {
   "domain": "vidaa",
-  "name": "VIDAA Smart TV",
+  "name": "VIDAA Smart TV (Hardened)",
   "after_dependencies": [
     "http",
     "mqtt"
@@ -12,7 +12,7 @@
   "dependencies": [
     "file_upload"
   ],
-  "documentation": "https://stevene.enuff.com/vidaa",
+  "documentation": "https://github.com/MrNic3guy/ha-vidaa",
   "integration_type": "device",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/stevene1919/vidaa/issues",
@@ -44,4 +44,3 @@
     }
   ]
 }
-

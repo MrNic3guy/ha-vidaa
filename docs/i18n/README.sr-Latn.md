@@ -16,9 +16,7 @@
   <a href="README.sr-Latn.md"><img src="https://img.shields.io/badge/🇷🇸_Srpski-blue?style=flat-square" alt="Srpski"></a>
 </p>
 
-[![HACS](https://img.shields.io/badge/HACS-Default-orange.svg)](https://github.com/hacs/default)
 [![Documentation](https://img.shields.io/badge/docs-stevene.enuff.com-blue.svg)](https://stevene.enuff.com/vidaa)
-[![GitHub Release](https://img.shields.io/github/v/release/stevene1919/vidaa)](https://github.com/stevene1919/vidaa/releases)
 
 Izvorna Home Assistant integracija za pametne televizore i projektore sa **VIDAA OS** sistemom (Hisense, Toshiba, Loewe, Philips, Sharp, JVC, TOPTRO i partnerski brendovi).
 
@@ -31,9 +29,9 @@ Povezuje se **direktno** sa unutrašnjim MQTT brokerom televizora (TLS port `366
 Podešavanje televizora traje manje od 2 minuta u 3 jednostavna koraka:
 
 ### 1️⃣ Instalacija preko Marketplace (HACS)
-Kliknite na dugme ispod (ili potražite **VIDAA Smart TV** u Marketplace (HACS) → Integracije → Preuzmi):
+Kliknite na dugme ispod (ili potražite **VIDAA Smart TV (Hardened)** u Marketplace (HACS) → Integracije → Preuzmi):
 
-[![Otvori Marketplace (HACS)](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=stevene1919&repository=vidaa&category=integration)
+[![Otvori Marketplace (HACS)](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=MrNic3guy&repository=ha-vidaa&category=integration)
 
 ### 2️⃣ Klijentski sertifikati (otpremanje u 1 kliku iz pregledača ili ručno)
 VIDAA televizori zahtevaju uzajamni TLS na portu 36669.
@@ -46,7 +44,7 @@ VIDAA televizori zahtevaju uzajamni TLS na portu 36669.
 
 ### 3️⃣ Uparivanje pomoću PIN koda na ekranu
 1. Ponovo pokrenite Home Assistant (`Podešavanja` → `Sistem` → `Ponovo pokreni`).
-2. Idite na **Podešavanja → Uređaji i servisi → Dodaj integraciju** i potražite **VIDAA Smart TV**.
+2. Idite na **Podešavanja → Uređaji i servisi → Dodaj integraciju** i potražite **VIDAA Smart TV (Hardened)**.
 3. Unesite lokalnu IP adresu televizora i kliknite na **Pošalji**.
 4. Unesite **4-cifreni PIN kod** prikazan na ekranu televizora da biste dovršili podešavanje!
 

@@ -1,5 +1,5 @@
 {
-  "name": "VIDAA Smart TV",
+  "name": "VIDAA Smart TV (Hardened)",
   "render_readme": true,
   "homeassistant": "2026.11.0"
 }

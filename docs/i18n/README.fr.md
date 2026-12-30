@@ -12,12 +12,10 @@
   <a href="README.pl.md"><img src="https://img.shields.io/badge/🇵🇱_Polski-gray?style=flat-square" alt="Polski"></a>
 </p>
 
-[![HACS](https://img.shields.io/badge/HACS-Default-orange.svg)](https://github.com/hacs/default)
 [![Documentation](https://img.shields.io/badge/docs-stevene.enuff.com-blue.svg)](https://stevene.enuff.com/vidaa)
-[![GitHub Release](https://img.shields.io/github/v/release/stevene1919/vidaa)](https://github.com/stevene1919/vidaa/releases)
 [![Support on Ko-fi](https://img.shields.io/badge/Support%20on-Ko--fi-FF5E5B?style=flat&logo=ko-fi&logoColor=white)](https://ko-fi.com/stevene_)
 
-[![Ouvrez votre instance Home Assistant et ouvrez le dépôt dans HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=stevene1919&repository=vidaa&category=integration)
+[![Ouvrez votre instance Home Assistant et ouvrez le dépôt dans HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=MrNic3guy&repository=ha-vidaa&category=integration)
 
 Une intégration native Home Assistant pour téléviseurs intelligents et projecteurs fonctionnant sous **VIDAA OS** (Hisense, Toshiba, Loewe, Philips, Sharp, JVC, TOPTRO et marques partenaires).
 
@@ -30,9 +28,9 @@ Elle se connecte **directement** au courtier MQTT interne du téléviseur (port 
 L'installation prend moins de 3 minutes en 3 étapes simples :
 
 ### 1️⃣ Installation via Marketplace (HACS)
-Cliquez sur le bouton ci-dessous (ou recherchez **VIDAA Smart TV** dans Marketplace (HACS) → Intégrations → Télécharger) :
+Cliquez sur le bouton ci-dessous (ou recherchez **VIDAA Smart TV (Hardened)** dans Marketplace (HACS) → Intégrations → Télécharger) :
 
-[![Ouvrir Marketplace (HACS)](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=stevene1919&repository=vidaa&category=integration)
+[![Ouvrir Marketplace (HACS)](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=MrNic3guy&repository=ha-vidaa&category=integration)
 
 ### 2️⃣ Certificats Clients (Téléversement en 1 Clic ou Emplacement Manuel)
 Les téléviseurs VIDAA nécessitent une négociation TLS mutuelle sur le port 36669.
@@ -45,7 +43,7 @@ Les téléviseurs VIDAA nécessitent une négociation TLS mutuelle sur le port 3
 
 ### 3️⃣ Appairage avec le code PIN à l'écran
 1. Redémarrez Home Assistant (`Paramètres` → `Système` → `Redémarrer`).
-2. Allez dans **Paramètres → Appareils et services → Ajouter une intégration** et recherchez **VIDAA Smart TV**.
+2. Allez dans **Paramètres → Appareils et services → Ajouter une intégration** et recherchez **VIDAA Smart TV (Hardened)**.
 3. Saisissez l'adresse IP locale de votre téléviseur et cliquez sur **Soumettre**.
 4. Saisissez le **code PIN à 4 chiffres** affiché sur l'écran du téléviseur pour finaliser la configuration !
 

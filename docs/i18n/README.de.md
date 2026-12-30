@@ -1,4 +1,6 @@
-# VIDAA Smart TV Integration für Home Assistant
+# VIDAA Smart TV (Hardened) Integration für Home Assistant
+
+> **Gehärteter Fork:** Installiere [MrNic3guy/ha-vidaa](https://github.com/MrNic3guy/ha-vidaa) als benutzerdefiniertes Marketplace-Repository. Grundlage ist [stevene1919/vidaa](https://github.com/stevene1919/vidaa). Die Sicherheitsänderungen sind in [SECURITY.md](../../SECURITY.md) dokumentiert. Die Integrationsdomain `vidaa` bleibt unverändert; Original und Fork lassen sich nicht parallel installieren. Vor dem Wechsel bitte ein Backup erstellen.
 
 <p align="center">
   <a href="../../README.md"><img src="https://img.shields.io/badge/🇬🇧_English-gray?style=flat-square" alt="English"></a>
@@ -12,12 +14,10 @@
   <a href="README.pl.md"><img src="https://img.shields.io/badge/🇵🇱_Polski-gray?style=flat-square" alt="Polski"></a>
 </p>
 
-[![HACS](https://img.shields.io/badge/HACS-Default-orange.svg)](https://github.com/hacs/default)
 [![Documentation](https://img.shields.io/badge/docs-stevene.enuff.com-blue.svg)](https://stevene.enuff.com/vidaa)
-[![GitHub Release](https://img.shields.io/github/v/release/stevene1919/vidaa)](https://github.com/stevene1919/vidaa/releases)
 [![Support on Ko-fi](https://img.shields.io/badge/Support%20on-Ko--fi-FF5E5B?style=flat&logo=ko-fi&logoColor=white)](https://ko-fi.com/stevene_)
 
-[![Öffnen Sie Ihre Home Assistant-Instanz und öffnen Sie das Repository im HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=stevene1919&repository=vidaa&category=integration)
+[![Öffnen Sie Ihre Home Assistant-Instanz und öffnen Sie das Repository im HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=MrNic3guy&repository=ha-vidaa&category=integration)
 
 Eine native Home Assistant-Integration für Smart-TVs und Projektoren mit **VIDAA OS** (Hisense, Toshiba, Loewe, Philips, Sharp, JVC, TOPTRO und Partner-Marken).
 
@@ -30,9 +30,9 @@ Verbindet sich **direkt** mit dem internen MQTT-Broker des Fernsehers (TLS-Port 
 Die Einrichtung dauert weniger als 3 Minuten in 3 einfachen Schritten:
 
 ### 1️⃣ Installation über Marketplace (HACS)
-Klicken Sie auf den Button unten (oder suchen Sie in Marketplace (HACS) nach **VIDAA Smart TV** → Integrationen → Herunterladen):
+Öffnen Sie den Button unten, fügen Sie den Fork als benutzerdefiniertes Repository hinzu und installieren Sie **VIDAA Smart TV (Hardened)**. Vorhandene Installationen des Originals sollten nach einem Backup über den Marketplace entfernt werden, bevor der Fork installiert wird.
 
-[![Marketplace (HACS) öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=stevene1919&repository=vidaa&category=integration)
+[![Marketplace (HACS) öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=MrNic3guy&repository=ha-vidaa&category=integration)
 
 ### 2️⃣ Client-Zertifikate (1-Klick Browser-Upload oder manuelle Ablage)
 VIDAA-Fernseher erfordern gegenseitiges TLS auf Port 36669.
@@ -45,7 +45,7 @@ VIDAA-Fernseher erfordern gegenseitiges TLS auf Port 36669.
 
 ### 3️⃣ Kopplung mit Bildschirm-PIN
 1. Starten Sie Home Assistant neu (`Einstellungen` → `System` → `Neu starten`).
-2. Gehen Sie zu **Einstellungen → Geräte & Dienste → Integration hinzufügen** und suchen Sie nach **VIDAA Smart TV**.
+2. Gehen Sie zu **Einstellungen → Geräte & Dienste → Integration hinzufügen** und suchen Sie nach **VIDAA Smart TV (Hardened)**.
 3. Geben Sie die lokale IP-Adresse Ihres Fernsehers ein und klicken Sie auf **Absenden**.
 4. Geben Sie den auf dem Fernsehbildschirm angezeigten **4-stelligen PIN-Code** ein. Fertig!
 
