@@ -7,6 +7,7 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from ..protocol._types import _ClientAttrBase
+from .app_launch import build_app_launch_payload
 from .navigation import (
     get_next_cycled_source,
     match_app,
@@ -176,16 +177,7 @@ async def async_launch_app(client: _ClientAttrBase, app_id: str, app_name: str, 
                 getattr(client, "ip", "unknown"),
                 app_name or app_id,
             )
-        payload = json.dumps(
-            {
-                "appId": app_id,
-                "name": app_name,
-                "url": url,
-                "urlType": 37,
-                "appName": app_name,
-                "appUrl": url,
-            }
-        )
+        payload = json.dumps(build_app_launch_payload(getattr(client, "apps", None), app_id, app_name, url))
         return await client.async_publish(f"{client.topics.ui}actions/launchapp", payload)
     return False
 

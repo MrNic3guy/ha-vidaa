@@ -25,6 +25,8 @@ from ..const import (
     SERVICE_SEND_KEY_SEQUENCE,
 )
 from ..helpers import async_ensure_tv_on, async_turn_on_entry, check_client_command_readiness
+from ..tv.app_launch import build_app_launch_payload, catalog_app_id, is_explicit_app_url
+from ..tv.navigation import match_app
 from .app_catalog import cached_app_catalog
 from .dispatch import async_dispatch_to_clients
 from .handlers_media import (
@@ -140,10 +142,9 @@ async def handle_send_key_sequence(hass: HomeAssistant, call: ServiceCall) -> di
 
 async def handle_launch_app(hass: HomeAssistant, call: ServiceCall) -> dict[str, Any]:
     """Handle launch_app service call."""
-    app = str(call.data.get(ATTR_APP) or "")
-    requested_app_id = str(call.data.get(ATTR_APP_ID) or "")
+    app = str(call.data.get(ATTR_APP) or "").strip()
+    requested_app_id = str(call.data.get(ATTR_APP_ID) or "").strip()
     target_clients = _resolve_service_targets(hass, call, require_connected=False)
-    lookup_ids = {value.lower() for value in (app, requested_app_id) if value}
 
     async def _run(client: Any) -> dict[str, Any]:
         entry = _find_entry_for_client(hass, client)
@@ -158,35 +159,42 @@ async def handle_launch_app(hass: HomeAssistant, call: ServiceCall) -> dict[str,
             action_description=f"launching app '{app or requested_app_id}'",
         )
 
+        apps_list = getattr(client, "apps", None)
         matched_app = None
-        for a in getattr(client, "apps", []):
-            if isinstance(a, dict) and (
-                (app and str(a.get("name") or a.get("appName") or "").lower() == app.lower())
-                or str(a.get("appId") or a.get("app_id") or "").lower() in lookup_ids
-            ):
-                matched_app = a
-                break
-
-        if matched_app is None and app:
-            from ..tv.navigation import match_app
-
-            apps_list = getattr(client, "apps", None)
-            if isinstance(apps_list, list) and apps_list:
+        if isinstance(apps_list, list):
+            if requested_app_id:
+                # An explicit ID takes priority over a conflicting display name.
+                matched_app = next(
+                    (
+                        item for item in apps_list
+                        if isinstance(item, dict)
+                        and catalog_app_id(item).casefold() == requested_app_id.casefold()
+                    ),
+                    None,
+                )
+            if matched_app is None and app:
                 matched_app = match_app(apps_list, app)
 
         if matched_app:
-            app_id = str(matched_app.get("appId") or matched_app.get("app_id") or "")
+            app_id = catalog_app_id(matched_app)
             app_name = str(matched_app.get("name") or matched_app.get("appName") or "")
             app_url = str(matched_app.get("url") or matched_app.get("appUrl") or "")
         else:
+            if not (requested_app_id or call.data.get(ATTR_URL) or is_explicit_app_url(app)):
+                raise ServiceValidationError(
+                    "App not found in the TV catalog. Use vidaa.list_apps or provide an explicit URL or app ID.",
+                    translation_domain=DOMAIN,
+                    translation_key="app_not_found",
+                )
             app_id = ""
-            app_name = app or requested_app_id
-            app_url = app
+            app_name = app or requested_app_id or str(call.data.get(ATTR_URL) or "")
+            app_url = app if is_explicit_app_url(app) else ""
 
         app_id = requested_app_id or app_id
         app_name = str(call.data.get(ATTR_APP_NAME) or app_name)
         app_url = str(call.data.get(ATTR_URL) or app_url)
 
+        payload = build_app_launch_payload(apps_list, app_id, app_name, app_url)
         try:
             res = await client.async_launch_app(app_id, app_name, app_url)
             if res is False:
@@ -204,11 +212,13 @@ async def handle_launch_app(hass: HomeAssistant, call: ServiceCall) -> dict[str,
             "app_name": app_name,
             "app_id": app_id,
             "app_url": app_url,
+            "url_type": payload["urlType"],
+            **({"store_type": payload["storeType"]} if "storeType" in payload else {}),
         }
 
     launched, failures = await async_dispatch_to_clients(target_clients, _run, SERVICE_LAUNCH_APP)
     return _with_failures(
-        {"app": app or requested_app_id, "targets": launched, "count": len(launched)},
+        {"app": app or requested_app_id or call.data.get(ATTR_URL), "targets": launched, "count": len(launched)},
         failures,
     )
 

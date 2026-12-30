@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 import voluptuous as vol
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.vidaa import async_setup
 from custom_components.vidaa.const import (
@@ -152,7 +153,7 @@ async def test_launch_app_service_matching():
     mock_client.ip = "192.168.1.100"
     mock_client.async_launch_app = AsyncMock(side_effect=mock_client.launch_app)
     mock_client.apps = [
-        {"name": "YouTube", "appId": "youtube_app_01", "url": "https://youtube.com/tv"},
+        {"name": "YouTube", "appId": "youtube_app_01", "url": "https://youtube.com/tv", "storeType": 98},
         {"appName": "Netflix", "appId": "netflix_app_02", "appUrl": "netflix://"},
     ]
     hass.data[DOMAIN] = {"entry_1": {"client": mock_client}}
@@ -169,6 +170,8 @@ async def test_launch_app_service_matching():
     mock_client.launch_app.assert_called_with("youtube_app_01", "YouTube", "https://youtube.com/tv")
     assert result_yt["count"] == 1
     assert result_yt["targets"][0]["app_id"] == "youtube_app_01"
+    assert result_yt["targets"][0]["url_type"] == 37
+    assert result_yt["targets"][0]["store_type"] == 98
 
     # Match by appName
     call_netflix = ServiceCall(
@@ -181,16 +184,29 @@ async def test_launch_app_service_matching():
     assert result_nf["count"] == 1
     assert result_nf["targets"][0]["app_id"] == "netflix_app_02"
 
-    # Fallback when app not in cached app list
+    # An unknown name must not be sent as a URL.
     call_unknown = ServiceCall(
         domain=DOMAIN,
         service=SERVICE_LAUNCH_APP,
         data={ATTR_APP: "CustomApp"},
     )
-    result_unk = await registered_services[f"{DOMAIN}.{SERVICE_LAUNCH_APP}"](call_unknown)
-    mock_client.launch_app.assert_called_with("", "CustomApp", "CustomApp")
-    assert result_unk["count"] == 1
-    assert result_unk["targets"][0]["app_name"] == "CustomApp"
+    mock_client.launch_app.reset_mock()
+    with pytest.raises(ServiceValidationError) as err:
+        await registered_services[f"{DOMAIN}.{SERVICE_LAUNCH_APP}"](call_unknown)
+    assert err.value.translation_key == "app_not_found"
+    mock_client.launch_app.assert_not_called()
+
+    # An explicit URL remains supported, including native app URL identifiers.
+    for data, name, url in (
+        ({"app": "https://example.com/tv"}, "https://example.com/tv", "https://example.com/tv"),
+        ({"app": "CustomApp", "url": "custom-native"}, "CustomApp", "custom-native"),
+        ({"url": "custom://app"}, "custom://app", "custom://app"),
+    ):
+        call_direct = ServiceCall(domain=DOMAIN, service=SERVICE_LAUNCH_APP, data=data)
+        response = await registered_services[f"{DOMAIN}.{SERVICE_LAUNCH_APP}"](call_direct)
+        mock_client.launch_app.assert_called_with("", name, url)
+        assert response["targets"][0]["url_type"] == 37
+        assert "store_type" not in response["targets"][0]
 
 
 @pytest.mark.anyio

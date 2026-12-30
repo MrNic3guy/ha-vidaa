@@ -11,7 +11,7 @@ import voluptuous as vol
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
-from ..const import ATTR_APP, ATTR_APP_ID, DOMAIN
+from ..const import ATTR_APP, ATTR_APP_ID, ATTR_URL, DOMAIN
 from ..flow.isolation import entry_mac_addresses, normalize_mac_str
 
 _LOGGER = logging.getLogger(__name__)
@@ -254,9 +254,9 @@ def _resolve_service_targets(
 
 
 def _validate_launch_app_data(data: dict[str, Any]) -> dict[str, Any]:
-    """Require an app name/URL or an application ID for launch_app."""
-    if not data.get(ATTR_APP) and not data.get(ATTR_APP_ID):
-        raise vol.Invalid("Provide either 'app' or 'app_id'.")
+    """Require an app name, explicit URL, or application ID for launch_app."""
+    if not any(data.get(field) for field in (ATTR_APP, ATTR_APP_ID, ATTR_URL)):
+        raise vol.Invalid("Provide 'app', 'app_id' or 'url'.")
     return data
 
 
