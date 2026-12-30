@@ -357,7 +357,7 @@
       "fields": {
         "app": {
           "name": "Anwendungsname oder URL",
-          "description": "Der App-Name oder die Deep-Link-URL. Optional, wenn eine Anwendungs-ID angegeben ist."
+          "description": "Der App-Name oder die Deep-Link-URL. Optional, wenn eine Anwendungs-ID oder URL angegeben ist."
         },
         "app_id": {
           "name": "Anwendungs-ID",
@@ -435,6 +435,9 @@
     }
   },
   "exceptions": {
+    "app_not_found": {
+      "message": "App nicht im TV-Katalog gefunden. Verwende vidaa.list_apps oder gib eine explizite URL oder App-ID an."
+    },
     "list_apps_target_required": {
       "message": "Wähle einen bestimmten VIDAA-Fernseher aus. 'all' wird nicht unterstützt."
     },

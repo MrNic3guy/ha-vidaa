@@ -116,7 +116,7 @@ launch_app:
   fields:
     app:
       name: App
-      description: Application name or URL; optional when app_id is supplied.
+      description: Application name or URL; optional when app_id or url is supplied.
       required: false
       example: YouTube
       selector:

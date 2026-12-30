@@ -389,7 +389,7 @@
       "fields": {
         "app": {
           "name": "Application Name or URL",
-          "description": "The app name or deep link URL. Optional when an application ID is supplied."
+          "description": "The app name or deep link URL. Optional when an application ID or URL is supplied."
         },
         "app_id": {
           "name": "Application ID",
@@ -435,6 +435,9 @@
     }
   },
   "exceptions": {
+    "app_not_found": {
+      "message": "App not found in the TV catalog. Use vidaa.list_apps or provide an explicit URL or app ID."
+    },
     "list_apps_target_required": {
       "message": "Select a specific VIDAA TV to list apps; 'all' is not supported."
     },

@@ -34,6 +34,19 @@ data:
   url: "https://www.youtube.com/watch?v=REPPgPcw4hk"
 ```
 
+For catalog-matched launches, the common MQTT payload builder uses the TV's
+reported numeric `urlType` and `storeType` if valid (including zero). When
+`urlType` is missing or invalid, the legacy value 37 remains in use; an
+unreported or invalid `storeType` is omitted. Explicit deep-link URL overrides
+and ambiguous catalog entries retain the legacy behavior rather than inheriting
+possibly unrelated type values. Action responses report the effective `url_type`
+and, when present, `store_type`; successful submission is not confirmation
+that the TV actually opened the app.
+
+Unknown app names are rejected instead of being sent as URLs. Use
+`vidaa.list_apps` to discover names or specify `url` explicitly (also for
+native identifiers that have no URL scheme) or `app_id` for direct launches.
+
 The integration publishes the launch payload over its existing authenticated
 TLS/MQTT connection to the TV. Use this action rather than `mqtt.publish`:
 Home Assistant's generic MQTT broker connection is separate from the TV's

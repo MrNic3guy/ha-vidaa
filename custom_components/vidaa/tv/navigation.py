@@ -9,6 +9,7 @@ from typing import Any
 
 from ..icons import get_app_icon, get_source_icon
 from .aliases import KEY_ALIASES
+from .app_launch import catalog_app_id
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -86,7 +87,7 @@ def match_app(
 
     Returns a dict with 'appId', 'name', 'url' if matched, or None.
     """
-    if not target or not apps:
+    if not target or not target.strip() or not apps:
         return None
 
     clean_target = target.strip().lower()
@@ -96,10 +97,10 @@ def match_app(
     for app in apps:
         if isinstance(app, dict):
             app_name = str(app.get("name") or app.get("appName") or "").strip().lower()
-            app_id = str(app.get("appId") or app.get("id") or "").strip().lower()
+            app_id = catalog_app_id(app).strip().lower()
             if clean_target in (app_name, app_id):
                 return {
-                    "appId": str(app.get("appId") or app.get("id") or ""),
+                    "appId": catalog_app_id(app),
                     "name": str(app.get("name") or app.get("appName") or target),
                     "url": str(app.get("url") or app.get("appUrl") or ""),
                 }
@@ -108,10 +109,10 @@ def match_app(
     for app in apps:
         if isinstance(app, dict):
             app_name = str(app.get("name") or app.get("appName") or "")
-            app_id = str(app.get("appId") or app.get("id") or "")
+            app_id = catalog_app_id(app)
             if norm_target and (norm_target == normalize_string(app_name) or norm_target == normalize_string(app_id)):
                 return {
-                    "appId": str(app.get("appId") or app.get("id") or ""),
+                    "appId": catalog_app_id(app),
                     "name": app_name or target,
                     "url": str(app.get("url") or app.get("appUrl") or ""),
                 }
@@ -122,7 +123,7 @@ def match_app(
             app_name = str(app.get("name") or app.get("appName") or "").lower()
             if clean_target in app_name or (norm_target and norm_target in normalize_string(app_name)):
                 return {
-                    "appId": str(app.get("appId") or app.get("id") or ""),
+                    "appId": catalog_app_id(app),
                     "name": str(app.get("name") or app.get("appName") or target),
                     "url": str(app.get("url") or app.get("appUrl") or ""),
                 }
