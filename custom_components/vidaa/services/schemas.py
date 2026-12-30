@@ -61,6 +61,8 @@ SERVICE_LAUNCH_APP_SCHEMA = vol.Schema(
     )
 )
 
+SERVICE_LIST_APPS_SCHEMA = vol.Schema(_target_selector_fields())
+
 SERVICE_SET_SOUND_SETTING_SCHEMA = vol.Schema(
     {
         **_target_selector_fields(),

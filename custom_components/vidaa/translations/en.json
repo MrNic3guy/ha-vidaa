@@ -379,6 +379,10 @@
         }
       }
     },
+    "list_apps": {
+      "name": "List Apps",
+      "description": "Return cached app metadata for selected TVs without sending commands or waking the TV."
+    },
     "launch_app": {
       "name": "Launch App",
       "description": "Launch a Smart TV application by name or direct URL.",
@@ -431,6 +435,9 @@
     }
   },
   "exceptions": {
+    "list_apps_target_required": {
+      "message": "Select a specific VIDAA TV to list apps; 'all' is not supported."
+    },
     "ambiguous_target": {
       "message": "Multiple VIDAA Smart TVs are configured. Please specify a target TV, or use 'all' to target every TV."
     },

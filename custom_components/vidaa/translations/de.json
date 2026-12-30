@@ -347,6 +347,10 @@
         }
       }
     },
+    "list_apps": {
+      "name": "Apps auflisten",
+      "description": "Gespeicherte App-Metadaten ausgewählter Fernseher abfragen, ohne Befehle zu senden oder den Fernseher einzuschalten."
+    },
     "launch_app": {
       "name": "App starten",
       "description": "Eine Smart-TV-Anwendung nach Namen oder direkter URL starten.",
@@ -431,6 +435,9 @@
     }
   },
   "exceptions": {
+    "list_apps_target_required": {
+      "message": "Wähle einen bestimmten VIDAA-Fernseher aus. 'all' wird nicht unterstützt."
+    },
     "ambiguous_target": {
       "message": "Mehrere VIDAA Smart TVs sind konfiguriert. Bitte geben Sie einen Ziel-TV an oder verwenden Sie 'all' für alle TVs."
     },

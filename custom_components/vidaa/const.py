@@ -95,6 +95,7 @@ SERVICE_SEND_KEY = "send_key"
 SERVICE_SEND_KEY_SEQUENCE = "send_key_sequence"
 SERVICE_CHANGE_CHANNEL = "change_channel"
 SERVICE_LAUNCH_APP = "launch_app"
+SERVICE_LIST_APPS = "list_apps"
 SERVICE_SET_SOUND_SETTING = "set_sound_setting"
 SERVICE_SEND_TEXT_INPUT = "send_text_input"
 
