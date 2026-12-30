@@ -13,6 +13,7 @@ from ..const import (
     CONF_ENABLE_APP_ICONS,
     CONF_ENABLE_AUDIO_ONLY,
     CONF_ENABLE_CEC_NAMES,
+    CONF_ENABLE_DASHBOARD_BUTTONS,
     CONF_ENABLE_MEDIA_CONTROLS,
     CONF_ENABLE_SOUND_CONTROLS,
     CONF_INCLUDE_APPS_IN_SOURCES,
@@ -24,6 +25,7 @@ from ..const import (
     DEFAULT_ENABLE_APP_ICONS,
     DEFAULT_ENABLE_AUDIO_ONLY,
     DEFAULT_ENABLE_CEC_NAMES,
+    DEFAULT_ENABLE_DASHBOARD_BUTTONS,
     DEFAULT_ENABLE_MEDIA_CONTROLS,
     DEFAULT_ENABLE_SOUND_CONTROLS,
     DEFAULT_INCLUDE_APPS_IN_SOURCES,
@@ -170,6 +172,10 @@ class OptionsPlaybackMixin(_OptionsFlowBase):
                             default=options.get(CONF_ENABLE_AUDIO_ONLY, DEFAULT_ENABLE_AUDIO_ONLY),
                         ): bool,
                         vol.Optional(
+                            CONF_ENABLE_DASHBOARD_BUTTONS,
+                            default=options.get(CONF_ENABLE_DASHBOARD_BUTTONS, DEFAULT_ENABLE_DASHBOARD_BUTTONS),
+                        ): bool,
+                        vol.Optional(
                             CONF_KEY_DELAY,
                             default=options.get(CONF_KEY_DELAY, DEFAULT_KEY_DELAY),
                         ): selector.NumberSelector(
@@ -196,3 +202,4 @@ class OptionsPlaybackMixin(_OptionsFlowBase):
                 ),
             ),
         )
+

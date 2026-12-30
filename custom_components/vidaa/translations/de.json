@@ -134,13 +134,15 @@
           "enable_sound_controls": "Tonmodus-Equalizer-Preset-Auswahl aktivieren",
           "enable_audio_only": "Nur-Audio-Schalter (Bildschirm aus) aktivieren",
           "key_delay": "Standard-Tastenverzögerung (Sekunden)",
-          "key_repeat": "Standard-Tastenwiederholungsanzahl"
+          "key_repeat": "Standard-Tastenwiederholungsanzahl",
+          "enable_dashboard_buttons": "Dashboard-Tasten aktivieren"
         },
         "data_description": {
           "enable_sound_controls": "Creates an equalizer sound preset selector entity (Standard, Theatre, Music, Speech, Late Night, Sports).",
           "enable_audio_only": "Erstellt einen Schalter zum Ausschalten des Bildschirms bei aktiver Audioausgabe (ideal für Musik, Radio und Podcasts).",
           "key_delay": "Verzögerung zwischen aufeinanderfolgenden Tastendrücken bei Fernbedienungssequenzen.",
-          "key_repeat": "Anzahl der Übertragungen pro Tastendruck, wenn keine Wiederholungsanzahl angegeben ist."
+          "key_repeat": "Anzahl der Übertragungen pro Tastendruck, wenn keine Wiederholungsanzahl angegeben ist.",
+          "enable_dashboard_buttons": "Erstellt Fernbedienungstasten und App-Buttons für die vom Fernseher gemeldeten Apps. Keine zusätzlichen Netzwerkverbindungen."
         }
       },
       "security": {
@@ -248,6 +250,60 @@
       },
       "trigger_reauth": {
         "name": "Erneute Authentifizierung starten"
+      },
+      "remote_button_home": {
+        "name": "Startseite"
+      },
+      "remote_button_menu": {
+        "name": "Menü"
+      },
+      "remote_button_back": {
+        "name": "Zurück"
+      },
+      "remote_button_up": {
+        "name": "Nach oben"
+      },
+      "remote_button_down": {
+        "name": "Nach unten"
+      },
+      "remote_button_left": {
+        "name": "Nach links"
+      },
+      "remote_button_right": {
+        "name": "Nach rechts"
+      },
+      "remote_button_ok": {
+        "name": "OK"
+      },
+      "remote_button_exit": {
+        "name": "Beenden"
+      },
+      "remote_button_info": {
+        "name": "Info"
+      },
+      "remote_button_channel_up": {
+        "name": "Sender vor"
+      },
+      "remote_button_channel_down": {
+        "name": "Sender zurück"
+      },
+      "remote_button_live_tv": {
+        "name": "Live-TV"
+      },
+      "remote_button_play": {
+        "name": "Wiedergabe"
+      },
+      "remote_button_pause": {
+        "name": "Pause"
+      },
+      "remote_button_stop": {
+        "name": "Stopp"
+      },
+      "remote_button_rewind": {
+        "name": "Zurückspulen"
+      },
+      "remote_button_fast_forward": {
+        "name": "Vorspulen"
       }
     },
     "select": {

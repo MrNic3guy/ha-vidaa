@@ -1,4 +1,4 @@
-"""Diagnostic utility buttons for VIDAA Smart TV."""
+"""Diagnostic and optional dashboard buttons for VIDAA Smart TV."""
 
 from __future__ import annotations
 
@@ -17,9 +17,12 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .auth_recovery import async_force_reconnect_client
 from .client import VidaaClient
 from .const import (
+    CONF_ENABLE_DASHBOARD_BUTTONS,
     CONF_ENABLE_SOUND_CONTROLS,
+    DEFAULT_ENABLE_DASHBOARD_BUTTONS,
     DOMAIN,
 )
+from .dashboard_buttons import add_dashboard_buttons
 from .entity import VidaaEntity
 from .helpers import check_client_command_readiness
 
@@ -47,6 +50,8 @@ async def async_setup_entry(
     ]
 
     async_add_entities(entities)
+    if entry.options.get(CONF_ENABLE_DASHBOARD_BUTTONS, DEFAULT_ENABLE_DASHBOARD_BUTTONS) is True:
+        add_dashboard_buttons(client, entry, async_add_entities)
 
 
 class VidaaBaseButton(VidaaEntity, ButtonEntity):
@@ -216,3 +221,4 @@ HisenseVidaaForceReconnectButton = VidaaForceReconnectButton
 HisenseVidaaSyncClockButton = VidaaSyncClockButton
 HisenseVidaaProbeCapabilitiesButton = VidaaProbeCapabilitiesButton
 HisenseVidaaTriggerReauthButton = VidaaTriggerReauthButton
+

@@ -134,13 +134,15 @@
           "enable_sound_controls": "Enable Sound Mode Selector",
           "enable_audio_only": "Enable Audio-Only (Screen Off) switch",
           "key_delay": "Remote Key Press Delay (seconds)",
-          "key_repeat": "Remote Key Repeat Count"
+          "key_repeat": "Remote Key Repeat Count",
+          "enable_dashboard_buttons": "Enable dashboard buttons"
         },
         "data_description": {
           "enable_sound_controls": "Creates an equalizer sound preset selector entity (Standard, Theatre, Music, Speech, Late Night, Sports). Disabled by default; model dependent.",
           "enable_audio_only": "Creates a switch entity to turn off the display panel while keeping audio streaming active (ideal for music, radio, and podcasts).",
           "key_delay": "Delay between sequential keystrokes when sending remote button sequences or automated commands.",
-          "key_repeat": "Number of times a keystroke is transmitted per command when no explicit repeat count is specified."
+          "key_repeat": "Number of times a keystroke is transmitted per command when no explicit repeat count is specified.",
+          "enable_dashboard_buttons": "Creates remote control buttons and app shortcuts for apps reported by the TV. No additional network connections."
         }
       },
       "security": {
@@ -248,6 +250,60 @@
       },
       "trigger_reauth": {
         "name": "Start re-authentication"
+      },
+      "remote_button_home": {
+        "name": "Home"
+      },
+      "remote_button_menu": {
+        "name": "Menu"
+      },
+      "remote_button_back": {
+        "name": "Back"
+      },
+      "remote_button_up": {
+        "name": "Up"
+      },
+      "remote_button_down": {
+        "name": "Down"
+      },
+      "remote_button_left": {
+        "name": "Left"
+      },
+      "remote_button_right": {
+        "name": "Right"
+      },
+      "remote_button_ok": {
+        "name": "OK"
+      },
+      "remote_button_exit": {
+        "name": "Exit"
+      },
+      "remote_button_info": {
+        "name": "Info"
+      },
+      "remote_button_channel_up": {
+        "name": "Channel up"
+      },
+      "remote_button_channel_down": {
+        "name": "Channel down"
+      },
+      "remote_button_live_tv": {
+        "name": "Live TV"
+      },
+      "remote_button_play": {
+        "name": "Play"
+      },
+      "remote_button_pause": {
+        "name": "Pause"
+      },
+      "remote_button_stop": {
+        "name": "Stop"
+      },
+      "remote_button_rewind": {
+        "name": "Rewind"
+      },
+      "remote_button_fast_forward": {
+        "name": "Fast forward"
       }
     },
     "select": {
