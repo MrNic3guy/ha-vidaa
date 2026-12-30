@@ -25,6 +25,7 @@ from ..const import (
     SERVICE_SEND_KEY_SEQUENCE,
 )
 from ..helpers import async_ensure_tv_on, async_turn_on_entry, check_client_command_readiness
+from .app_catalog import cached_app_catalog
 from .dispatch import async_dispatch_to_clients
 from .handlers_media import (
     _with_failures,
@@ -39,6 +40,7 @@ _LOGGER = logging.getLogger(__name__)
 __all__ = [
     "handle_change_channel",
     "handle_launch_app",
+    "handle_list_apps",
     "handle_send_key",
     "handle_send_key_sequence",
     "handle_send_text_input",
@@ -209,3 +211,34 @@ async def handle_launch_app(hass: HomeAssistant, call: ServiceCall) -> dict[str,
         {"app": app or requested_app_id, "targets": launched, "count": len(launched)},
         failures,
     )
+
+
+async def handle_list_apps(hass: HomeAssistant, call: ServiceCall) -> dict[str, Any]:
+    """Return cached metadata only for explicitly selected TVs."""
+    selectors = (
+        "entity_id",
+        "device_id",
+        "area_id",
+        "floor_id",
+        "label_id",
+        "entry_id",
+        "ip_address",
+        "ip",
+        "mac_address",
+        "mac",
+    )
+    entity_ids = call.data.get("entity_id") or []
+    if isinstance(entity_ids, str):
+        entity_ids = [entity_ids]
+    if not any(call.data.get(key) for key in selectors) or any(
+        item.strip().lower() == "all" for item in entity_ids
+    ):
+        raise ServiceValidationError(
+            "Select a specific VIDAA TV to list apps; 'all' is not supported.",
+            translation_domain=DOMAIN,
+            translation_key="list_apps_target_required",
+        )
+
+    clients = _resolve_service_targets(hass, call, require_connected=False)
+    targets = [cached_app_catalog(client) for client in clients]
+    return {"targets": targets, "count": len(targets)}

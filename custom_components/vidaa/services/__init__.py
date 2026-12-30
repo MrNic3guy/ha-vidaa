@@ -18,6 +18,7 @@ from ..const import (
     LEGACY_DOMAIN,
     SERVICE_CHANGE_CHANNEL,
     SERVICE_LAUNCH_APP,
+    SERVICE_LIST_APPS,
     SERVICE_SEND_KEY,
     SERVICE_SEND_KEY_SEQUENCE,
     SERVICE_SEND_TEXT_INPUT,
@@ -26,6 +27,7 @@ from ..const import (
 from .handlers import (
     handle_change_channel,
     handle_launch_app,
+    handle_list_apps,
     handle_send_key,
     handle_send_key_sequence,
     handle_send_text_input,
@@ -34,6 +36,7 @@ from .handlers import (
 from .schemas import (
     SERVICE_CHANGE_CHANNEL_SCHEMA,
     SERVICE_LAUNCH_APP_SCHEMA,
+    SERVICE_LIST_APPS_SCHEMA,
     SERVICE_SEND_KEY_SCHEMA,
     SERVICE_SEND_KEY_SEQUENCE_SCHEMA,
     SERVICE_SEND_TEXT_INPUT_SCHEMA,
@@ -89,6 +92,11 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             SERVICE_LAUNCH_APP_SCHEMA,
         ),
         (
+            SERVICE_LIST_APPS,
+            functools.partial(handle_list_apps, hass),
+            SERVICE_LIST_APPS_SCHEMA,
+        ),
+        (
             SERVICE_SET_SOUND_SETTING,
             functools.partial(handle_set_sound_setting, hass),
             SERVICE_SET_SOUND_SETTING_SCHEMA,
@@ -134,8 +142,14 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 service_name,
                 handler,
                 schema=cast(Any, schema),
-                supports_response=SupportsResponse.OPTIONAL,
+                supports_response=(
+                    SupportsResponse.ONLY if service_name == SERVICE_LIST_APPS else SupportsResponse.OPTIONAL
+                ),
             )
+
+        # New actions have no historical alias.
+        if service_name == SERVICE_LIST_APPS:
+            continue
 
         # Register non-breaking alias under legacy domain (hisense_vidaa.<service>)
         if not hass.services.has_service(LEGACY_DOMAIN, service_name):

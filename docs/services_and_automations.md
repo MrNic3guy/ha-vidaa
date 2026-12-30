@@ -39,6 +39,34 @@ TLS/MQTT connection to the TV. Use this action rather than `mqtt.publish`:
 Home Assistant's generic MQTT broker connection is separate from the TV's
 certificate-authenticated MQTT session.
 
+### App diagnostics: `vidaa.list_apps`
+
+Inspect the app catalog reported by a specifically selected TV without launching
+an app, waking the TV, requesting a refresh, or making any network request.
+
+In **Developer Tools → Actions**, run:
+
+```yaml
+action: vidaa.list_apps
+target:
+  entity_id: media_player.living_room_tv
+```
+
+This response-only action returns `count` (number of selected TVs) and a
+`targets` list. Each target has its local IP, connection flag, `source: cache`,
+`status` (`ok` or `empty`), app count, truncation flag, and `apps`. Missing
+metadata is not invented; reported zero values and alternative field names are
+preserved. The output is limited to 512 catalog entries per TV and selected
+scalar app identifiers, names, URLs and type fields. Web URL credentials, path
+segments, queries and fragments are removed or redacted; native identifiers such
+as `amazon` and `hdplus` remain intact. Other URL schemes have their payload
+redacted. Do not copy redacted URLs into launch requests.
+
+An offline TV can have a cached list, which may be stale. If the response is
+empty, turn the TV on normally and wait for its app list, then try again.
+No implicit target or `all` broadcast is accepted. For debugging, share only
+the relevant entries from `apps` rather than the entire response.
+
 ### 2. `vidaa.send_key`
 Send fast single or repeated key commands with configurable delays.
 
