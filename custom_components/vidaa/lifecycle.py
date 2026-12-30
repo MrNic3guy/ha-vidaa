@@ -21,6 +21,7 @@ except ImportError:  # pragma: no cover - non-HA unit test fallback
     async_track_time_interval = Any  # type: ignore[assignment]
 
 from .const import (
+    CONF_CA_CERT,
     CONF_CERTFILE,
     CONF_IP_ADDRESS,
     CONF_KEYFILE,
@@ -105,14 +106,15 @@ async def async_resolve_entry_tls(
     if auth_profile in ("legacy", "static") and not use_ssl:
         use_ssl = True
 
-    ca_cert = None
+    ca_cert = entry.options.get(CONF_CA_CERT, entry.data.get(CONF_CA_CERT))
+    raw_config_dir = getattr(getattr(hass, "config", None), "config_dir", None)
+    config_dir = os.fspath(raw_config_dir) if isinstance(raw_config_dir, (str, os.PathLike)) else None
+    if use_ssl and ca_cert is None:
+        ca_cert = await hass.async_add_executor_job(resolve_ca_certificate_fn, None, None, config_dir)
     if use_ssl and auth_profile not in ("legacy", "static"):
-        raw_config_dir = getattr(getattr(hass, "config", None), "config_dir", None)
-        config_dir = os.fspath(raw_config_dir) if isinstance(raw_config_dir, (str, os.PathLike)) else None
         certfile, keyfile = await hass.async_add_executor_job(
             resolve_certificates_fn, auth_profile, certfile, keyfile, None, config_dir
         )
-        ca_cert = await hass.async_add_executor_job(resolve_ca_certificate_fn, None, None, config_dir)
     elif auth_profile in ("legacy", "static"):
 
         def _check_legacy_files(c: str | None, k: str | None) -> tuple[str | None, str | None]:

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import contextlib
 import ipaddress
+import os
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant
@@ -16,6 +18,7 @@ from ..const import (
     CONF_ACCESS_TOKEN_TIME,
     CONF_AUTH_PROFILE,
     CONF_BRAND,
+    CONF_CA_CERT,
     CONF_CERTFILE,
     CONF_CLIENT_ID,
     CONF_ENABLE_AUDIO_ONLY,
@@ -144,6 +147,24 @@ async def async_resolve_mac(hass: HomeAssistant, ip_address: str | None) -> str 
     return None
 
 
+async def async_resolve_flow_ca(hass: HomeAssistant, entry: Any = None) -> str | None:
+    """Preserve the configured CA, or discover a VIDAA-specific CA before pairing."""
+    if entry is not None:
+        options = getattr(entry, "options", None)
+        data = getattr(entry, "data", None)
+        ca_cert = options.get(CONF_CA_CERT) if isinstance(options, Mapping) else None
+        if ca_cert is None and isinstance(data, Mapping):
+            ca_cert = data.get(CONF_CA_CERT)
+        if isinstance(ca_cert, str):
+            return ca_cert
+    if hass is None:
+        return None
+    raw_dir = getattr(getattr(hass, "config", None), "config_dir", None)
+    config_dir = os.fspath(raw_dir) if isinstance(raw_dir, (str, os.PathLike)) else None
+    ca_cert = await hass.async_add_executor_job(protocol.resolve_ca_certificate, None, None, config_dir)
+    return ca_cert if isinstance(ca_cert, str) else None
+
+
 def collect_client_auth_data(
     ip_address: str | None,
     auth_profile: str,
@@ -183,6 +204,9 @@ def collect_client_auth_data(
                 CONF_REFRESH_TOKEN_DURATION: client.refresh_token_duration,
             }
         )
+    ca_cert = getattr(client, "ca_cert", None)
+    if isinstance(ca_cert, str):
+        data[CONF_CA_CERT] = ca_cert
     data.update(
         {
             k: v

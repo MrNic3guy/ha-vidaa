@@ -12,6 +12,7 @@ from .const import (
     CONF_ACCESS_TOKEN_TIME,
     CONF_AUTH_PROFILE,
     CONF_BRAND,
+    CONF_CA_CERT,
     CONF_CLIENT_ID,
     CONF_IP_ADDRESS,
     CONF_PASSWORD,
@@ -79,6 +80,9 @@ async def async_build_entry_client(
         resolve_ca_certificate_fn=resolve_ca_certificate_fn,
     )
 
+    if use_ssl and ca_cert is None:
+        _LOGGER.warning("VIDAA server certificate is not verified; configure a trusted VIDAA CA for authenticated TLS")
+
     brand_pref = entry.options.get(CONF_BRAND, data.get(CONF_BRAND, DEFAULT_BRAND_OPTION))
     client_brand = (
         (data.get("resolved_brand") or data.get("detected_brand") or DEFAULT_BRAND)
@@ -112,7 +116,8 @@ async def async_build_entry_client(
     brand_changed = (brand_pref != "auto" and client.brand != data.get(CONF_BRAND)) or (
         brand_pref == "auto" and client.brand != data.get("resolved_brand")
     )
-    if client.client_id != data.get(CONF_CLIENT_ID) or brand_changed:
+    ca_changed = ca_cert is not None and ca_cert != data.get(CONF_CA_CERT)
+    if client.client_id != data.get(CONF_CLIENT_ID) or brand_changed or ca_changed:
         new_data = {
             **entry.data,
             CONF_CLIENT_ID: client.client_id,
@@ -122,6 +127,8 @@ async def async_build_entry_client(
             CONF_REFRESH_TOKEN: client.refresh_token,
             "resolved_brand": client.brand,
         }
+        if ca_cert is not None:
+            new_data[CONF_CA_CERT] = ca_cert
         if brand_pref != "auto":
             new_data[CONF_BRAND] = client.brand
         hass.config_entries.async_update_entry(entry, data=new_data)

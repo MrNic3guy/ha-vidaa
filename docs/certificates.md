@@ -186,11 +186,15 @@ fi
 
 ## 🛡️ Root CA Verification
 
-By default, the integration connects with `CERT_NONE` verification for the TV broker's self-signed server certificate, matching official VIDAA companion app behavior.
+Without a VIDAA CA certificate, the integration retains encrypted but unauthenticated TLS for compatibility with older televisions. This does **not** prevent an active man-in-the-middle attack. Keep the TV and Home Assistant on a trusted local network and do not expose port 36669 to the internet.
 
-If your network security policy requires strict Root CA verification:
-1. Place the root certificate (`remote_ca.pem` or `RemoteCA.crt`) into `/config/ssl/` or `/config/.storage/vidaa/certs/`.
-2. The integration will automatically load the CA and validate the TV's TLS handshake against the authority.
+To enable server certificate chain validation:
+
+1. Obtain a genuine VIDAA CA certificate from a trusted source. Do not trust an arbitrary certificate presented by a device on the network.
+2. Place it under `/config/ssl/remote_ca.pem` or `/config/.storage/vidaa/certs/RemoteCA.crt`.
+3. Reload the integration. A discovered or explicitly configured CA enables certificate verification automatically for pairing, probes, and regular MQTT connections. The CA path is retained in the config entry; a missing or invalid CA fails closed rather than reverting to unverified TLS.
+
+Verified connections require TLS 1.2 or newer and use the platform's default cipher policy. Hostname checks remain disabled because VIDAA certificates may not contain the local TV IP address. This validates the certificate chain, not the identity of an individual TV. Older TVs may require the compatibility mode if their certificates cannot meet the platform's policy.
 
 ---
 

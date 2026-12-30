@@ -24,11 +24,15 @@ SENSITIVE_KEYS: frozenset[str] = frozenset(
         "password",
         "p12_password",
         "secret",
+        "pin",
+        "pin_code",
+        "authenticationcode",
+        "authentication_code",
     }
 )
 
 _SENSITIVE_JSON_PATTERN = re.compile(
-    r'("(?:accesstoken|refreshtoken|access_token|refresh_token|password|p12_password|secret)"\s*:\s*)"[^"]*"',
+    r'("(?:accesstoken|refreshtoken|access_token|refresh_token|token|password|p12_password|secret|pin|pin_code|authenticationcode|authentication_code)"\s*:\s*)"[^"]*"',
     re.IGNORECASE,
 )
 
@@ -55,8 +59,10 @@ def mask_sensitive_payload(payload: str, topic: str | None = None) -> str:
         return payload
 
     is_token_topic = bool(
-        topic and any(topic.endswith(suffix) for suffix in ("/tokenissuance", "/gettoken", "tokenissuance", "gettoken"))
+        topic and topic.lower().endswith(("tokenissuance", "gettoken"))
     )
+    if topic and topic.lower().endswith("/authenticationcode"):
+        return "[payload masked]"
 
     with contextlib.suppress(Exception):
         data = json.loads(payload)

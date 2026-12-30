@@ -28,6 +28,7 @@ from ..const import (
 )
 from ..protocol.pairing import PairingStatusError, async_probe_pairing_challenge
 from ._types import _FlowAttrBase
+from .helpers import async_resolve_flow_ca
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -111,6 +112,7 @@ class AuthFlowMixin(_FlowAttrBase):
                     session=session,
                     certfile=self.certfile,
                     keyfile=self.keyfile,
+                    ca_cert=await async_resolve_flow_ca(self.hass, getattr(self, "_reauth_entry", None)),
                     use_ssl=self.use_ssl,
                 )
                 client._loop = self.hass.loop

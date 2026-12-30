@@ -160,11 +160,17 @@ async def test_artwork_suppression_across_entities(mock_client, mock_entry):
     mp._source = "Netflix"
     mp._app_dict = {"Netflix": {"appId": "1", "httpIcon": "iconDownloadhttps://img.vidaahub.com/nf.png"}}
 
-    # 1. Enabled & reachable -> artwork URLs returned
-    assert app_sensor.entity_picture == "https://img.vidaahub.com/nf.png"
-    assert mp.media_image_url == "https://img.vidaahub.com/nf.png"
-    apps_node = mp._build_apps_browser()
-    assert apps_node.children[0].thumbnail == "https://img.vidaahub.com/nf.png"
+    # Enabled and reachable is not enough: never return an uncached remote URL.
+    assert app_sensor.entity_picture is None
+    assert mp.media_image_url is None
+    assert mp._build_apps_browser().children[0].thumbnail is None
+
+    # Only the local, validated cache can provide artwork.
+    local_url = "/vidaa_artwork/test.png"
+    tracker.record_cached_urls({"https://img.vidaahub.com/nf.png": local_url})
+    assert app_sensor.entity_picture == local_url
+    assert mp.media_image_url == local_url
+    assert mp._build_apps_browser().children[0].thumbnail == local_url
 
     # 2. Power off -> media_image_url returns None
     mock_client.is_on = False
@@ -173,7 +179,8 @@ async def test_artwork_suppression_across_entities(mock_client, mock_entry):
     mock_client.is_on = True
     mp._state = "on"
 
-    # 3. CDN unreachable -> all artwork suppressed while MDI icon remains intact
+    # 3. CDN unreachable and no cache: MDI icon remains intact.
+    tracker._cached_urls.clear()
     tracker.set_reachable(False)
     assert app_sensor.entity_picture is None
     assert app_sensor.icon == "mdi:netflix"
@@ -183,6 +190,9 @@ async def test_artwork_suppression_across_entities(mock_client, mock_entry):
 
     # 4. Manually disabled in options -> suppressed even if tracker was reachable
     tracker.set_reachable(True)
+    tracker.record_cached_urls({"https://img.vidaahub.com/nf.png": local_url})
+    mock_entry.options = {}
+    assert app_sensor.entity_picture is None
     mock_entry.options = {CONF_ENABLE_APP_ICONS: False}
     assert app_sensor.entity_picture is None
     assert mp.media_image_url is None

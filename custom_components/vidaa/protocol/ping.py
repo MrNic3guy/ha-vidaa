@@ -142,6 +142,8 @@ async def async_ping_tv(
             ip,
             certfile=valid_cert,
             keyfile=valid_key,
+            ca_cert=ca_cert,
+            verify_ssl=verify_ssl,
             mac=mac,
             timeout=1.5,
             brand=brand,

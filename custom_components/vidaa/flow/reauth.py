@@ -35,7 +35,7 @@ from ..const import (
 )
 from ..protocol import wol
 from ..protocol.mqtt_session import MQTT_PORT
-from .helpers import async_resolve_mac
+from .helpers import async_resolve_flow_ca, async_resolve_mac
 from .isolation import find_conflicting_entry
 from .reconfigure import ReconfigureFlowMixin
 
@@ -213,6 +213,7 @@ class ReauthFlowMixin(ReconfigureFlowMixin):
                 auth_profile=self.auth_profile,
                 certfile=self.certfile if self.use_ssl else None,
                 keyfile=self.keyfile if self.use_ssl else None,
+                ca_cert=await async_resolve_flow_ca(self.hass, getattr(self, "_reauth_entry", None)),
                 use_ssl=self.use_ssl,
                 brand=self.brand,
                 session=session,

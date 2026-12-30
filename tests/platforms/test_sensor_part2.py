@@ -104,7 +104,7 @@ async def test_sensors_hydrate_from_cached_client_state_on_startup(mock_entry):
     assert client.current_app == "Netflix"
     assert client.current_app_id == "1"
     assert app_sensor.native_value == "Netflix"
-    assert app_sensor.entity_picture == "https://example.com/nf.png"
+    assert app_sensor.entity_picture is None
     assert source_sensor.native_value == "App"
 
     # Verify sourceswitch with sourceid-only payload resolves friendly name and input label

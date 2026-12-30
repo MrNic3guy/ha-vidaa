@@ -58,7 +58,8 @@ async def test_protocol_auth_and_migration_coverage(tmp_path) -> None:
 
     paho_mock = MagicMock()
     apply_mqtt_tls(paho_mock, str(ca_path), str(key_path), ca_cert=str(ca_path), verify_ssl=True, use_ssl=True)
-    paho_mock.tls_set.assert_called_once()
+    paho_mock.tls_set_context.assert_called_once()
+    assert paho_mock.tls_set_context.call_args.args[0].verify_mode == ssl.CERT_REQUIRED
 
     # async_perform_token_refresh success + error paths
     async def _token_msgs():

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import logging
+import socket
 import time
 from collections.abc import Callable, Mapping
 from typing import Any
@@ -11,13 +13,9 @@ from urllib.parse import urljoin
 
 import aiohttp
 
-try:
-    from homeassistant.helpers.aiohttp_client import async_get_clientsession
-except ImportError:
-    async_get_clientsession = None  # type: ignore[assignment]
-
 from .artwork_cache import (
     _ARTWORK_MAX_REDIRECTS,
+    _is_public_ip,
     _is_safe_artwork_url_async,
     async_cache_artwork_urls,
     extract_all_artwork_urls,
@@ -25,7 +23,7 @@ from .artwork_cache import (
     extract_sample_artwork_url,
     resolve_artwork_cache_dir,
 )
-from .const import CONF_ENABLE_APP_ICONS, DEFAULT_ENABLE_APP_ICONS
+from .const import CONF_ENABLE_APP_ICONS
 from .icons import get_app_icon, get_media_player_icon, get_source_icon
 
 _LOGGER = logging.getLogger(__name__)
@@ -49,6 +47,19 @@ __all__ = [
     "resolve_artwork_url",
     "should_use_app_artwork",
 ]
+
+
+class _PublicArtworkResolver(aiohttp.ThreadedResolver):
+    """Validate the actual DNS results that aiohttp will use for connections."""
+
+    async def resolve(self, host: str, port: int = 0, family: int = socket.AF_UNSPEC) -> Any:
+        addresses = await super().resolve(host, port, family)
+        if not addresses or any(
+            not _is_public_ip(ipaddress.ip_address(address["host"].split("%", 1)[0]))
+            for address in addresses
+        ):
+            raise OSError("Artwork DNS resolved to a non-public address")
+        return addresses
 
 
 def _response_content_type(resp: Any) -> str:
@@ -202,8 +213,7 @@ class ArtworkReachabilityTracker:
                     break
             if not is_reachable and self.reachable:
                 _LOGGER.info(
-                    "App artwork CDN unreachable (%s); falling back to Material Design Icons",
-                    url,
+                    "App artwork CDN unreachable; falling back to Material Design Icons",
                 )
             self._last_probe = time.monotonic()
         except (aiohttp.ClientError, TimeoutError, OSError) as err:
@@ -211,9 +221,8 @@ class ArtworkReachabilityTracker:
             self._last_probe = time.monotonic()
             if self.reachable:
                 _LOGGER.info(
-                    "App artwork CDN unreachable (%s: %s); falling back to Material Design Icons",
-                    url,
-                    str(err) or type(err).__name__,
+                    "App artwork CDN unreachable (%s); falling back to Material Design Icons",
+                    type(err).__name__,
                 )
         finally:
             self._probing = False
@@ -226,7 +235,7 @@ class ArtworkReachabilityTracker:
 def should_use_app_artwork(entry: Any) -> bool:
     """Return True if remote app artwork should be exposed for this config entry."""
     options = getattr(entry, "options", None)
-    if isinstance(options, Mapping) and options.get(CONF_ENABLE_APP_ICONS, DEFAULT_ENABLE_APP_ICONS) is False:
+    if not isinstance(options, Mapping) or options.get(CONF_ENABLE_APP_ICONS) is not True:
         return False
     rt_data = getattr(entry, "runtime_data", None)
     tracker = getattr(rt_data, "artwork_tracker", None)
@@ -234,20 +243,18 @@ def should_use_app_artwork(entry: Any) -> bool:
 
 
 def resolve_artwork_url(entry: Any, remote_url: str | None) -> str | None:
-    """Return local cached static URL if present, remote_url if reachable, or None."""
+    """Return only a locally cached icon; never forward remote URLs to browsers."""
     if not remote_url:
         return None
     options = getattr(entry, "options", None)
-    if isinstance(options, Mapping) and options.get(CONF_ENABLE_APP_ICONS, DEFAULT_ENABLE_APP_ICONS) is False:
+    if not isinstance(options, Mapping) or options.get(CONF_ENABLE_APP_ICONS) is not True:
         return None
     rt_data = getattr(entry, "runtime_data", None)
     tracker = getattr(rt_data, "artwork_tracker", None)
     if isinstance(tracker, ArtworkReachabilityTracker):
         if cached := tracker.get_cached_url(remote_url):
             return cached
-        if not tracker.allow_artwork:
-            return None
-    return remote_url
+    return None
 
 
 def register_artwork_reachability_probe(
@@ -270,20 +277,22 @@ def register_artwork_reachability_probe(
             tracker._probe_task is not None and not tracker._probe_task.done()
         ):
             return
-        if async_get_clientsession is None or not hasattr(hass, "async_create_background_task"):
+        if not hasattr(hass, "async_create_background_task"):
             return
 
         async def _run() -> None:
-            try:
-                session = async_get_clientsession(hass)
-            except Exception:
-                return
-            if not is_fresh:
-                await tracker.async_probe_url(session, all_urls[0])
-            if cache_dir := resolve_artwork_cache_dir(hass):
-                await async_cache_artwork_urls(
-                    hass, session, cache_dir, all_urls, tracker, timeout_seconds=tracker._timeout
-                )
+            # A dedicated session prevents DNS validation/connection races and
+            # avoids reusing HA's cookies, proxy settings, or credentials.
+            async with aiohttp.TCPConnector(resolver=_PublicArtworkResolver()) as connector:
+                async with aiohttp.ClientSession(
+                    connector=connector, trust_env=False, cookie_jar=aiohttp.DummyCookieJar()
+                ) as session:
+                    if not is_fresh:
+                        await tracker.async_probe_url(session, all_urls[0])
+                    if cache_dir := resolve_artwork_cache_dir(hass):
+                        await async_cache_artwork_urls(
+                            hass, session, cache_dir, all_urls, tracker, timeout_seconds=tracker._timeout
+                        )
 
         tracker._probe_task = hass.async_create_background_task(
             _run(),

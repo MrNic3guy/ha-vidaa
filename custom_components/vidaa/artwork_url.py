@@ -73,18 +73,20 @@ def artwork_cache_filename(url: str, content_type: str = "") -> str:
 def _is_public_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
         ip = ip.ipv4_mapped
-    return not (
-        ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved or ip.is_unspecified
-    )
+    return ip.is_global and not ip.is_multicast and not ip.is_reserved
 
 
 def _is_safe_artwork_url(url: str) -> bool:
-    """Return True if url is an HTTP(S) URL not targeting local/private/link-local hosts or non-web ports."""
+    """Return True for HTTPS URLs targeting only public hosts and the standard HTTPS port."""
+    if any(ord(char) < 32 or ord(char) == 127 for char in url):
+        return False
     try:
         parsed = urlsplit(url)
+        if parsed.scheme != "https" or parsed.port not in (None, 443):
+            return False
+        if parsed.username is not None or parsed.password is not None:
+            return False
     except ValueError:
-        return False
-    if parsed.scheme not in ("http", "https") or parsed.port not in (None, 80, 443):
         return False
     host = (parsed.hostname or "").strip().lower().rstrip(".")
     if not host or host in _BLOCKED_HOSTNAMES or host.endswith((".local", ".localhost", ".internal")):

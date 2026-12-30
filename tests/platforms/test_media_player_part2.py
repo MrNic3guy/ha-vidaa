@@ -45,7 +45,7 @@ def test_media_player_launcher_transition_clears_app(mock_client, mock_entry):
     mp._app_dict = {"Netflix": {"httpIcon": "http://tv.local/netflix.png"}}
 
     assert mp.app_name == "Netflix"
-    assert mp.media_image_url == "http://tv.local/netflix.png"
+    assert mp.media_image_url is None
 
     # Transition to launcher
     mp._handle_state_update({"statetype": "launcher", "source": "launcher"})

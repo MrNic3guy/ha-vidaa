@@ -15,6 +15,7 @@ from custom_components.vidaa.artwork_cache import (
     async_cache_artwork_urls,
     scan_cached_artwork,
 )
+from custom_components.vidaa.const import CONF_ENABLE_APP_ICONS
 from custom_components.vidaa.media_player import VidaaMediaPlayer
 
 
@@ -59,6 +60,7 @@ async def test_artwork_failure_backoff_and_local_cache(tmp_path, mock_client, mo
     assert local_url.endswith(".png")
     assert scan_cached_artwork(str(tmp_path), [remote_url]) == {remote_url: local_url}
 
+    mock_entry.options = {CONF_ENABLE_APP_ICONS: True}
     mock_entry.runtime_data = SimpleNamespace(client=mock_client, options=mock_entry.options, artwork_tracker=tracker)
     tracker.reachable = False
     assert resolve_artwork_url(mock_entry, remote_url) == local_url

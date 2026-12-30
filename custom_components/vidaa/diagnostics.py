@@ -15,6 +15,14 @@ if TYPE_CHECKING:
     from . import VidaaConfigEntry
 
 TO_REDACT = {
+    "ip_address",
+    "ip",
+    "host",
+    "hostname",
+    "entry_id",
+    "title",
+    "pin",
+    "pin_code",
     "access_token",
     "accesstoken",
     "refresh_token",
