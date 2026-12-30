@@ -143,6 +143,8 @@ class VidaaMediaPlayer(
 
     async def async_will_remove_from_hass(self) -> None:
         """Unregister callbacks when entity is removed."""
+        if self._volume_controller is not None:
+            self._volume_controller.cancel()
         if self._debounce_handle:
             self._debounce_handle.cancel()
             self._debounce_handle = None
@@ -182,3 +184,4 @@ async def async_setup_entry(
 
 # Backwards-compatible alias during migration
 HisenseVidaaMediaPlayer = VidaaMediaPlayer
+

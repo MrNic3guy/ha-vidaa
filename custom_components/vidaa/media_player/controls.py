@@ -17,12 +17,15 @@ from ..helpers import (
 )
 from ..tv.media import async_execute_play_media, async_execute_select_source
 from ._types import _MediaPlayerAttrBase
+from .volume_control import VolumeController
 
 _LOGGER = logging.getLogger(__name__)
 
 
 class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
     """Control and command mixin for VidaaMediaPlayer."""
+
+    _volume_controller: VolumeController | None = None
 
     async def async_turn_on(self) -> None:
         """Turn on or wake the TV."""
@@ -56,6 +59,8 @@ class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
             )
         if not getattr(self._client, "is_on", True):
             return
+        if self._volume_controller is not None:
+            self._volume_controller.cancel()
         success = await self._client.async_turn_off()
         if success is False:
             raise HomeAssistantError(
@@ -71,18 +76,22 @@ class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
     async def async_set_volume_level(self, volume: float) -> None:
         """Set volume level (0.0 to 1.0)."""
         check_client_command_readiness(self._client, require_on=True)
-        res = await self._client.async_set_volume(round(volume * 100))
+        if self._volume_controller is None:
+            self._volume_controller = VolumeController()
+        res = await self._volume_controller.async_set(self._client, round(volume * 100))
         if res is False:
             raise HomeAssistantError(
-                "Failed to set volume level: command delivery failed",
+                "Failed to reach volume level: command failed or target was not confirmed",
                 translation_domain=DOMAIN,
                 translation_key="send_key_failed",
-                translation_placeholders={"key": "changevolume", "error": "command delivery failed"},
+                translation_placeholders={"key": "changevolume", "error": "volume target not confirmed or command failed"},
             )
 
     async def async_volume_up(self) -> None:
         """Step volume up."""
         check_client_command_readiness(self._client, require_on=True)
+        if self._volume_controller is not None:
+            self._volume_controller.cancel()
         if await self._client.async_send_key("KEY_VOLUMEUP") is False:
             raise HomeAssistantError(
                 "Failed to send volume up: command delivery failed",
@@ -94,6 +103,8 @@ class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
     async def async_volume_down(self) -> None:
         """Step volume down."""
         check_client_command_readiness(self._client, require_on=True)
+        if self._volume_controller is not None:
+            self._volume_controller.cancel()
         if await self._client.async_send_key("KEY_VOLUMEDOWN") is False:
             raise HomeAssistantError(
                 "Failed to send volume down: command delivery failed",
@@ -249,3 +260,4 @@ class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
                 translation_placeholders={"menu_id": "sound_mode", "error": "command delivery failed"},
             )
         self.async_write_ha_state()
+
