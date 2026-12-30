@@ -128,6 +128,13 @@ def test_mask_sensitive_payload_token_topics_fallback() -> None:
     assert masked_gettoken == "[payload masked]"
 
 
+def test_mask_pairing_pin_payload() -> None:
+    """Pairing codes are never emitted in MQTT payload logs."""
+    assert mask_sensitive_payload("123456", "/remoteapp/mobile/test/ui_service/data/authenticationcode") == "[payload masked]"
+    assert '"123456"' not in mask_sensitive_payload('{"pin_code": "123456"}', "/other")
+    assert '"123456"' not in mask_sensitive_payload('{"pin": "123456", "broken": ', "/other")
+
+
 def test_mask_sensitive_payload_regex_fallback() -> None:
     """Malformed JSON containing tokens on non-token topics must be masked via regex."""
     malformed = '{"accesstoken": "secret_abc_123", "broken_json": '

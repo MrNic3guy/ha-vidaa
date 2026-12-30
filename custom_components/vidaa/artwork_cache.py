@@ -240,7 +240,7 @@ async def async_cache_artwork_urls(
                         return url, f"{ARTWORK_STATIC_URL_PATH}/{filename}"
                 return None
             except Exception as err:
-                _LOGGER.debug("Failed to cache artwork %s: %s", url, err)
+                _LOGGER.debug("Failed to cache artwork: %s", type(err).__name__)
                 return None
 
     results = await asyncio.gather(*(_fetch_one(u) for u in missing), return_exceptions=True)

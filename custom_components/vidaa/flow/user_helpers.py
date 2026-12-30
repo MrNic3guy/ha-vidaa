@@ -21,6 +21,7 @@ from ._types import _FlowAttrBase
 from .helpers import (
     async_disconnect_existing_client,
     async_discover_device_details,
+    async_resolve_flow_ca,
     async_resolve_mac,
     collect_client_auth_data,
 )
@@ -159,6 +160,7 @@ class UserFlowHelpersMixin(_FlowAttrBase):
             auth_profile=self.auth_profile,
             certfile=self.certfile if self.use_ssl else None,
             keyfile=self.keyfile if self.use_ssl else None,
+            ca_cert=await async_resolve_flow_ca(self.hass, getattr(self, "_reauth_entry", None)),
             use_ssl=self.use_ssl,
             brand=effective_brand,
             session=session,

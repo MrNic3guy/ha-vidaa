@@ -46,9 +46,12 @@ class ConnectionManagerMixin(ConnectionOperationsMixin, ConnectionLifecycleMixin
             certfile = self.certfile
             keyfile = self.keyfile
             ca_cert = self.ca_cert
-            if self.use_ssl and self.auth_profile not in ("legacy", "static"):
-                from ..protocol import resolve_ca_certificate, resolve_certificates
+            from ..protocol import resolve_ca_certificate, resolve_certificates
 
+            if self.use_ssl:
+                ca_cert = resolve_ca_certificate(ca_cert)
+                self.ca_cert = ca_cert
+            if self.use_ssl and self.auth_profile not in ("legacy", "static"):
                 if (
                     not certfile
                     or not keyfile
@@ -61,8 +64,6 @@ class ConnectionManagerMixin(ConnectionOperationsMixin, ConnectionLifecycleMixin
                         auth_profile=self.auth_profile, certfile=certfile, keyfile=keyfile
                     )
                     self.certfile, self.keyfile = certfile, keyfile
-                ca_cert = resolve_ca_certificate(ca_cert)
-                self.ca_cert = ca_cert
 
             has_client_cert = bool(
                 self.use_ssl

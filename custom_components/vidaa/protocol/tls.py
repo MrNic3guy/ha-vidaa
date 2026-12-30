@@ -33,18 +33,24 @@ def build_mqtt_ssl_context(
     use_ssl: bool = True,
 ) -> ssl.SSLContext | None:
     """Constructs an SSLContext for MQTT connection without blocking network calls."""
+    require_verification = verify_ssl or ca_cert is not None
     if not use_ssl:
+        if require_verification:
+            raise ValueError("Cannot disable TLS when server verification is configured")
         return None
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    # VIDAA certificates may not identify the TV by its local IP address.
     context.check_hostname = False
-    with contextlib.suppress(ssl.SSLError, AttributeError):
-        context.set_ciphers("DEFAULT:@SECLEVEL=1")
-    if verify_ssl:
+    if require_verification:
         if not ca_cert or not os.path.isfile(ca_cert):
             raise FileNotFoundError(f"SSL CA Certificate file not found: '{ca_cert}'")
         context.verify_mode = ssl.CERT_REQUIRED
         context.load_verify_locations(cafile=ca_cert)
     else:
+        # Preserve compatibility with legacy firmware only without a trusted CA.
+        with contextlib.suppress(ssl.SSLError, AttributeError):
+            context.set_ciphers("DEFAULT:@SECLEVEL=1")
         context.verify_mode = ssl.CERT_NONE
 
     if certfile or keyfile:
@@ -66,27 +72,26 @@ def apply_mqtt_tls(
 ) -> None:
     """Applies TLS certificate configuration to an MQTT client instance."""
     if not use_ssl or not certfile or not keyfile:
+        if verify_ssl or ca_cert is not None:
+            raise ValueError("TLS and client certificates are required for this client")
         return
 
-    if hasattr(client, "tls_set"):
-        if verify_ssl and ca_cert and os.path.isfile(ca_cert):
-            client.tls_set(
-                ca_certs=ca_cert,
-                certfile=certfile,
-                keyfile=keyfile,
-                cert_reqs=ssl.CERT_REQUIRED,
-                tls_version=ssl.PROTOCOL_TLS,
-            )
-            client.tls_insecure_set(True)
-        else:
-            client.tls_set(
-                ca_certs=None,
-                certfile=certfile,
-                keyfile=keyfile,
-                cert_reqs=ssl.CERT_NONE,
-                tls_version=ssl.PROTOCOL_TLS,
-            )
-            client.tls_insecure_set(True)
+    if hasattr(client, "tls_set_context"):
+        context = build_mqtt_ssl_context(certfile, keyfile, ca_cert, verify_ssl, use_ssl)
+        client.tls_set_context(context)
+        client.tls_insecure_set(True)
+    elif hasattr(client, "tls_set"):
+        require_verification = verify_ssl or ca_cert is not None
+        if require_verification and (not ca_cert or not os.path.isfile(ca_cert)):
+            raise FileNotFoundError(f"SSL CA Certificate file not found: '{ca_cert}'")
+        client.tls_set(
+            ca_certs=ca_cert if require_verification else None,
+            certfile=certfile,
+            keyfile=keyfile,
+            cert_reqs=ssl.CERT_REQUIRED if require_verification else ssl.CERT_NONE,
+            tls_version=ssl.PROTOCOL_TLS_CLIENT,
+        )
+        client.tls_insecure_set(True)
 
 
 def is_token_expired(
@@ -144,7 +149,8 @@ async def async_test_tv_ssl_connection(
             "client_cert_presented": has_client_cert,
             "certfile": certfile if has_client_cert else None,
             "keyfile": keyfile if has_client_cert else None,
-            "ca_cert": ca_cert if verify_ssl else None,
+            "ca_cert": ca_cert,
+            "server_certificate_verified": context is not None and context.verify_mode == ssl.CERT_REQUIRED,
         }
     finally:
         writer.close()

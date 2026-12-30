@@ -77,7 +77,7 @@ def resolve_ca_certificate(
 ) -> str | None:
     """Resolves CA certificate path for optional server certificate validation."""
     if ca_path:
-        return os.path.abspath(ca_path) if os.path.isfile(ca_path) else None
+        return os.path.abspath(ca_path)
 
     if search_dirs is None:
         search_dirs = _get_default_search_dirs(config_dir)
@@ -88,10 +88,6 @@ def resolve_ca_certificate(
         "remote_ca.pem",
         "RemoteCA.crt",
         "RemoteCA.pem",
-        "ca.pem",
-        "ca.crt",
-        "ca_cert.pem",
-        "root_ca.pem",
     ]
 
     for d in search_dirs:

@@ -30,6 +30,8 @@ class ClientDiagnosticsAuthMixin(_ClientAttrBase):
 
     def validate_certificates(self) -> None:
         """Validates that local client certificates exist on disk."""
+        if self.use_ssl:
+            self.ca_cert = resolve_ca_certificate(self.ca_cert)
         if not self.use_ssl or self.auth_profile in ("legacy", "static"):
             return
         cl = sys.modules.get("custom_components.vidaa.client") or sys.modules.get(
@@ -39,7 +41,6 @@ class ClientDiagnosticsAuthMixin(_ClientAttrBase):
         self.certfile, self.keyfile = fn_resolve(
             auth_profile=self.auth_profile, certfile=self.certfile, keyfile=self.keyfile
         )
-        self.ca_cert = resolve_ca_certificate(self.ca_cert)
         if not self.certfile or not self.keyfile:
             raise FileNotFoundError(
                 f"Client certificate ({self.certfile}) or private key ({self.keyfile}) could not be resolved."
